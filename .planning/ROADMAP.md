@@ -12,7 +12,7 @@ Six horizontal-layer phases take the project from a drifting scaffold to a featu
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Foundation & Build Plumbing** - DESIGN.md token alignment, real ASGI app, Postgres compose, OpenAI dep, settings module, baseline tests, root README
+- [x] **Phase 1: Foundation & Build Plumbing** (2026-05-10) - DESIGN.md token alignment, real ASGI app, Postgres compose, OpenAI dep, settings module, baseline tests, root README
 - [ ] **Phase 2: Persistence Layer (Graph Schema)** - SQLAlchemy models, Alembic baseline migration, transactional DAO layer, cursor pagination contract
 - [ ] **Phase 3: Identity, Ownership & Branch/Fork API** - Stub identity middleware, per-request ownership checks, thread/branch/fork endpoints with streaming lock and idempotent concurrent forks
 - [ ] **Phase 4: AI Streaming, Context & Merge Pipeline** - OpenAI via deepagents, SSE streaming, hybrid adaptive context with summarizer + last-N fallback, append-only merge with durable retry queue and DLQ
@@ -35,9 +35,9 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans**: 2 plans, 1 wave (backend+compose ∥ frontend+docs)
 
 Plans:
-- [ ] **Wave 1** *(no cross-plan file conflicts — parallel OK)*
-  - [ ] 01-01: Backend ASGI package, settings, `/healthz`, DB ping, Postgres compose, pytest, `langchain-openai`, backend README — FOUND-03..07
-  - [ ] 01-02: DESIGN-aligned `styles.css`, QueryClientProvider wiring, three-region `/` shell, Vitest, root README — FOUND-01, FOUND-02, FOUND-08
+- [x] **Wave 1** *(no cross-plan file conflicts — parallel OK)* — 2026-05-10
+  - [x] 01-01: Backend ASGI package, settings, `/healthz`, DB ping, Postgres compose, pytest, `langchain-openai`, backend README — FOUND-03..07
+  - [x] 01-02: DESIGN-aligned `styles.css`, QueryClientProvider wiring, three-region `/` shell, Vitest, root README — FOUND-01, FOUND-02, FOUND-08
 
 **Cross-cutting constraints:**
 - Startup and health responses must not leak secrets (`must_haves` / `<threat_model>` on both plans).
@@ -129,7 +129,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation & Build Plumbing | 0/TBD | Not started | - |
+| 1. Foundation & Build Plumbing | 2/2 | Complete | 2026-05-10 |
 | 2. Persistence Layer (Graph Schema) | 0/TBD | Not started | - |
 | 3. Identity, Ownership & Branch/Fork API | 0/TBD | Not started | - |
 | 4. AI Streaming, Context & Merge Pipeline | 0/TBD | Not started | - |
