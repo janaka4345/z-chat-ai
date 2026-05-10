@@ -1,6 +1,5 @@
-def main():
-    print("Hello from backend!")
+"""Legacy entry — run the API with uvicorn on the packaged app (see backend/README.md)."""
 
+from app.main import app
 
-if __name__ == "__main__":
-    main()
+__all__ = ["app"]
