@@ -147,16 +147,66 @@ Explicitly excluded for v1. Includes reasoning to prevent re-adding.
 
 ## Traceability
 
-Empty until the roadmap is created. Each requirement maps to exactly one phase; the roadmap step writes this table.
+Each v1 requirement maps to exactly one roadmap phase. Updated by `/gsd-new-project` after roadmap creation; re-validated at every phase transition.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| _populated by `/gsd-new-project` roadmap step_ | — | Pending |
+| FOUND-01 | Phase 1 | Pending |
+| FOUND-02 | Phase 1 | Pending |
+| FOUND-03 | Phase 1 | Pending |
+| FOUND-04 | Phase 1 | Pending |
+| FOUND-05 | Phase 1 | Pending |
+| FOUND-06 | Phase 1 | Pending |
+| FOUND-07 | Phase 1 | Pending |
+| FOUND-08 | Phase 1 | Pending |
+| DATA-01 | Phase 2 | Pending |
+| DATA-02 | Phase 2 | Pending |
+| DATA-03 | Phase 2 | Pending |
+| DATA-04 | Phase 2 | Pending |
+| IDEN-01 | Phase 3 | Pending |
+| IDEN-02 | Phase 3 | Pending |
+| IDEN-03 | Phase 3 | Pending |
+| IDEN-04 | Phase 3 | Pending |
+| BRAN-01 | Phase 3 | Pending |
+| BRAN-02 | Phase 3 | Pending |
+| BRAN-03 | Phase 3 | Pending |
+| BRAN-04 | Phase 3 | Pending |
+| BRAN-05 | Phase 3 | Pending |
+| CTX-01 | Phase 4 | Pending |
+| CTX-02 | Phase 4 | Pending |
+| CTX-03 | Phase 4 | Pending |
+| CTX-04 | Phase 4 | Pending |
+| CTX-05 | Phase 4 | Pending |
+| CTX-06 | Phase 4 | Pending |
+| MRG-01 | Phase 4 | Pending |
+| MRG-02 | Phase 4 | Pending |
+| MRG-03 | Phase 4 | Pending |
+| MRG-05 | Phase 4 | Pending |
+| MRG-04 | Phase 5 | Pending |
+| CAN-01 | Phase 5 | Pending |
+| CAN-02 | Phase 5 | Pending |
+| CAN-03 | Phase 5 | Pending |
+| CAN-04 | Phase 5 | Pending |
+| CAN-05 | Phase 5 | Pending |
+| CAN-06 | Phase 5 | Pending |
+| CAN-07 | Phase 5 | Pending |
+| CAN-08 | Phase 5 | Pending |
+| CAN-09 | Phase 5 | Pending |
+| OBS-01 | Phase 6 | Pending |
+| OBS-02 | Phase 6 | Pending |
+| OBS-03 | Phase 6 | Pending |
+| OBS-04 | Phase 6 | Pending |
+| OBS-05 | Phase 6 | Pending |
+| REL-01 | Phase 6 | Pending |
+| REL-02 | Phase 6 | Pending |
+| REL-03 | Phase 6 | Pending |
+| REL-04 | Phase 6 | Pending |
+| REL-05 | Phase 6 | Pending |
 
 **Coverage:**
-- v1 requirements: 47 total
-- Mapped to phases: 0 (pre-roadmap)
-- Unmapped: 47 ⚠️ (will be 0 after roadmap)
+- v1 requirements: 51 total (Foundation 8 · Identity 4 · Persistence 4 · Branch 5 · Context 6 · Merge 5 · Canvas 9 · Observability 5 · Release 5)
+- Mapped to phases: 51
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-05-10*
