@@ -32,10 +32,16 @@ Decimal phases appear between their surrounding integers in numeric order.
   4. `pytest` exits 0 with at least one real test (covers `/healthz`); `pnpm test` exits 0 with at least one real test (covers a `frontend/src/lib` or component)
   5. `langchain-openai` appears in `backend/uv.lock` and importing it from `backend/app/` succeeds
   6. Root `README.md` documents `pnpm dev`, the backend run command, `docker compose up postgres`, and where `.env` lives
-**Plans**: TBD
+**Plans**: 2 plans, 1 wave (backend+compose ∥ frontend+docs)
 
 Plans:
-- [ ] 01-01: TBD (filled by `/gsd-plan-phase 1`)
+- [ ] **Wave 1** *(no cross-plan file conflicts — parallel OK)*
+  - [ ] 01-01: Backend ASGI package, settings, `/healthz`, DB ping, Postgres compose, pytest, `langchain-openai`, backend README — FOUND-03..07
+  - [ ] 01-02: DESIGN-aligned `styles.css`, QueryClientProvider wiring, three-region `/` shell, Vitest, root README — FOUND-01, FOUND-02, FOUND-08
+
+**Cross-cutting constraints:**
+- Startup and health responses must not leak secrets (`must_haves` / `<threat_model>` on both plans).
+- Canonical backend entry command: `uv run uvicorn app.main:app --reload` (documented in README + backend README).
 
 ### Phase 2: Persistence Layer (Graph Schema)
 **Goal**: Land the normalized graph data model that every later phase reads and writes — SQLAlchemy 2.0 models for `threads`, `branches`, `edges`, `merge_events`; Alembic baseline migration creating tables and indexes; a thin DAO/repo layer enforcing transactional discipline; documented cursor pagination for branch listings.
