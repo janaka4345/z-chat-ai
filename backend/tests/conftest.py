@@ -1,12 +1,58 @@
 import os
+from pathlib import Path
 
 import pytest
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+import sys
+import asyncio
+
+if sys.platform.startswith("win"):
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 
 @pytest.fixture(autouse=True)
 def _test_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv(
         "DATABASE_URL",
-        "postgresql+psycopg://zchat:zchat_dev_password@127.0.0.1:5432/zchat",
+        "postgresql+psycopg://zchat:zchat_dev_password@127.0.0.1:5432/zchat?connect_timeout=3",
     )
     monkeypatch.setenv("APP_SECRET", "0123456789abcdef0123456789abcdef")
+
+
+def _alembic_config() -> Config:
+    config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    return config
+
+
+@pytest.fixture
+async def db_session() -> AsyncSession:
+    database_url = os.environ["DATABASE_URL"]
+    async_url = database_url.replace(
+        "postgresql+psycopg://", "postgresql+psycopg_async://", 1
+    )
+    engine = create_async_engine(async_url, pool_pre_ping=True)
+    session_factory = async_sessionmaker(engine, expire_on_commit=False)
+
+    try:
+        async with engine.connect() as conn:
+            await conn.execute(text("SELECT 1"))
+    except Exception as exc:  # pragma: no cover - env-dependent
+        await engine.dispose()
+        pytest.skip(f"Database unavailable for integration tests: {exc}")
+
+    command.upgrade(_alembic_config(), "head")
+
+    async with session_factory() as session:
+        async with session.begin():
+            await session.execute(
+                text(
+                    "TRUNCATE TABLE edges, merge_events, branches, threads "
+                    "RESTART IDENTITY CASCADE"
+                )
+            )
+        yield session
+
+    await engine.dispose()

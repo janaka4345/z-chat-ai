@@ -5,9 +5,14 @@ import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
-from sqlalchemy import create_engine, text
-from sqlalchemy.engine import Engine
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine
 
+from app.persistence.session import (
+    dispose_async_engine,
+    get_async_engine,
+    get_session_factory,
+)
 from app.settings import get_settings
 
 log = logging.getLogger(__name__)
@@ -20,19 +25,20 @@ def verify_langchain_openai_import() -> None:
     assert langchain_openai is not None
 
 
-def _ping_database(engine: Engine) -> None:
-    with engine.connect() as conn:
-        conn.execute(text("SELECT 1"))
+async def _ping_database(engine: AsyncEngine) -> None:
+    async with engine.connect() as conn:
+        await conn.execute(text("SELECT 1"))
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = get_settings()
-    engine = create_engine(settings.database_url, pool_pre_ping=True)
-    app.state.engine = engine
+    async_engine = get_async_engine()
+    app.state.async_engine = async_engine
+    app.state.session_factory = get_session_factory()
 
     if "PYTEST_CURRENT_TEST" not in os.environ:
-        _ping_database(engine)
+        await _ping_database(async_engine)
         log.info("db ping ok")
     else:
         log.info("db ping skipped under pytest")
@@ -45,7 +51,7 @@ async def lifespan(app: FastAPI):
     try:
         yield
     finally:
-        engine.dispose()
+        await dispose_async_engine()
 
 
 app = FastAPI(lifespan=lifespan)
