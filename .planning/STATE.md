@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: ready_to_execute
-stopped_at: Phase 2 planned (PLAN.md + RESEARCH + VALIDATION)
-last_updated: "2026-05-10T12:00:00.000Z"
-last_activity: 2026-05-10 — `/gsd-plan-phase 2 --research` (RESEARCH refresh + plan alignment)
+status: Phase 2 shipped — PR pending
+stopped_at: Phase 3 — Identity, Ownership & Branch/Fork API (next)
+last_updated: "2026-05-28T12:00:00.000Z"
+last_activity: 2026-05-28 — `/gsd-ship 2` (verification + ship PR)
 progress:
   total_phases: 6
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 4
-  completed_plans: 2
-  percent: 17
+  completed_plans: 4
+  percent: 33
 ---
 
 # Project State
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-05-10)
 
 **Core value:** A learner completes a planned `A → B → C` deep-dive across many forks without losing orientation; every detour stays first-class, re-entry takes ≤ 2 interactions.
-**Current focus:** Phase 2 — Persistence Layer (Graph Schema) (next)
+**Current focus:** Phase 3 — Identity, Ownership & Branch/Fork API (next)
 
 ## Current Position
 
-Phase: 1 of 6 complete → **Phase 2** ready to execute  
-Plan: Phase 2 has **2** plans (02-01, 02-02); Phase 1 had 2 complete  
-Status: Phase 2 planned (research + validation + executable plans)  
-Last activity: 2026-05-10 — `/gsd-plan-phase 2`
+Phase: 2 of 6 complete → **Phase 3** next  
+Plan: Phase 2 plans **02-01**, **02-02** complete; Phase 3 plans TBD  
+Status: Phase 2 verified and shipping via PR  
+Last activity: 2026-05-28 — `/gsd-ship 2`
 
-Progress: ██░░░░░░░░ 17%
+Progress: ████░░░░░░ 33%
 
 ## Performance Metrics
 
@@ -45,10 +45,11 @@ Progress: ██░░░░░░░░ 17%
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 1     | 2     | —     | —        |
+| 2     | 2     | —     | —        |
 
 **Recent Trend:**
 
-- Last 5 plans: 01-01, 01-02
+- Last 5 plans: 01-01, 01-02, 02-01, 02-02
 - Trend: —
 
 *Updated after each plan completion.*
@@ -86,6 +87,6 @@ Items acknowledged and carried forward (see `TODOS.md` and REQUIREMENTS.md v2 se
 
 ## Session Continuity
 
-Last session: 2026-05-10T06:42:33.767Z
-Stopped at: Phase 2 planned — execute next
-Resume file: .planning/phases/02-persistence-layer-graph-schema/02-01-PLAN.md
+Last session: 2026-05-28
+Stopped at: Phase 3 — plan and execute next
+Resume file: .planning/ROADMAP.md (Phase 3 section)
