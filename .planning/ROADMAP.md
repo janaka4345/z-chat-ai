@@ -13,7 +13,7 @@ Six horizontal-layer phases take the project from a drifting scaffold to a featu
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Foundation & Build Plumbing** (2026-05-10) - DESIGN.md token alignment, real ASGI app, Postgres compose, OpenAI dep, settings module, baseline tests, root README
-- [ ] **Phase 2: Persistence Layer (Graph Schema)** - SQLAlchemy models, Alembic baseline migration, transactional DAO layer, cursor pagination contract
+- [x] **Phase 2: Persistence Layer (Graph Schema)** (2026-05-10) - SQLAlchemy models, Alembic baseline migration, transactional DAO layer, cursor pagination contract
 - [ ] **Phase 3: Identity, Ownership & Branch/Fork API** - Stub identity middleware, per-request ownership checks, thread/branch/fork endpoints with streaming lock and idempotent concurrent forks
 - [ ] **Phase 4: AI Streaming, Context & Merge Pipeline** - OpenAI via deepagents, SSE streaming, hybrid adaptive context with summarizer + last-N fallback, append-only merge with durable retry queue and DLQ
 - [ ] **Phase 5: Canvas UI — Shell, Topology, Navigation** - Three-column responsive shell, infinite canvas with virtualization + depth-collapse, minimap + breadcrumbs, send-only composer, merge state UX, ARIA + keyboard order
@@ -52,10 +52,17 @@ Plans:
   2. An integration test round-trips a thread → two branches → one merge_event using the SQLAlchemy models against the live Postgres
   3. DAO methods that mutate more than one table are wrapped in a single transaction (verified by an integration test that asserts rollback on injected failure)
   4. Branch listing DAO returns cursor-paginated results capped at `limit ≤ 100` (documented + unit-tested for cursor edge cases)
-**Plans**: TBD
+**Plans**: 2 plans, 2 waves (schema ∥ — then DAO after schema)
 
 Plans:
-- [ ] 02-01: TBD
+- [x] **Wave 1** *(schema is prerequisite for DAO)* — 2026-05-10
+  - [x] 02-01: SQLAlchemy models, `ltree` baseline migration, async DB URL on settings, Alembic wiring, schema tests — DATA-01, DATA-02
+- [x] **Wave 2** *(blocked on Wave 1 — uses tables)* — 2026-05-10
+  - [x] 02-02: Async persistence package, transactional graph repository, keyset branch listing (`limit ≤ 100`), round-trip + rollback + cursor tests — DATA-03, DATA-04
+
+**Cross-cutting constraints:**
+- **`[BLOCKING]`** `uv run alembic upgrade head` must succeed on empty Postgres after 02-01 (must_haves / `<schema_push_requirement>` on 02-01).
+- No HTTP graph endpoints in Phase 2; repositories stay internal to the FastAPI app package for Phase 3 services.
 
 ### Phase 3: Identity, Ownership & Branch/Fork API
 **Goal**: Make every branch/thread/fork operation safe and OAuth-ready by enforcing per-request ownership through a stub identity middleware; ship the thread + branch + fork endpoints with the CEO-locked streaming-fork lock and idempotent concurrent-fork semantics.
@@ -130,7 +137,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation & Build Plumbing | 2/2 | Complete | 2026-05-10 |
-| 2. Persistence Layer (Graph Schema) | 0/TBD | Not started | - |
+| 2. Persistence Layer (Graph Schema) | 2/2 | Complete | 2026-05-10 |
 | 3. Identity, Ownership & Branch/Fork API | 0/TBD | Not started | - |
 | 4. AI Streaming, Context & Merge Pipeline | 0/TBD | Not started | - |
 | 5. Canvas UI — Shell, Topology, Navigation | 0/TBD | Not started | - |

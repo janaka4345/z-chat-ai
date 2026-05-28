@@ -1,0 +1,14 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "z-chat (Postgres 18 + pgvector)",
+      "Group": "Servers",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "zchat",
+      "Username": "zchat",
+      "PassFile": "/pgpass",
+      "SSLMode": "prefer"
+    }
+  }
+}

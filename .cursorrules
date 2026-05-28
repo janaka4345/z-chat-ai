@@ -1,0 +1,13 @@
+# shadcn instructions
+
+Use the latest version of shadcn to install new components, like this command to add a button component:
+
+```bash
+pnpm dlx shadcn@latest add button
+```
+
+When an AI element is needed, install it from shadcn using this format:
+
+```bash
+pnpm dlx shadcn@latest add @ai-elements/message
+```
