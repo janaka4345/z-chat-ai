@@ -456,16 +456,14 @@ return ForkResponse(branch=child_dto, existing=True)
 | A4 | `owner_id` on `threads` backfilled to default UUID for pre-existing rows if NOT NULL added | Migration | Migration fails on non-null without backfill |
 | A5 | stdlib JSON logging sufficient for D-17 audit | Standard Stack | Team may prefer structlog — either satisfies contract |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **API prefix and status codes for create-thread**
-   - What we know: ROADMAP says `POST /threads`; REST convention is `201`.
-   - What's unclear: Whether Phase 5 client expects wrapped `{ data: ... }` envelope.
-   - Recommendation: Use `/api/v1` prefix + plain JSON DTOs; document in OpenAPI; no extra wrapper unless frontend plan says otherwise.
+1. **API prefix and status codes for create-thread** — **RESOLVED**
+   - **Decision:** Use **`/api/v1`** prefix + plain JSON DTOs (no `{ data: ... }` wrapper); **`POST /threads` returns `201 Created`** with thread + root branch DTO.
+   - Document in OpenAPI and `backend/README.md`.
 
-2. **403 vs 422 for forkable role violation (D-06)**
-   - What we know: Discussion selected assistant+system only; CONTEXT allows 422 or 403.
-   - Recommendation: **`422` + `FORK_TARGET_NOT_FORKABLE`** for wrong role (validation); reserve **`403`** for ownership only — keeps audit sweep semantically clean.
+2. **403 vs 422 for forkable role violation (D-06)** — **RESOLVED**
+   - **Decision:** **`422` + `FORK_TARGET_NOT_FORKABLE`** for wrong message role (validation/policy on fork target); reserve **`403` + audit** for ownership violations only — keeps authz sweep semantically clean.
 
 ## Environment Availability
 

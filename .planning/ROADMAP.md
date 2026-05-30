@@ -75,13 +75,15 @@ Plans:
   4. Two concurrent fork requests with the same `(source_branch_id, source_message_id, client_request_id)` produce exactly one child branch (idempotency contract test passes)
   5. A request forging a different `user_id` against an existing branch returns `403 Forbidden` and writes an audit log entry
   6. All endpoints in this phase enforce `owner_id == current_user.id` checks at the handler boundary (verified by a parametrized authz test sweep)
-**Plans**: 2 plans, 2 waves (schema+identity → HTTP API+tests)
+**Plans**: 3 plans, 3 waves (schema+identity → HTTP API core → contract tests+frontend)
 
 Plans:
 - [ ] **Wave 1** *(schema prerequisite for API)*
   - [ ] 03-01: Messages/fork_events migration, dev identity deps, error envelope, blocking `alembic upgrade head` — IDEN-01, BRAN-02..05 (data layer)
 - [ ] **Wave 2** *(blocked on Wave 1)*
-  - [ ] 03-02: Ownership-checked `/api/v1` threads/fork/stream routes, fork idempotency, authz sweep, frontend `X-User-Id` — IDEN-02..04, BRAN-01..05
+  - [ ] 03-02: Authorization helpers, fork/stream services, `/api/v1` routers — IDEN-02, IDEN-03, BRAN-01..05 (backend API core)
+- [ ] **Wave 3** *(blocked on Wave 2)*
+  - [ ] 03-03: Contract tests (authz sweep incl. stream/end), frontend `X-User-Id` client, README — IDEN-02..04, BRAN-01..05
 
 ### Phase 4: AI Streaming, Context & Merge Pipeline
 **Goal**: Bring the product alive end-to-end on the backend — OpenAI streams real tokens through `deepagents` over SSE, child branches inherit context via the hybrid adaptive policy with a working summarizer + last-N fallback, and merge-back writes go through a durable queue with retry, DLQ, and idempotency.
