@@ -47,6 +47,30 @@ uv run alembic upgrade head
 
 Rows are returned in canonical tree order: `ORDER BY branches.path ASC, branches.id ASC`.
 
+## Phase 3 schema & identity
+
+After pulling Phase 3 changes, apply migrations:
+
+```bash
+uv run alembic upgrade head
+```
+
+Revision `0002_messages_fork_stream` adds `messages`, `fork_events`, and branch stream-lock columns (`is_streaming`, `stream_started_at`).
+
+### Dev identity (IDEN-01)
+
+Resolution order for `current_user.id`:
+
+1. `X-User-Id` request header (when present)
+2. `DEV_USER_ID` in `.env` (optional Pydantic-validated UUID)
+3. Built-in default `00000000-0000-4000-8000-000000000001` (`DEFAULT_DEV_USER_ID` in `app/settings.py`)
+
+Dev-only probe route: `GET /api/v1/me` returns `{"user_id": "<uuid>"}`.
+
+### Error envelope
+
+Business errors return `{ "code", "message", "details" }` JSON. Standard codes include `FORBIDDEN`, `VALIDATION_ERROR`, `STREAM_LOCK_ACTIVE`, and `FORK_TARGET_NOT_FORKABLE`.
+
 ## Package layout
 
 Application code lives under `app/` (FastAPI `app` instance in `app/main.py`).
