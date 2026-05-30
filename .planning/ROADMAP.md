@@ -75,10 +75,13 @@ Plans:
   4. Two concurrent fork requests with the same `(source_branch_id, source_message_id, client_request_id)` produce exactly one child branch (idempotency contract test passes)
   5. A request forging a different `user_id` against an existing branch returns `403 Forbidden` and writes an audit log entry
   6. All endpoints in this phase enforce `owner_id == current_user.id` checks at the handler boundary (verified by a parametrized authz test sweep)
-**Plans**: TBD
+**Plans**: 2 plans, 2 waves (schema+identity → HTTP API+tests)
 
 Plans:
-- [ ] 03-01: TBD
+- [ ] **Wave 1** *(schema prerequisite for API)*
+  - [ ] 03-01: Messages/fork_events migration, dev identity deps, error envelope, blocking `alembic upgrade head` — IDEN-01, BRAN-02..05 (data layer)
+- [ ] **Wave 2** *(blocked on Wave 1)*
+  - [ ] 03-02: Ownership-checked `/api/v1` threads/fork/stream routes, fork idempotency, authz sweep, frontend `X-User-Id` — IDEN-02..04, BRAN-01..05
 
 ### Phase 4: AI Streaming, Context & Merge Pipeline
 **Goal**: Bring the product alive end-to-end on the backend — OpenAI streams real tokens through `deepagents` over SSE, child branches inherit context via the hybrid adaptive policy with a working summarizer + last-N fallback, and merge-back writes go through a durable queue with retry, DLQ, and idempotency.
@@ -138,7 +141,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 |-------|----------------|--------|-----------|
 | 1. Foundation & Build Plumbing | 2/2 | Complete | 2026-05-10 |
 | 2. Persistence Layer (Graph Schema) | 2/2 | Complete | 2026-05-10 |
-| 3. Identity, Ownership & Branch/Fork API | 0/TBD | Not started | - |
+| 3. Identity, Ownership & Branch/Fork API | 0/2 | Not started | - |
 | 4. AI Streaming, Context & Merge Pipeline | 0/TBD | Not started | - |
 | 5. Canvas UI — Shell, Topology, Navigation | 0/TBD | Not started | - |
 | 6. Observability, Eval & Private Alpha Release | 0/TBD | Not started | - |
