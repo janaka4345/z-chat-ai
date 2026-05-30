@@ -37,7 +37,9 @@ def validation_error(
 
 
 def stream_lock_active(branch: Any = None) -> AppError:
-    details: dict[str, Any] = {}
+    details: dict[str, Any] = {
+        "hint": "Wait for the stream to complete before forking",
+    }
     if branch is not None:
         branch_id = getattr(branch, "id", branch)
         details["branch_id"] = branch_id
@@ -48,7 +50,7 @@ def stream_lock_active(branch: Any = None) -> AppError:
         status_code=409,
         code="STREAM_LOCK_ACTIVE",
         message="Cannot fork while stream is active",
-        details=details or None,
+        details=details,
     )
 
 
