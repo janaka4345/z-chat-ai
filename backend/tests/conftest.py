@@ -1,13 +1,22 @@
 import os
+import uuid
 from pathlib import Path
+from typing import Literal
 
 import pytest
 from alembic import command
 from alembic.config import Config
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 import sys
 import asyncio
+
+from app.main import app
+from app.models.graph import Branch, Message, Thread
+from app.persistence.graph_repository import GraphRepository
+from app.persistence.session import dispose_async_engine, get_async_engine, get_session_factory
+from app.settings import get_settings
 
 if sys.platform.startswith("win"):
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
@@ -56,3 +65,48 @@ async def db_session() -> AsyncSession:
         yield session
 
     await engine.dispose()
+
+
+OWNER_USER_ID = uuid.UUID("00000000-0000-4000-8000-000000000010")
+NON_OWNER_USER_ID = uuid.UUID("00000000-0000-4000-8000-000000000020")
+
+
+@pytest.fixture
+def clear_settings_cache() -> None:
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
+
+
+@pytest.fixture
+async def api_client(clear_settings_cache) -> AsyncClient:
+    app.state.async_engine = get_async_engine()
+    app.state.session_factory = get_session_factory()
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        yield client
+    await dispose_async_engine()
+
+
+async def seed_thread_with_message(
+    db_session: AsyncSession,
+    *,
+    owner_id: uuid.UUID = OWNER_USER_ID,
+    role: Literal["assistant", "user", "system"] = "assistant",
+) -> tuple[Thread, Branch, Message]:
+    repo = GraphRepository()
+    thread, root_branch = await repo.create_thread_with_root_branch(
+        db_session,
+        owner_id=owner_id,
+    )
+    message = Message(
+        branch_id=root_branch.id,
+        role=role,
+        content="seed message",
+    )
+    db_session.add(message)
+    await db_session.commit()
+    await db_session.refresh(message)
+    await db_session.refresh(root_branch)
+    await db_session.refresh(thread)
+    return thread, root_branch, message

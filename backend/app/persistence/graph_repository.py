@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import datetime
 
 from sqlalchemy import and_, bindparam, func, select, tuple_
@@ -13,6 +15,16 @@ from app.errors.exceptions import (
     validation_error,
 )
 from app.models.graph import Branch, Edge, ForkEvent, LtreePath, MergeEvent, Message, Thread
+
+
+@asynccontextmanager
+async def _managed_transaction(session: AsyncSession) -> AsyncIterator[None]:
+    if session.in_transaction():
+        async with session.begin_nested():
+            yield
+    else:
+        async with session.begin():
+            yield
 
 
 class GraphRepository:
@@ -141,7 +153,7 @@ class GraphRepository:
         of existing direct children plus one (1-based sibling index).
         """
         try:
-            async with session.begin():
+            async with _managed_transaction(session):
                 existing_event = await self._select_fork_event(
                     session,
                     owner_id=owner_id,
@@ -224,7 +236,7 @@ class GraphRepository:
                 await session.flush()
                 return child_branch, False
         except IntegrityError:
-            async with session.begin():
+            async with _managed_transaction(session):
                 return await self._load_existing_fork(
                     session,
                     owner_id=owner_id,
