@@ -49,8 +49,8 @@ async def db_session() -> AsyncSession:
         async with session.begin():
             await session.execute(
                 text(
-                    "TRUNCATE TABLE edges, merge_events, branches, threads "
-                    "RESTART IDENTITY CASCADE"
+                    "TRUNCATE TABLE fork_events, messages, edges, merge_events, "
+                    "branches, threads RESTART IDENTITY CASCADE"
                 )
             )
         yield session
