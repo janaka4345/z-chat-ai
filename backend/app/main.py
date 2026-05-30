@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import contextvars
 import logging
 import os
 from contextlib import asynccontextmanager
@@ -13,6 +12,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from app.api.router import api_router
 from app.auth.dependencies import CurrentUser, get_current_user
 from app.errors.exceptions import AppError
 from app.persistence.session import (
@@ -20,13 +20,10 @@ from app.persistence.session import (
     get_async_engine,
     get_session_factory,
 )
+from app.request_context import request_id_ctx
 from app.settings import get_settings
 
 log = logging.getLogger(__name__)
-
-request_id_ctx: contextvars.ContextVar[str | None] = contextvars.ContextVar(
-    "request_id", default=None
-)
 
 
 def verify_langchain_openai_import() -> None:
@@ -66,6 +63,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+
+app.include_router(api_router)
 
 
 @app.middleware("http")
