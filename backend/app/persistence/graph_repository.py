@@ -1,12 +1,30 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import datetime
 
-from sqlalchemy import and_, bindparam, select, tuple_
+from sqlalchemy import and_, bindparam, func, select, tuple_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.graph import Branch, Edge, LtreePath, MergeEvent, Thread
+from app.errors.exceptions import (
+    fork_target_not_forkable,
+    stream_lock_active,
+    validation_error,
+)
+from app.models.graph import Branch, Edge, ForkEvent, LtreePath, MergeEvent, Message, Thread
+
+
+@asynccontextmanager
+async def _managed_transaction(session: AsyncSession) -> AsyncIterator[None]:
+    if session.in_transaction():
+        async with session.begin_nested():
+            yield
+    else:
+        async with session.begin():
+            yield
 
 
 class GraphRepository:
@@ -119,3 +137,150 @@ class GraphRepository:
 
         result = await session.execute(stmt)
         return list(result.scalars().all())
+
+    async def fork_from_message(
+        self,
+        session: AsyncSession,
+        *,
+        owner_id: uuid.UUID,
+        source_branch_id: int,
+        source_message_id: uuid.UUID,
+        client_request_id: str,
+    ) -> tuple[Branch, bool]:
+        """Fork a child branch from a message inside one transaction.
+
+        Child ltree paths use ``{parent.path}.child{n}`` where *n* is the count
+        of existing direct children plus one (1-based sibling index).
+        """
+        try:
+            async with _managed_transaction(session):
+                existing_event = await self._select_fork_event(
+                    session,
+                    owner_id=owner_id,
+                    source_branch_id=source_branch_id,
+                    source_message_id=source_message_id,
+                    client_request_id=client_request_id,
+                )
+                if existing_event is not None:
+                    child = await session.get(Branch, existing_event.child_branch_id)
+                    if child is None:
+                        raise validation_error(
+                            message="Fork event references missing child branch"
+                        )
+                    return child, True
+
+                source_stmt = (
+                    select(Branch)
+                    .where(Branch.id == source_branch_id)
+                    .with_for_update()
+                )
+                source_branch = (
+                    await session.execute(source_stmt)
+                ).scalar_one_or_none()
+                if source_branch is None:
+                    raise validation_error(message="Source branch not found")
+
+                if source_branch.is_streaming:
+                    raise stream_lock_active(source_branch)
+
+                message = await session.get(Message, source_message_id)
+                if message is None:
+                    raise validation_error(
+                        message="Message not found",
+                        details={"source_message_id": str(source_message_id)},
+                    )
+                if message.branch_id != source_branch_id:
+                    raise validation_error(
+                        message="Message does not belong to source branch",
+                        details={
+                            "source_message_id": str(source_message_id),
+                            "source_branch_id": source_branch_id,
+                        },
+                    )
+                if message.role == "user":
+                    raise fork_target_not_forkable()
+                if message.role not in ("assistant", "system"):
+                    raise fork_target_not_forkable()
+
+                child_count_stmt = (
+                    select(func.count())
+                    .select_from(Branch)
+                    .where(Branch.parent_branch_id == source_branch_id)
+                )
+                child_count = (await session.execute(child_count_stmt)).scalar_one()
+                child_path = f"{source_branch.path}.child{child_count + 1}"
+
+                child_branch = Branch(
+                    thread_id=source_branch.thread_id,
+                    parent_branch_id=source_branch_id,
+                    path=child_path,
+                )
+                session.add(child_branch)
+                await session.flush()
+
+                session.add(
+                    Edge(
+                        parent_branch_id=source_branch_id,
+                        child_branch_id=child_branch.id,
+                    )
+                )
+                session.add(
+                    ForkEvent(
+                        owner_id=owner_id,
+                        source_branch_id=source_branch_id,
+                        source_message_id=source_message_id,
+                        client_request_id=client_request_id,
+                        child_branch_id=child_branch.id,
+                    )
+                )
+                await session.flush()
+                return child_branch, False
+        except IntegrityError:
+            async with _managed_transaction(session):
+                return await self._load_existing_fork(
+                    session,
+                    owner_id=owner_id,
+                    source_branch_id=source_branch_id,
+                    source_message_id=source_message_id,
+                    client_request_id=client_request_id,
+                )
+
+    async def _load_existing_fork(
+        self,
+        session: AsyncSession,
+        *,
+        owner_id: uuid.UUID,
+        source_branch_id: int,
+        source_message_id: uuid.UUID,
+        client_request_id: str,
+    ) -> tuple[Branch, bool]:
+        existing_event = await self._select_fork_event(
+            session,
+            owner_id=owner_id,
+            source_branch_id=source_branch_id,
+            source_message_id=source_message_id,
+            client_request_id=client_request_id,
+        )
+        if existing_event is None:
+            raise validation_error(message="Fork idempotency conflict without existing event")
+        child = await session.get(Branch, existing_event.child_branch_id)
+        if child is None:
+            raise validation_error(message="Fork event references missing child branch")
+        return child, True
+
+    async def _select_fork_event(
+        self,
+        session: AsyncSession,
+        *,
+        owner_id: uuid.UUID,
+        source_branch_id: int,
+        source_message_id: uuid.UUID,
+        client_request_id: str,
+    ) -> ForkEvent | None:
+        stmt = select(ForkEvent).where(
+            ForkEvent.owner_id == owner_id,
+            ForkEvent.source_branch_id == source_branch_id,
+            ForkEvent.source_message_id == source_message_id,
+            ForkEvent.client_request_id == client_request_id,
+        )
+        return (await session.execute(stmt)).scalar_one_or_none()

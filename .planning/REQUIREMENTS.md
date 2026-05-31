@@ -24,10 +24,10 @@ Requirements for the private alpha. Each maps to exactly one roadmap phase via t
 
 <!-- Single-user / dev identity that still enforces server-side ownership so OAuth swap is mechanical later. -->
 
-- [ ] **IDEN-01**: Backend exposes a stub identity middleware that resolves a fixed dev user id from a header / env (no real login UI)
-- [ ] **IDEN-02**: Every branch / thread / merge endpoint enforces `owner_id == current_user.id` on read and write paths
-- [ ] **IDEN-03**: Unauthorized access returns `403 Forbidden` with structured error body and is recorded in the audit log
-- [ ] **IDEN-04**: Frontend reads / writes via the same fixed identity (no login screen ships); a single env-driven flag toggles the dev identity on
+- [x] **IDEN-01**: Backend exposes a stub identity middleware that resolves a fixed dev user id from a header / env (no real login UI)
+- [x] **IDEN-02**: Every branch / thread / merge endpoint enforces `owner_id == current_user.id` on read and write paths
+- [x] **IDEN-03**: Unauthorized access returns `403 Forbidden` with structured error body and is recorded in the audit log
+- [x] **IDEN-04**: Frontend reads / writes via the same fixed identity (no login screen ships); a single env-driven flag toggles the dev identity on
 
 ### Persistence (Graph Schema)
 
@@ -42,11 +42,11 @@ Requirements for the private alpha. Each maps to exactly one roadmap phase via t
 
 <!-- Core fork lifecycle including the streaming lock. -->
 
-- [ ] **BRAN-01**: User can start a new top-level thread; first branch is created with empty transcript
-- [ ] **BRAN-02**: User can fork from any assistant message in a branch into a child branch (message-level granularity per Q5)
-- [ ] **BRAN-03**: Fork is rejected with a clear error if the source branch has an active streaming response in flight
-- [ ] **BRAN-04**: Forked child branch records `parent_branch_id` + the source `message_id` for breadcrumb / merge wiring
-- [ ] **BRAN-05**: Concurrent fork attempts on the same source message resolve to a single child branch (idempotent on `(source_branch_id, source_message_id, client_request_id)`)
+- [x] **BRAN-01**: User can start a new top-level thread; first branch is created with empty transcript
+- [x] **BRAN-02**: User can fork from any assistant message in a branch into a child branch (message-level granularity per Q5)
+- [x] **BRAN-03**: Fork is rejected with a clear error if the source branch has an active streaming response in flight
+- [x] **BRAN-04**: Forked child branch records `parent_branch_id` + the source `message_id` for breadcrumb / merge wiring
+- [x] **BRAN-05**: Concurrent fork attempts on the same source message resolve to a single child branch (idempotent on `(source_branch_id, source_message_id, client_request_id)`)
 
 ### Context & Streaming
 
@@ -163,15 +163,15 @@ Each v1 requirement maps to exactly one roadmap phase. Updated by `/gsd-new-proj
 | DATA-02 | Phase 2 | Pending |
 | DATA-03 | Phase 2 | Pending |
 | DATA-04 | Phase 2 | Pending |
-| IDEN-01 | Phase 3 | Pending |
-| IDEN-02 | Phase 3 | Pending |
-| IDEN-03 | Phase 3 | Pending |
-| IDEN-04 | Phase 3 | Pending |
-| BRAN-01 | Phase 3 | Pending |
-| BRAN-02 | Phase 3 | Pending |
-| BRAN-03 | Phase 3 | Pending |
-| BRAN-04 | Phase 3 | Pending |
-| BRAN-05 | Phase 3 | Pending |
+| IDEN-01 | Phase 3 | Complete |
+| IDEN-02 | Phase 3 | Complete |
+| IDEN-03 | Phase 3 | Complete |
+| IDEN-04 | Phase 3 | Complete |
+| BRAN-01 | Phase 3 | Complete |
+| BRAN-02 | Phase 3 | Complete |
+| BRAN-03 | Phase 3 | Complete |
+| BRAN-04 | Phase 3 | Complete |
+| BRAN-05 | Phase 3 | Complete |
 | CTX-01 | Phase 4 | Pending |
 | CTX-02 | Phase 4 | Pending |
 | CTX-03 | Phase 4 | Pending |
@@ -204,6 +204,7 @@ Each v1 requirement maps to exactly one roadmap phase. Updated by `/gsd-new-proj
 | REL-05 | Phase 6 | Pending |
 
 **Coverage:**
+
 - v1 requirements: 51 total (Foundation 8 · Identity 4 · Persistence 4 · Branch 5 · Context 6 · Merge 5 · Canvas 9 · Observability 5 · Release 5)
 - Mapped to phases: 51
 - Unmapped: 0 ✓

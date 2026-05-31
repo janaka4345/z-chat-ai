@@ -1,8 +1,11 @@
 from functools import lru_cache
 from urllib.parse import urlsplit, urlunsplit
+from uuid import UUID
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+DEFAULT_DEV_USER_ID = UUID("00000000-0000-4000-8000-000000000001")
 
 
 class Settings(BaseSettings):
@@ -18,6 +21,11 @@ class Settings(BaseSettings):
     )
     openai_api_key: str | None = Field(
         default=None, description="Optional until chat features land"
+    )
+    dev_user_id: UUID | None = Field(
+        default=None,
+        validation_alias="DEV_USER_ID",
+        description="Dev identity when X-User-Id header is absent",
     )
 
     @property

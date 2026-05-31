@@ -1,0 +1,132 @@
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query, Response
+
+from app.api.deps import DbSession
+from app.auth.authorization import authorize_branch_owner, authorize_thread_owner
+from app.auth.dependencies import CurrentUser, get_current_user
+from app.errors.exceptions import validation_error
+from app.request_context import request_id_ctx
+from app.persistence.graph_repository import GraphRepository
+from app.schemas.branches import BranchResponse, ForkRequest, ForkResponse
+from app.services.fork_service import ForkService
+from app.services.stream_service import StreamService
+
+router = APIRouter(tags=["branches"])
+
+
+def _request_id() -> str:
+    return request_id_ctx.get() or ""
+
+
+@router.get(
+    "/threads/{thread_id}/branches",
+    response_model=list[BranchResponse],
+)
+async def list_thread_branches(
+    thread_id: uuid.UUID,
+    user: Annotated[CurrentUser, Depends(get_current_user)],
+    session: DbSession,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    after_created_at: Annotated[datetime | None, Query()] = None,
+    after_id: Annotated[int | None, Query()] = None,
+) -> list[BranchResponse]:
+    route = f"GET /api/v1/threads/{thread_id}/branches"
+    await authorize_thread_owner(
+        session,
+        thread_id,
+        user,
+        request_id=_request_id(),
+        route=route,
+    )
+    repo = GraphRepository()
+    try:
+        branches = await repo.list_branches_keyset(
+            session,
+            thread_id=thread_id,
+            after_created_at=after_created_at,
+            after_id=after_id,
+            limit=limit,
+        )
+    except ValueError as exc:
+        raise validation_error(message=str(exc)) from exc
+    return [BranchResponse.model_validate(branch) for branch in branches]
+
+
+@router.post(
+    "/branches/{branch_id}/fork",
+    response_model=ForkResponse,
+)
+async def fork_branch(
+    branch_id: int,
+    body: ForkRequest,
+    user: Annotated[CurrentUser, Depends(get_current_user)],
+    session: DbSession,
+    response: Response,
+) -> ForkResponse:
+    route = f"POST /api/v1/branches/{branch_id}/fork"
+    await authorize_branch_owner(
+        session,
+        branch_id,
+        user,
+        request_id=_request_id(),
+        route=route,
+    )
+    fork_service = ForkService()
+    result = await fork_service.fork(
+        session,
+        owner_id=user.id,
+        source_branch_id=branch_id,
+        source_message_id=body.source_message_id,
+        client_request_id=body.client_request_id,
+    )
+    response.status_code = 200 if result.existing else 201
+    return result
+
+
+@router.post(
+    "/branches/{branch_id}/stream/start",
+    response_model=BranchResponse,
+)
+async def start_branch_stream(
+    branch_id: int,
+    user: Annotated[CurrentUser, Depends(get_current_user)],
+    session: DbSession,
+) -> BranchResponse:
+    route = f"POST /api/v1/branches/{branch_id}/stream/start"
+    await authorize_branch_owner(
+        session,
+        branch_id,
+        user,
+        request_id=_request_id(),
+        route=route,
+    )
+    stream_service = StreamService()
+    branch = await stream_service.start_stream(session, branch_id)
+    return BranchResponse.model_validate(branch)
+
+
+@router.post(
+    "/branches/{branch_id}/stream/end",
+    response_model=BranchResponse,
+)
+async def end_branch_stream(
+    branch_id: int,
+    user: Annotated[CurrentUser, Depends(get_current_user)],
+    session: DbSession,
+) -> BranchResponse:
+    route = f"POST /api/v1/branches/{branch_id}/stream/end"
+    await authorize_branch_owner(
+        session,
+        branch_id,
+        user,
+        request_id=_request_id(),
+        route=route,
+    )
+    stream_service = StreamService()
+    branch = await stream_service.end_stream(session, branch_id)
+    return BranchResponse.model_validate(branch)

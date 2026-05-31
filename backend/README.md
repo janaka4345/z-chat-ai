@@ -47,6 +47,53 @@ uv run alembic upgrade head
 
 Rows are returned in canonical tree order: `ORDER BY branches.path ASC, branches.id ASC`.
 
+## Phase 3 schema & identity
+
+After pulling Phase 3 changes, apply migrations:
+
+```bash
+uv run alembic upgrade head
+```
+
+Revision `0002_messages_fork_stream` adds `messages`, `fork_events`, and branch stream-lock columns (`is_streaming`, `stream_started_at`).
+
+### Dev identity (IDEN-01)
+
+Resolution order for `current_user.id`:
+
+1. `X-User-Id` request header (when present)
+2. `DEV_USER_ID` in `.env` (optional Pydantic-validated UUID)
+3. Built-in default `00000000-0000-4000-8000-000000000001` (`DEFAULT_DEV_USER_ID` in `app/settings.py`)
+
+Dev-only probe route: `GET /api/v1/me` returns `{"user_id": "<uuid>"}`.
+
+### Error envelope
+
+Business errors return `{ "code", "message", "details" }` JSON. Standard codes include `FORBIDDEN`, `VALIDATION_ERROR`, `STREAM_LOCK_ACTIVE`, and `FORK_TARGET_NOT_FORKABLE`.
+
+## Phase 3 API
+
+All graph routes are under the **`/api/v1`** prefix. Send **`X-User-Id`** (UUID) on every request when simulating a dev user; the backend resolves identity from that header, then `DEV_USER_ID`, then the built-in default UUID.
+
+| Method | Path | Success | Notes |
+|--------|------|---------|-------|
+| `POST` | `/api/v1/threads` | **201** | Creates thread + root branch; empty transcript (zero messages) |
+| `GET` | `/api/v1/threads/{thread_id}/branches` | **200** | Keyset branch listing for an owned thread |
+| `POST` | `/api/v1/branches/{branch_id}/fork` | **201** / **200** | Fork from assistant/system message; **200** + `existing: true` on idempotent replay |
+| `POST` | `/api/v1/branches/{branch_id}/stream/start` | **200** | Stub stream lock — sets `is_streaming` |
+| `POST` | `/api/v1/branches/{branch_id}/stream/end` | **200** | Clears stream lock |
+
+### Error codes
+
+| HTTP | `code` | When |
+|------|--------|------|
+| **403** | `FORBIDDEN` | Valid UUID does not own the thread/branch (audit log emitted) |
+| **409** | `STREAM_LOCK_ACTIVE` | Fork/merge blocked while `is_streaming`; `details` includes `branch_id`, `stream_started_at`, `hint` |
+| **422** | `FORK_TARGET_NOT_FORKABLE` | Fork target is a user message (assistant/system only) |
+| **422** | `VALIDATION_ERROR` | Missing/invalid body fields (e.g. `client_request_id` required on fork) |
+
+Frontend dev identity: set **`VITE_DEV_USER_ID`** in `.env`; `frontend/src/lib/api-client.ts` attaches matching **`X-User-Id`** on every `apiFetch` call.
+
 ## Package layout
 
 Application code lives under `app/` (FastAPI `app` instance in `app/main.py`).
