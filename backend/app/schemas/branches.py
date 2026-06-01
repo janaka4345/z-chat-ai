@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -26,3 +27,19 @@ class ForkRequest(BaseModel):
 class ForkResponse(BaseModel):
     branch: BranchResponse
     existing: bool
+
+
+class MessageStreamRequest(BaseModel):
+    content: str = Field(min_length=1)
+
+
+class SseTokenEvent(BaseModel):
+    type: Literal["token"] = "token"
+    delta: str
+
+
+class SseDoneEvent(BaseModel):
+    type: Literal["done"] = "done"
+    message_id: uuid.UUID
+    warning: dict[str, Any] | None = None
+    error: dict[str, Any] | None = None
