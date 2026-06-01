@@ -7,7 +7,7 @@ import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
-revision: str = "0003_merge_queue_message_metadata"
+revision: str = "0003_merge_queue_metadata"
 down_revision: Union[str, Sequence[str], None] = "0002_messages_fork_stream"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
