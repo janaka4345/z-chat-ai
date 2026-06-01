@@ -21,6 +21,7 @@ from app.persistence.session import (
     get_session_factory,
 )
 from app.request_context import request_id_ctx
+from app.services.merge_worker import MergeQueueWorker
 from app.settings import get_settings
 
 log = logging.getLogger(__name__)
@@ -56,9 +57,17 @@ async def lifespan(app: FastAPI):
     if not settings.openai_api_key:
         log.warning("OPENAI_API_KEY not set")
 
+    merge_worker: MergeQueueWorker | None = None
+    if "PYTEST_CURRENT_TEST" not in os.environ:
+        merge_worker = MergeQueueWorker(app.state.session_factory)
+        merge_worker.start()
+        log.info("merge queue worker started")
+
     try:
         yield
     finally:
+        if merge_worker is not None:
+            await merge_worker.stop()
         await dispose_async_engine()
 
 
