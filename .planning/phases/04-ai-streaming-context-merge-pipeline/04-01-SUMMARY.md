@@ -72,7 +72,7 @@ completed: 2026-06-01
 2. **Task 2: Alembic 0003 + conftest fixtures** - `5d7a712` (feat)
 3. **Task 3: Schema push + Wave 0 scaffolds** - `53d5dfc` (feat)
 
-**Plan metadata:** pending final docs commit
+**Plan metadata:** `ad28af4` (docs)
 
 ## Files Created/Modified
 
