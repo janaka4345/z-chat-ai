@@ -60,9 +60,13 @@ class ContextService:
         if estimate_tokens(raw_messages) <= threshold:
             return ContextBuildResult(messages=raw_messages)
 
-        recent_count = self._settings.context_recent_turns
-        if recent_count >= len(raw_messages):
+        if len(raw_messages) <= 1:
             return ContextBuildResult(messages=raw_messages)
+
+        recent_count = min(
+            self._settings.context_recent_turns,
+            len(raw_messages) - 1,
+        )
 
         prefix = raw_messages[: len(raw_messages) - recent_count]
         recent = raw_messages[len(raw_messages) - recent_count :]
