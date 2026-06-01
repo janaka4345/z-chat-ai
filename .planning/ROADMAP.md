@@ -118,8 +118,8 @@ Plans:
 
 Plans:
 
-- [ ] **Wave 1** *(schema prerequisite)*
-  - [ ] 04-01: Merge queue + message metadata migration, context settings, Wave 0 test scaffolds, blocking `alembic upgrade head` — CTX-03
+- [x] **Wave 1** *(schema prerequisite)*
+  - [x] 04-01: Merge queue + message metadata migration, context settings, Wave 0 test scaffolds, blocking `alembic upgrade head` — CTX-03
 - [ ] **Wave 2** *(blocked on Wave 1)*
   - [ ] 04-02: ContextService, MessagePipelineService, unified SSE POST /messages — CTX-01, CTX-02, CTX-04, CTX-05, CTX-06
 - [ ] **Wave 3** *(blocked on Wave 2 — shares branches.py / graph_repository)*
@@ -176,6 +176,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 1. Foundation & Build Plumbing | 2/2 | Complete | 2026-05-10 |
 | 2. Persistence Layer (Graph Schema) | 2/2 | Complete | 2026-05-10 |
 | 3. Identity, Ownership & Branch/Fork API | 3/3 | Complete    | 2026-05-30 |
-| 4. AI Streaming, Context & Merge Pipeline | 0/TBD | Not started | - |
+| 4. AI Streaming, Context & Merge Pipeline | 1/3 | In progress | - |
 | 5. Canvas UI — Shell, Topology, Navigation | 0/TBD | Not started | - |
 | 6. Observability, Eval & Private Alpha Release | 0/TBD | Not started | - |

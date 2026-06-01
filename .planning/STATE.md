@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 4 — context gathered, planning next
-last_updated: "2026-06-01T04:48:59.675Z"
-last_activity: 2026-06-01 -- Phase 4 planning complete
+stopped_at: Completed 04-01-PLAN.md
+last_updated: "2026-06-01T12:00:00.000Z"
+last_activity: 2026-06-01 -- Completed 04-01 plan (schema + Wave 0 fixtures)
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 10
-  completed_plans: 7
-  percent: 50
+  completed_plans: 8
+  percent: 55
 ---
 
 # Project State
@@ -25,12 +25,12 @@ See: .planning/PROJECT.md (updated 2026-05-10)
 
 ## Current Position
 
-Phase: 4
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-06-01 -- Phase 4 planning complete
+Phase: 04 (ai-streaming-context-merge-pipeline) — EXECUTING
+Plan: 2 of 3
+Status: Ready for 04-02 (SSE pipeline)
+Last activity: 2026-06-01 -- Completed 04-01 plan (schema + Wave 0 fixtures)
 
-Progress: ████░░░░░░ 33%
+Progress: █████░░░░░ 50%
 
 ## Performance Metrics
 
@@ -64,6 +64,7 @@ Recent decisions affecting current work:
 
 - Phase 1 delivered: FastAPI `app/` package, `/healthz`, Postgres compose, DESIGN-aligned shell, QueryClient wiring, baseline tests, README.
 - Pytest skips blocking DB `SELECT 1` when `PYTEST_CURRENT_TEST` is set (documented in `01-01-SUMMARY.md`).
+- Alembic revision IDs must fit `alembic_version.version_num varchar(32)` — use `0003_merge_queue_metadata` not the 33-char planned name.
 
 ### Pending Todos
 
@@ -89,5 +90,5 @@ Items acknowledged and carried forward (see `TODOS.md` and REQUIREMENTS.md v2 se
 ## Session Continuity
 
 Last session: 2026-06-01
-Stopped at: Phase 4 — context gathered, planning next
-Resume file: .planning/phases/04-ai-streaming-context-merge-pipeline/04-CONTEXT.md
+Stopped at: Completed 04-01-PLAN.md
+Resume file: .planning/phases/04-ai-streaming-context-merge-pipeline/04-02-PLAN.md

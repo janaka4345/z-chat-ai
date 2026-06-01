@@ -3,7 +3,7 @@ phase: 4
 slug: ai-streaming-context-merge-pipeline
 status: draft
 nyquist_compliant: false
-wave_0_complete: false
+wave_0_complete: true
 created: 2026-06-01
 ---
 
@@ -38,7 +38,7 @@ created: 2026-06-01
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 04-01-03 | 04-01 | 1 | CTX-03 | T-04-01 | Schema/settings only; no secrets in logs | unit/integration | `uv run pytest backend/tests/ --collect-only -q` | ❌ W0 | ⬜ pending |
+| 04-01-03 | 04-01 | 1 | CTX-03 | T-04-01 | Schema/settings only; no secrets in logs | unit/integration | `uv run pytest backend/tests/ --collect-only -q` | ✅ W0 | ✅ green |
 | 04-02-03 | 04-02 | 2 | CTX-01..06 | T-04-02 | Owner authz; JSON SSE; D-04 partial persist | integration | `uv run pytest backend/tests/test_api_stream_pipeline.py -q` | ❌ W0 | ⬜ pending |
 | 04-02-01 | 04-02 | 2 | CTX-02, CTX-03 | T-04-03 | Context scoped to authorized branch ancestry | unit | `uv run pytest backend/tests/test_context_service.py -q` | ❌ W0 | ⬜ pending |
 | 04-03-01 | 04-03 | 3 | MRG-01, MRG-03, MRG-05 | T-04-04 | Idempotent merge; canonical ordering | integration | `uv run pytest backend/tests/test_merge_pipeline.py -q` | ❌ W0 | ⬜ pending |
@@ -50,11 +50,11 @@ created: 2026-06-01
 
 ## Wave 0 Requirements
 
-- [ ] `backend/tests/test_api_stream_pipeline.py` — stubs for CTX-01, CTX-04, CTX-05, CTX-06
-- [ ] `backend/tests/test_context_service.py` — stubs for CTX-02, CTX-03
-- [ ] `backend/tests/test_merge_pipeline.py` — stubs for MRG-01, MRG-03, MRG-05
-- [ ] `backend/tests/test_merge_worker.py` — stubs for MRG-02
-- [ ] SSE test helper fixtures in `backend/tests/conftest.py` (async stream consumer + deterministic fake model)
+- [x] `backend/tests/test_api_stream_pipeline.py` — stubs for CTX-01, CTX-04, CTX-05, CTX-06
+- [x] `backend/tests/test_context_service.py` — stubs for CTX-02, CTX-03
+- [x] `backend/tests/test_merge_pipeline.py` — stubs for MRG-01, MRG-03, MRG-05
+- [x] `backend/tests/test_merge_worker.py` — stubs for MRG-02
+- [x] SSE test helper fixtures in `backend/tests/conftest.py` (async stream consumer + deterministic fake model)
 
 ---
 
