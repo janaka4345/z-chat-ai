@@ -91,6 +91,7 @@ class GraphRepository:
         target_branch_id: int,
         source_branch_id: int,
         idempotency_key: str,
+        operator_summary: str | None = None,
     ) -> tuple[MergeEvent, bool]:
         try:
             async with _managed_transaction(session):
@@ -108,6 +109,7 @@ class GraphRepository:
                     status="pending",
                     attempt_count=0,
                     next_retry_at=datetime.now(UTC),
+                    operator_summary=operator_summary,
                 )
                 session.add(merge_event)
                 await session.flush()
@@ -255,8 +257,9 @@ class GraphRepository:
                 "merge_event_id": merge_event.id,
             }
 
-            if summary_override is not None:
-                content = summary_override
+            effective_summary = summary_override or merge_event.operator_summary
+            if effective_summary is not None:
+                content = effective_summary
             else:
                 source_messages = await self.load_messages_for_branches(
                     session,

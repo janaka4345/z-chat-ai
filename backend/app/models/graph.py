@@ -205,6 +205,7 @@ class MergeEvent(Base):
         nullable=True,
     )
     last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    operator_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
     dlq_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True,

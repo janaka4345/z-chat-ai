@@ -24,7 +24,6 @@ class MergeService:
         summary: str | None = None,
     ) -> MergeResponse:
         del owner_id  # ownership enforced at API layer before enqueue
-        del summary  # optional summary applied by worker path when wired from queue metadata
 
         child_branch = await session.get(Branch, child_branch_id)
         if child_branch is None:
@@ -38,6 +37,7 @@ class MergeService:
             target_branch_id=child_branch.parent_branch_id,
             source_branch_id=child_branch_id,
             idempotency_key=idempotency_key,
+            operator_summary=summary,
         )
         return MergeResponse(
             merge_event_id=merge_event.id,
