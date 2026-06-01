@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import AsyncIterator
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi.responses import StreamingResponse
 
 from app.api.deps import DbSession
 from app.auth.authorization import authorize_branch_owner, authorize_thread_owner
@@ -12,8 +14,14 @@ from app.auth.dependencies import CurrentUser, get_current_user
 from app.errors.exceptions import validation_error
 from app.request_context import request_id_ctx
 from app.persistence.graph_repository import GraphRepository
-from app.schemas.branches import BranchResponse, ForkRequest, ForkResponse
+from app.schemas.branches import (
+    BranchResponse,
+    ForkRequest,
+    ForkResponse,
+    MessageStreamRequest,
+)
 from app.services.fork_service import ForkService
+from app.services.message_pipeline_service import MessagePipelineService
 from app.services.stream_service import StreamService
 
 router = APIRouter(tags=["branches"])
@@ -86,6 +94,45 @@ async def fork_branch(
     )
     response.status_code = 200 if result.existing else 201
     return result
+
+
+@router.post("/branches/{branch_id}/messages")
+async def stream_branch_messages(
+    branch_id: int,
+    body: MessageStreamRequest,
+    user: Annotated[CurrentUser, Depends(get_current_user)],
+    request: Request,
+) -> StreamingResponse:
+    route = f"POST /api/v1/branches/{branch_id}/messages"
+    factory = request.app.state.session_factory
+
+    async with factory() as session:
+        await authorize_branch_owner(
+            session,
+            branch_id,
+            user,
+            request_id=_request_id(),
+            route=route,
+        )
+        await session.commit()
+
+    pipeline = MessagePipelineService()
+
+    async def sse_generator() -> AsyncIterator[str]:
+        async with factory() as session:
+            try:
+                async for frame in pipeline.stream_sse_frames(
+                    session,
+                    branch_id,
+                    body.content,
+                ):
+                    yield frame
+                await session.commit()
+            except Exception:
+                await session.rollback()
+                raise
+
+    return StreamingResponse(sse_generator(), media_type="text/event-stream")
 
 
 @router.post(
