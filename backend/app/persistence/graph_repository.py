@@ -36,7 +36,7 @@ class GraphRepository:
         *,
         owner_id: uuid.UUID | None = None,
     ) -> tuple[Thread, Branch]:
-        async with session.begin():
+        async with _managed_transaction(session):
             thread = Thread(owner_id=owner_id)
             session.add(thread)
             await session.flush()
@@ -56,7 +56,7 @@ class GraphRepository:
         parent_branch_id: int,
         path: str,
     ) -> Branch:
-        async with session.begin():
+        async with _managed_transaction(session):
             child_branch = Branch(
                 thread_id=thread_id, parent_branch_id=parent_branch_id, path=path
             )
@@ -76,7 +76,7 @@ class GraphRepository:
         source_branch_id: int | None,
         idempotency_key: str,
     ) -> MergeEvent:
-        async with session.begin():
+        async with _managed_transaction(session):
             merge_event = MergeEvent(
                 target_branch_id=target_branch_id,
                 source_branch_id=source_branch_id,
@@ -284,3 +284,63 @@ class GraphRepository:
             ForkEvent.client_request_id == client_request_id,
         )
         return (await session.execute(stmt)).scalar_one_or_none()
+
+    async def load_branch_ancestry_chain(
+        self,
+        session: AsyncSession,
+        branch_id: int,
+    ) -> list[Branch]:
+        """Walk parent_branch_id from branch to root; returns root → leaf order."""
+        chain: list[Branch] = []
+        current_id: int | None = branch_id
+        while current_id is not None:
+            branch = await session.get(Branch, current_id)
+            if branch is None:
+                break
+            chain.append(branch)
+            current_id = branch.parent_branch_id
+        chain.reverse()
+        return chain
+
+    async def load_messages_for_branches(
+        self,
+        session: AsyncSession,
+        branch_ids: list[int],
+    ) -> list[Message]:
+        if not branch_ids:
+            return []
+
+        stmt = select(Message).where(Message.branch_id.in_(branch_ids))
+        result = await session.execute(stmt)
+        messages = list(result.scalars().all())
+        branch_order = {branch_id: index for index, branch_id in enumerate(branch_ids)}
+        messages.sort(
+            key=lambda message: (
+                branch_order[message.branch_id],
+                message.created_at,
+                str(message.id),
+            )
+        )
+        return messages
+
+    async def create_message(
+        self,
+        session: AsyncSession,
+        *,
+        branch_id: int,
+        role: str,
+        content: str,
+        kind: str = "chat",
+        metadata_json: dict | None = None,
+    ) -> Message:
+        async with _managed_transaction(session):
+            message = Message(
+                branch_id=branch_id,
+                role=role,
+                content=content,
+                kind=kind,
+                metadata_json=metadata_json,
+            )
+            session.add(message)
+            await session.flush()
+            return message
