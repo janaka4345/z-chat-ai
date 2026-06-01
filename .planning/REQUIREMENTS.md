@@ -63,11 +63,11 @@ Requirements for the private alpha. Each maps to exactly one roadmap phase via t
 
 <!-- Append-only merge block + durable retry queue. -->
 
-- [ ] **MRG-01**: User can trigger "merge back" on a child branch; backend records a `merge_events` row and writes an append-only merge block to the parent branch
-- [ ] **MRG-02**: Merge writes go through a durable pending-merge queue with retry worker, exponential backoff, and a max-attempt DLQ
-- [ ] **MRG-03**: Merge handler is idempotent on `merge_events.idempotency_key` (replay-safe)
+- [x] **MRG-01**: User can trigger "merge back" on a child branch; backend records a `merge_events` row and writes an append-only merge block to the parent branch
+- [x] **MRG-02**: Merge writes go through a durable pending-merge queue with retry worker, exponential backoff, and a max-attempt DLQ
+- [x] **MRG-03**: Merge handler is idempotent on `merge_events.idempotency_key` (replay-safe)
 - [ ] **MRG-04**: Frontend shows merge progress, success state, and failure-with-retry-countdown per the design Pass 2 state table
-- [ ] **MRG-05**: Out-of-order merge events are rejected or reordered deterministically (documented behavior, not silent drift)
+- [x] **MRG-05**: Out-of-order merge events are rejected or reordered deterministically (documented behavior, not silent drift)
 
 ### Canvas & Navigation
 
@@ -178,10 +178,10 @@ Each v1 requirement maps to exactly one roadmap phase. Updated by `/gsd-new-proj
 | CTX-04 | Phase 4 | Complete (04-02) |
 | CTX-05 | Phase 4 | Complete (04-02) |
 | CTX-06 | Phase 4 | Complete (04-02) |
-| MRG-01 | Phase 4 | Pending |
-| MRG-02 | Phase 4 | Pending |
-| MRG-03 | Phase 4 | Pending |
-| MRG-05 | Phase 4 | Pending |
+| MRG-01 | Phase 4 | Complete |
+| MRG-02 | Phase 4 | Complete |
+| MRG-03 | Phase 4 | Complete |
+| MRG-05 | Phase 4 | Complete |
 | MRG-04 | Phase 5 | Pending |
 | CAN-01 | Phase 5 | Pending |
 | CAN-02 | Phase 5 | Pending |
