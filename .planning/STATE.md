@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 04-01-PLAN.md
-last_updated: "2026-06-01T12:00:00.000Z"
-last_activity: 2026-06-01 -- Completed 04-01 plan (schema + Wave 0 fixtures)
+stopped_at: Completed 04-02-PLAN.md
+last_updated: "2026-06-01T14:00:00.000Z"
+last_activity: 2026-06-01 -- Completed 04-02 plan (SSE pipeline + context assembly)
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 10
-  completed_plans: 8
-  percent: 55
+  completed_plans: 9
+  percent: 60
 ---
 
 # Project State
@@ -26,17 +26,17 @@ See: .planning/PROJECT.md (updated 2026-05-10)
 ## Current Position
 
 Phase: 04 (ai-streaming-context-merge-pipeline) — EXECUTING
-Plan: 2 of 3
-Status: Ready for 04-02 (SSE pipeline)
-Last activity: 2026-06-01 -- Completed 04-01 plan (schema + Wave 0 fixtures)
+Plan: 3 of 3
+Status: Ready for 04-03 (merge queue worker)
+Last activity: 2026-06-01 -- Completed 04-02 plan (SSE pipeline + context assembly)
 
-Progress: █████░░░░░ 50%
+Progress: ██████░░░░ 60%
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 5
+- Total plans completed: 9
 - Average duration: —
 - Total execution time: —
 
@@ -47,10 +47,11 @@ Progress: █████░░░░░ 50%
 | 1     | 2     | —     | —        |
 | 2     | 2     | —     | —        |
 | 03 | 3 | - | - |
+| 04 | 2 | - | - |
 
 **Recent Trend:**
 
-- Last 5 plans: 01-01, 01-02, 02-01, 02-02
+- Last 5 plans: 03-03, 04-01, 04-02
 - Trend: —
 
 *Updated after each plan completion.*
@@ -65,6 +66,8 @@ Recent decisions affecting current work:
 - Phase 1 delivered: FastAPI `app/` package, `/healthz`, Postgres compose, DESIGN-aligned shell, QueryClient wiring, baseline tests, README.
 - Pytest skips blocking DB `SELECT 1` when `PYTEST_CURRENT_TEST` is set (documented in `01-01-SUMMARY.md`).
 - Alembic revision IDs must fit `alembic_version.version_num varchar(32)` — use `0003_merge_queue_metadata` not the 33-char planned name.
+- Repository mutations use `_managed_transaction` for nested-safe sessions in integration tests (04-02).
+- SSE POST /messages persists assistant outcome before `end_stream` unlock (CTX-06, 04-02).
 
 ### Pending Todos
 
@@ -90,5 +93,5 @@ Items acknowledged and carried forward (see `TODOS.md` and REQUIREMENTS.md v2 se
 ## Session Continuity
 
 Last session: 2026-06-01
-Stopped at: Completed 04-01-PLAN.md
-Resume file: .planning/phases/04-ai-streaming-context-merge-pipeline/04-02-PLAN.md
+Stopped at: Completed 04-02-PLAN.md
+Resume file: .planning/phases/04-ai-streaming-context-merge-pipeline/04-03-PLAN.md

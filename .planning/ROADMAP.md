@@ -120,8 +120,8 @@ Plans:
 
 - [x] **Wave 1** *(schema prerequisite)*
   - [x] 04-01: Merge queue + message metadata migration, context settings, Wave 0 test scaffolds, blocking `alembic upgrade head` — CTX-03
-- [ ] **Wave 2** *(blocked on Wave 1)*
-  - [ ] 04-02: ContextService, MessagePipelineService, unified SSE POST /messages — CTX-01, CTX-02, CTX-04, CTX-05, CTX-06
+- [x] **Wave 2** *(blocked on Wave 1)*
+  - [x] 04-02: ContextService, MessagePipelineService, unified SSE POST /messages — CTX-01, CTX-02, CTX-04, CTX-05, CTX-06
 - [ ] **Wave 3** *(blocked on Wave 2 — shares branches.py / graph_repository)*
   - [ ] 04-03: MergeService, MergeQueueWorker, admin DLQ endpoint, merge contract tests — MRG-01, MRG-02, MRG-03, MRG-05
 

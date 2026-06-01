@@ -52,12 +52,12 @@ Requirements for the private alpha. Each maps to exactly one roadmap phase via t
 
 <!-- Adaptive context inheritance + token-budget summarization + LLM streaming. -->
 
-- [ ] **CTX-01**: Backend integrates OpenAI via `langchain-openai` through `deepagents`; chat completion endpoint streams tokens to the frontend
-- [ ] **CTX-02**: Child branch context is built by hybrid adaptive inheritance (full ancestor turns until token budget; then summarization of older turns)
+- [x] **CTX-01**: Backend integrates OpenAI via `langchain-openai` through `deepagents`; chat completion endpoint streams tokens to the frontend
+- [x] **CTX-02**: Child branch context is built by hybrid adaptive inheritance (full ancestor turns until token budget; then summarization of older turns)
 - [x] **CTX-03**: Token-budget threshold for switching to summarization is configurable (env-driven default)
-- [ ] **CTX-04**: When summarizer call fails, system falls back to last-N raw turns and surfaces a user-visible warning on the affected branch
-- [ ] **CTX-05**: Streaming uses Server-Sent Events (SSE) and is consumed by the frontend message component without blocking the canvas
-- [ ] **CTX-06**: Stream completion (success or error) is persisted before the fork lock releases
+- [x] **CTX-04**: When summarizer call fails, system falls back to last-N raw turns and surfaces a user-visible warning on the affected branch
+- [x] **CTX-05**: Streaming uses Server-Sent Events (SSE) and is consumed by the frontend message component without blocking the canvas
+- [x] **CTX-06**: Stream completion (success or error) is persisted before the fork lock releases
 
 ### Merge
 
@@ -172,12 +172,12 @@ Each v1 requirement maps to exactly one roadmap phase. Updated by `/gsd-new-proj
 | BRAN-03 | Phase 3 | Complete |
 | BRAN-04 | Phase 3 | Complete |
 | BRAN-05 | Phase 3 | Complete |
-| CTX-01 | Phase 4 | Pending |
-| CTX-02 | Phase 4 | Pending |
+| CTX-01 | Phase 4 | Complete (04-02) |
+| CTX-02 | Phase 4 | Complete (04-02) |
 | CTX-03 | Phase 4 | Complete (04-01) |
-| CTX-04 | Phase 4 | Pending |
-| CTX-05 | Phase 4 | Pending |
-| CTX-06 | Phase 4 | Pending |
+| CTX-04 | Phase 4 | Complete (04-02) |
+| CTX-05 | Phase 4 | Complete (04-02) |
+| CTX-06 | Phase 4 | Complete (04-02) |
 | MRG-01 | Phase 4 | Pending |
 | MRG-02 | Phase 4 | Pending |
 | MRG-03 | Phase 4 | Pending |
