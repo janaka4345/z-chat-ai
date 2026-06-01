@@ -29,6 +29,41 @@ class ForkResponse(BaseModel):
     existing: bool
 
 
+class MergeRequest(BaseModel):
+    idempotency_key: str = Field(min_length=1)
+    summary: str | None = Field(
+        default=None,
+        description="Optional operator summary; worker uses structured branch digest when omitted",
+    )
+
+
+class MergeResponse(BaseModel):
+    merge_event_id: int
+    existing: bool
+    status: str
+
+
+class MergeBlockMetadata(BaseModel):
+    source_branch_id: int
+    source_branch_path: str
+    merged_at: datetime
+    merge_event_id: int
+
+
+class MergeEventAdminItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    target_branch_id: int
+    source_branch_id: int | None
+    status: str
+    attempt_count: int
+    last_error: str | None
+    next_retry_at: datetime | None
+    dlq_at: datetime | None
+    created_at: datetime
+
+
 class MessageStreamRequest(BaseModel):
     content: str = Field(min_length=1)
 

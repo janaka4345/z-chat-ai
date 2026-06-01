@@ -61,3 +61,12 @@ def fork_target_not_forkable() -> AppError:
         message="Only assistant and system messages can be forked",
         details=None,
     )
+
+
+def merge_no_parent_branch() -> AppError:
+    return AppError(
+        status_code=422,
+        code="MERGE_NO_PARENT",
+        message="Cannot merge a root branch without a parent",
+        details=None,
+    )
