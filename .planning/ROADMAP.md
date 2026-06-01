@@ -114,11 +114,16 @@ Plans:
   5. The retry worker drains pending-merge queue entries with exponential backoff, escalates max-attempt failures into a DLQ table/queue, and the DLQ is observable via a CLI or admin endpoint
   6. Two merge events with out-of-order `created_at` resolve into a documented deterministic order (test asserts the canonical ordering rule)
 
-**Plans**: TBD
+**Plans**: 3 plans, 3 waves (schema+fixtures → SSE pipeline → merge queue)
 
 Plans:
 
-- [ ] 04-01: TBD
+- [ ] **Wave 1** *(schema prerequisite)*
+  - [ ] 04-01: Merge queue + message metadata migration, context settings, Wave 0 test scaffolds, blocking `alembic upgrade head` — CTX-03
+- [ ] **Wave 2** *(blocked on Wave 1)*
+  - [ ] 04-02: ContextService, MessagePipelineService, unified SSE POST /messages — CTX-01, CTX-02, CTX-04, CTX-05, CTX-06
+- [ ] **Wave 3** *(blocked on Wave 2 — shares branches.py / graph_repository)*
+  - [ ] 04-03: MergeService, MergeQueueWorker, admin DLQ endpoint, merge contract tests — MRG-01, MRG-02, MRG-03, MRG-05
 
 ### Phase 5: Canvas UI — Shell, Topology, Navigation
 
