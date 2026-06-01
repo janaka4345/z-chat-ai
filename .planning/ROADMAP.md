@@ -16,7 +16,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 1: Foundation & Build Plumbing** (2026-05-10) - DESIGN.md token alignment, real ASGI app, Postgres compose, OpenAI dep, settings module, baseline tests, root README
 - [x] **Phase 2: Persistence Layer (Graph Schema)** (2026-05-10) - SQLAlchemy models, Alembic baseline migration, transactional DAO layer, cursor pagination contract
 - [x] **Phase 3: Identity, Ownership & Branch/Fork API** - Stub identity middleware, per-request ownership checks, thread/branch/fork endpoints with streaming lock and idempotent concurrent forks (completed 2026-05-30)
-- [ ] **Phase 4: AI Streaming, Context & Merge Pipeline** - OpenAI via deepagents, SSE streaming, hybrid adaptive context with summarizer + last-N fallback, append-only merge with durable retry queue and DLQ
+- [x] **Phase 4: AI Streaming, Context & Merge Pipeline** - OpenAI via deepagents, SSE streaming, hybrid adaptive context with summarizer + last-N fallback, append-only merge with durable retry queue and DLQ (completed 2026-06-01)
 - [ ] **Phase 5: Canvas UI — Shell, Topology, Navigation** - Three-column responsive shell, infinite canvas with virtualization + depth-collapse, minimap + breadcrumbs, send-only composer, merge state UX, ARIA + keyboard order
 - [ ] **Phase 6: Observability, Eval & Private Alpha Release** - Structured logs + counters + error alerts, summarization eval suite, golden-path contract tests, feature flag gate, Dockerfiles + prod compose, deploy runbook
 
@@ -176,6 +176,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 1. Foundation & Build Plumbing | 2/2 | Complete | 2026-05-10 |
 | 2. Persistence Layer (Graph Schema) | 2/2 | Complete | 2026-05-10 |
 | 3. Identity, Ownership & Branch/Fork API | 3/3 | Complete    | 2026-05-30 |
-| 4. AI Streaming, Context & Merge Pipeline | 1/3 | In progress | - |
+| 4. AI Streaming, Context & Merge Pipeline | 3/3 | Complete    | 2026-06-01 |
 | 5. Canvas UI — Shell, Topology, Navigation | 0/TBD | Not started | - |
 | 6. Observability, Eval & Private Alpha Release | 0/TBD | Not started | - |
