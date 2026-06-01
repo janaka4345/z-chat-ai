@@ -6,8 +6,6 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.errors.exceptions import stream_lock_active
-from app.models.graph import Branch
 from app.persistence.graph_repository import GraphRepository
 from app.schemas.branches import SseDoneEvent, SseTokenEvent
 from app.services.agent_runtime import AgentRuntime, get_agent_runtime
@@ -38,12 +36,6 @@ class MessagePipelineService:
         branch_id: int,
         user_content: str,
     ) -> AsyncIterator[SseTokenEvent | SseDoneEvent]:
-        branch = await session.get(Branch, branch_id)
-        if branch is None:
-            raise ValueError("branch not found")
-        if branch.is_streaming:
-            raise stream_lock_active(branch)
-
         warning: dict[str, Any] | None = None
         error: dict[str, Any] | None = None
         assistant_content = ""
@@ -64,7 +56,6 @@ class MessagePipelineService:
         )
         warning = context_result.warning
         llm_messages = list(context_result.messages)
-        llm_messages.append({"role": "user", "content": user_content})
 
         try:
             async for token in self._runtime().stream_completion(llm_messages):
