@@ -11,7 +11,8 @@ from fastapi.responses import StreamingResponse
 from app.api.deps import DbSession
 from app.auth.authorization import authorize_branch_owner, authorize_thread_owner
 from app.auth.dependencies import CurrentUser, get_current_user
-from app.errors.exceptions import validation_error
+from app.errors.exceptions import AppError, stream_lock_active, validation_error
+from app.models.graph import Branch
 from app.request_context import request_id_ctx
 from app.persistence.graph_repository import GraphRepository
 from app.schemas.branches import (
@@ -148,6 +149,11 @@ async def stream_branch_messages(
             request_id=_request_id(),
             route=route,
         )
+        branch = await session.get(Branch, branch_id)
+        if branch is None:
+            raise validation_error(message="Branch not found")
+        if branch.is_streaming:
+            raise stream_lock_active(branch)
         await session.commit()
 
     pipeline = MessagePipelineService()
@@ -162,6 +168,9 @@ async def stream_branch_messages(
                 ):
                     yield frame
                 await session.commit()
+            except AppError:
+                await session.rollback()
+                raise
             except Exception:
                 await session.rollback()
                 raise
