@@ -18,9 +18,12 @@ from app.schemas.branches import (
     BranchResponse,
     ForkRequest,
     ForkResponse,
+    MergeRequest,
+    MergeResponse,
     MessageStreamRequest,
 )
 from app.services.fork_service import ForkService
+from app.services.merge_service import MergeService
 from app.services.message_pipeline_service import MessagePipelineService
 from app.services.stream_service import StreamService
 
@@ -91,6 +94,37 @@ async def fork_branch(
         source_branch_id=branch_id,
         source_message_id=body.source_message_id,
         client_request_id=body.client_request_id,
+    )
+    response.status_code = 200 if result.existing else 201
+    return result
+
+
+@router.post(
+    "/branches/{branch_id}/merge",
+    response_model=MergeResponse,
+)
+async def merge_branch(
+    branch_id: int,
+    body: MergeRequest,
+    user: Annotated[CurrentUser, Depends(get_current_user)],
+    session: DbSession,
+    response: Response,
+) -> MergeResponse:
+    route = f"POST /api/v1/branches/{branch_id}/merge"
+    await authorize_branch_owner(
+        session,
+        branch_id,
+        user,
+        request_id=_request_id(),
+        route=route,
+    )
+    merge_service = MergeService()
+    result = await merge_service.request_merge(
+        session,
+        child_branch_id=branch_id,
+        owner_id=user.id,
+        idempotency_key=body.idempotency_key,
+        summary=body.summary,
     )
     response.status_code = 200 if result.existing else 201
     return result
