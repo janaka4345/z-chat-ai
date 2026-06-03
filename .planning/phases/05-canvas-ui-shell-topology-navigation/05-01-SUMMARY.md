@@ -77,7 +77,7 @@ completed: 2026-06-03
 2. **Task 2: Install canvas deps, shadcn primitives, Vite API proxy** - `cc4c3e8` (feat)
 3. **Task 3: Query keys + Wave 0 Vitest scaffolds** - `de4e932` (feat)
 
-**Plan metadata:** pending (docs commit)
+**Plan metadata:** `94fbda7` (docs)
 
 ## Files Created/Modified
 
