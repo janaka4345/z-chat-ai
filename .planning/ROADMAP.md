@@ -139,11 +139,20 @@ Plans:
   5. Streaming responses surface in the transcript with `aria-live="polite"`; landmarks are set (`nav` History, `main` Canvas, `complementary` Transcript); keyboard focus order matches DESIGN.md (History → Canvas active node → Transcript scroll → Composer)
   6. Merge-back UX shows progress, success, and failure-with-retry-countdown states matching the Pass 2 state table; failed merges that hit DLQ surface a clear "queued for retry" banner
 
-**Plans**: TBD
+**Plans**: 5 plans, 5 waves (read API + scaffolds → shell → canvas → transcript/stream → merge UX)
 
 Plans:
 
-- [ ] 05-01: TBD
+- [ ] **Wave 0** *(read APIs + deps + test scaffolds — blocks all UI)*
+  - [ ] 05-01: Backend GET threads/messages/merge-events, pytest, @xyflow/react + dagre + shadcn, Vitest scaffolds — CAN-01/02/06, MRG-04 (read surface)
+- [ ] **Wave 1** *(blocked on Wave 0)*
+  - [ ] 05-02: Responsive AppShell, URL activeBranchId, History rail + TanStack Query — CAN-01, CAN-02, CAN-07, CAN-09
+- [ ] **Wave 2** *(blocked on Wave 1)*
+  - [ ] 05-03: React Flow canvas, dagre layout, depth-collapse, minimap, breadcrumbs, render-count test — CAN-03, CAN-04, CAN-05, CAN-06, CAN-07
+- [ ] **Wave 3** *(blocked on Wave 2)*
+  - [ ] 05-04: Transcript SSE streaming, send-only composer, fork + stream-lock UX — CAN-08, CAN-09
+- [ ] **Wave 4** *(blocked on Wave 3)*
+  - [ ] 05-05: Merge-back progress/success/failure/DLQ banner + poll — MRG-04
 
 ### Phase 6: Observability, Eval & Private Alpha Release
 
