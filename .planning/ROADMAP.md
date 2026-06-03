@@ -148,9 +148,9 @@ Plans:
 - [ ] **Wave 1** *(blocked on Wave 0)*
   - [ ] 05-02: Responsive AppShell, URL activeBranchId, History rail + TanStack Query — CAN-01, CAN-02, CAN-07, CAN-09
 - [ ] **Wave 2** *(blocked on Wave 1)*
-  - [ ] 05-03: React Flow canvas, dagre layout, depth-collapse, minimap, breadcrumbs, render-count test — CAN-03, CAN-04, CAN-05, CAN-06, CAN-07
+  - [ ] 05-03: React Flow canvas, dagre layout, depth-collapse, minimap, navigation — CAN-03, CAN-04, CAN-05, CAN-07
 - [ ] **Wave 3** *(blocked on Wave 2)*
-  - [ ] 05-04: Transcript SSE streaming, send-only composer, fork + stream-lock UX — CAN-08, CAN-09
+  - [ ] 05-04: Transcript SSE streaming, breadcrumbs in header, composer, fork + stream-lock UX — CAN-06, CAN-08, CAN-09
 - [ ] **Wave 4** *(blocked on Wave 3)*
   - [ ] 05-05: Merge-back progress/success/failure/DLQ banner + poll — MRG-04
 
