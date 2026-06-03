@@ -14,9 +14,7 @@ _runtime_override: AgentRuntime | None = None
 def get_agent_runtime() -> AgentRuntime:
     if _runtime_override is not None:
         return _runtime_override
-    runtime = AgentRuntime()
-    runtime.create_agent()
-    return runtime
+    return AgentRuntime()
 
 
 def set_agent_runtime(runtime: AgentRuntime | None) -> None:
@@ -40,6 +38,10 @@ class AgentRuntime:
         self._agent: Any = None
 
     def create_agent(self) -> Any:
+        """Build the deepagents graph (lazy — not needed for ChatOpenAI streaming)."""
+        if self._agent is not None:
+            return self._agent
+
         from deepagents import create_deep_agent
 
         model_name = self._settings.openai_model

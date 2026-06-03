@@ -176,6 +176,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 1. Foundation & Build Plumbing | 2/2 | Complete | 2026-05-10 |
 | 2. Persistence Layer (Graph Schema) | 2/2 | Complete | 2026-05-10 |
 | 3. Identity, Ownership & Branch/Fork API | 3/3 | Complete    | 2026-05-30 |
-| 4. AI Streaming, Context & Merge Pipeline | 3/3 | Complete    | 2026-06-01 |
+| 4. AI Streaming, Context & Merge Pipeline | 3/3 | Complete    | 2026-06-03 |
 | 5. Canvas UI — Shell, Topology, Navigation | 0/TBD | Not started | - |
 | 6. Observability, Eval & Private Alpha Release | 0/TBD | Not started | - |

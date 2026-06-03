@@ -53,7 +53,6 @@ async def lifespan(app: FastAPI):
         log.info("db ping skipped under pytest")
 
     verify_langchain_openai_import()
-
     if not settings.openai_api_key:
         log.warning("OPENAI_API_KEY not set")
 
