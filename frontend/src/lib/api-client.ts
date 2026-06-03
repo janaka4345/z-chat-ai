@@ -23,3 +23,34 @@ export async function apiFetch(
     headers,
   })
 }
+
+/** Parse SSE ``data: {...}\\n\\n`` frames from a fetch Response body. */
+export async function* readSseJson(
+  response: Response,
+): AsyncGenerator<Record<string, unknown>> {
+  if (response.body === null) {
+    return
+  }
+
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) {
+      break
+    }
+    buffer += decoder.decode(value, { stream: true })
+    while (buffer.includes('\n\n')) {
+      const splitIndex = buffer.indexOf('\n\n')
+      const block = buffer.slice(0, splitIndex)
+      buffer = buffer.slice(splitIndex + 2)
+      for (const line of block.split('\n')) {
+        if (line.startsWith('data: ')) {
+          yield JSON.parse(line.slice(6)) as Record<string, unknown>
+        }
+      }
+    }
+  }
+}
