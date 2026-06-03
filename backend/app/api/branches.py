@@ -23,6 +23,7 @@ from app.schemas.branches import (
     MergeResponse,
     MessageStreamRequest,
 )
+from app.schemas.messages import MessageResponse
 from app.services.fork_service import ForkService
 from app.services.merge_service import MergeService
 from app.services.message_pipeline_service import MessagePipelineService
@@ -67,6 +68,40 @@ async def list_thread_branches(
     except ValueError as exc:
         raise validation_error(message=str(exc)) from exc
     return [BranchResponse.model_validate(branch) for branch in branches]
+
+
+@router.get(
+    "/branches/{branch_id}/messages",
+    response_model=list[MessageResponse],
+)
+async def list_branch_messages(
+    branch_id: int,
+    user: Annotated[CurrentUser, Depends(get_current_user)],
+    session: DbSession,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    after_created_at: Annotated[datetime | None, Query()] = None,
+    after_id: Annotated[uuid.UUID | None, Query()] = None,
+) -> list[MessageResponse]:
+    route = f"GET /api/v1/branches/{branch_id}/messages"
+    await authorize_branch_owner(
+        session,
+        branch_id,
+        user,
+        request_id=_request_id(),
+        route=route,
+    )
+    repo = GraphRepository()
+    try:
+        messages = await repo.list_messages_keyset(
+            session,
+            branch_id=branch_id,
+            after_created_at=after_created_at,
+            after_id=after_id,
+            limit=limit,
+        )
+    except ValueError as exc:
+        raise validation_error(message=str(exc)) from exc
+    return [MessageResponse.model_validate(message) for message in messages]
 
 
 @router.post(

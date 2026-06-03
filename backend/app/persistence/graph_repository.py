@@ -366,6 +366,112 @@ class GraphRepository:
         )
         return list((await session.execute(stmt)).scalars().all())
 
+    async def list_threads_keyset(
+        self,
+        session: AsyncSession,
+        *,
+        owner_id: uuid.UUID,
+        after_created_at: datetime | None,
+        after_id: uuid.UUID | None,
+        limit: int,
+    ) -> list[Thread]:
+        if limit > 100:
+            raise ValueError("limit must be <= 100")
+        if limit < 1:
+            raise ValueError("limit must be >= 1")
+
+        stmt = (
+            select(Thread)
+            .where(Thread.owner_id == owner_id)
+            .order_by(Thread.created_at.desc(), Thread.id.desc())
+            .limit(limit)
+        )
+
+        if after_created_at is not None or after_id is not None:
+            if after_created_at is None or after_id is None:
+                raise ValueError(
+                    "after_created_at and after_id must be provided together"
+                )
+
+            anchor_stmt = select(Thread).where(
+                and_(Thread.owner_id == owner_id, Thread.id == after_id),
+            )
+            anchor_row = (await session.execute(anchor_stmt)).scalar_one_or_none()
+            if anchor_row is None:
+                raise ValueError("thread cursor anchor not found")
+            if anchor_row.created_at != after_created_at:
+                raise ValueError("thread cursor anchor not found")
+
+            stmt = stmt.where(
+                tuple_(Thread.created_at, Thread.id)
+                < tuple_(after_created_at, after_id)
+            )
+
+        result = await session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def list_messages_keyset(
+        self,
+        session: AsyncSession,
+        *,
+        branch_id: int,
+        after_created_at: datetime | None,
+        after_id: uuid.UUID | None,
+        limit: int,
+    ) -> list[Message]:
+        if limit > 100:
+            raise ValueError("limit must be <= 100")
+        if limit < 1:
+            raise ValueError("limit must be >= 1")
+
+        stmt = (
+            select(Message)
+            .where(Message.branch_id == branch_id)
+            .order_by(Message.created_at.asc(), Message.id.asc())
+            .limit(limit)
+        )
+
+        if after_created_at is not None or after_id is not None:
+            if after_created_at is None or after_id is None:
+                raise ValueError(
+                    "after_created_at and after_id must be provided together"
+                )
+
+            anchor_stmt = select(Message).where(
+                and_(Message.branch_id == branch_id, Message.id == after_id),
+            )
+            anchor_row = (await session.execute(anchor_stmt)).scalar_one_or_none()
+            if anchor_row is None:
+                raise ValueError("message cursor anchor not found")
+            if anchor_row.created_at != after_created_at:
+                raise ValueError("message cursor anchor not found")
+
+            stmt = stmt.where(
+                tuple_(Message.created_at, Message.id)
+                > tuple_(after_created_at, after_id)
+            )
+
+        result = await session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def get_merge_event_for_owner(
+        self,
+        session: AsyncSession,
+        *,
+        merge_event_id: int,
+        owner_id: uuid.UUID,
+    ) -> MergeEvent | None:
+        stmt = (
+            select(MergeEvent)
+            .join(Branch, MergeEvent.target_branch_id == Branch.id)
+            .join(Thread, Branch.thread_id == Thread.id)
+            .where(
+                MergeEvent.id == merge_event_id,
+                Thread.owner_id == owner_id,
+            )
+        )
+        return (await session.execute(stmt)).scalar_one_or_none()
+
     async def list_branches_keyset(
         self,
         session: AsyncSession,
