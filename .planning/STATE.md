@@ -25,9 +25,9 @@ See: .planning/PROJECT.md (updated 2026-05-10)
 
 ## Current Position
 
-Phase: 4 (shipped)
-Plan: Complete
-Status: Phase 4 shipped — PR open for merge record
+Phase: 5
+Plan: Not started
+Status: Ready to plan (/gsd-plan-phase 5) — Phase 4 shipped PR #6
 Last activity: 2026-06-03
 
 Progress: ██████████ 100%
