@@ -559,25 +559,15 @@ export function useMergePoll(mergeEventId: number | null, parentBranchId: number
 | A4 | TanStack Start dev proxy serves `/api/v1` same-origin | SSE client | CORS/stream issues if proxy missing |
 | A5 | `@dagrejs/dagre` import API matches Context7 examples | Standard Stack | Import path mismatch — verify at install time |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Read API surface for History + Transcript**
-   - What we know: Only `POST /threads`, `GET .../branches`, `POST .../messages` (SSE) exist in `backend/README.md`. No list threads, no list messages.
-   - What's unclear: Whether Phase 5 plan should include backend Wave 0 or assume parallel workstream.
-   - Recommendation: **Add Wave 0 plans** — `GET /api/v1/threads` (owner-scoped, paginated), `GET /api/v1/branches/{branch_id}/messages` (cursor by `created_at`, includes `kind: merge_block` + metadata_json). Repository method `load_messages_for_branches` already exists server-side.
+1. **Read API surface for History + Transcript** — **RESOLVED:** Wave 0 plan **05-01** adds `GET /api/v1/threads` and `GET /api/v1/branches/{branch_id}/messages` (owner-scoped, cursor-paginated, includes `merge_block`).
 
-2. **Merge status polling endpoint**
-   - What we know: `MergeResponse` returns `{ merge_event_id, status, existing }`; admin has `GET /admin/merge-queue/pending|dlq` with `MergeEventAdminItem` (`attempt_count`, `next_retry_at`, `last_error`).
-   - What's unclear: User-scoped GET single merge event vs polling parent messages for merge_block.
-   - Recommendation: **`GET /api/v1/merge-events/{id}`** (owner-checked) returning `MergeEventAdminItem` fields needed for D-14–D-16; alternatively poll parent messages every 2s until `merge_block.metadata.merge_event_id` matches (works once messages GET exists, weaker for DLQ countdown).
+2. **Merge status polling endpoint** — **RESOLVED:** Wave 0 plan **05-01** adds `GET /api/v1/merge-events/{id}` (owner-checked) for D-14–D-16 polling.
 
-3. **Thread picker when multiple threads**
-   - What we know: History rail shows threads; create via POST returns one thread.
-   - Recommendation: `activeThreadId` alongside `activeBranchId` in search params; default to most recently created thread.
+3. **Thread picker when multiple threads** — **RESOLVED:** Plan **05-02** uses `thread` + `branch` URL search params; default to most recently created thread when `thread` absent.
 
-4. **Vite API proxy for local dev**
-   - What we know: `api-client.ts` uses `window.location.origin` in browser.
-   - Recommendation: Confirm TanStack Start/Vite proxy forwards `/api/v1` → `127.0.0.1:8000` in Wave 0 if not already configured.
+4. **Vite API proxy for local dev** — **RESOLVED:** Plan **05-01** Task 2 verifies/configures Vite proxy `/api/v1` → backend ASGI (127.0.0.1:8000) for same-origin SSE in browser.
 
 ## Environment Availability
 
