@@ -139,9 +139,54 @@ export async function apiFetch(
   })
 }
 
+const LIST_PAGE_LIMIT = 50
+
+type KeysetCursor = {
+  after_created_at: string
+  after_id: string
+}
+
+function appendKeysetParams(
+  params: URLSearchParams,
+  cursor: KeysetCursor | undefined,
+): void {
+  if (cursor === undefined) {
+    return
+  }
+  params.set('after_created_at', cursor.after_created_at)
+  params.set('after_id', cursor.after_id)
+}
+
+async function fetchAllKeysetPages<T extends { created_at: string; id: string | number }>(
+  path: string,
+): Promise<T[]> {
+  const all: T[] = []
+  let cursor: KeysetCursor | undefined
+
+  for (;;) {
+    const params = new URLSearchParams({ limit: String(LIST_PAGE_LIMIT) })
+    appendKeysetParams(params, cursor)
+    const response = await apiFetch(`${path}?${params.toString()}`)
+    const page = await parseJsonResponse<T[]>(response)
+    all.push(...page)
+    if (page.length < LIST_PAGE_LIMIT) {
+      break
+    }
+    const last = page[page.length - 1]
+    if (last === undefined) {
+      break
+    }
+    cursor = {
+      after_created_at: last.created_at,
+      after_id: String(last.id),
+    }
+  }
+
+  return all
+}
+
 export async function listThreads(): Promise<ThreadSummary[]> {
-  const response = await apiFetch('/api/v1/threads')
-  return parseJsonResponse<ThreadSummary[]>(response)
+  return fetchAllKeysetPages<ThreadSummary>('/api/v1/threads')
 }
 
 export async function createThread(): Promise<CreateThreadResult> {
@@ -152,15 +197,17 @@ export async function createThread(): Promise<CreateThreadResult> {
 export async function listThreadBranches(
   threadId: string,
 ): Promise<BranchSummary[]> {
-  const response = await apiFetch(`/api/v1/threads/${threadId}/branches`)
-  return parseJsonResponse<BranchSummary[]>(response)
+  return fetchAllKeysetPages<BranchSummary>(
+    `/api/v1/threads/${threadId}/branches`,
+  )
 }
 
 export async function listBranchMessages(
   branchId: number,
 ): Promise<MessageSummary[]> {
-  const response = await apiFetch(`/api/v1/branches/${branchId}/messages`)
-  return parseJsonResponse<MessageSummary[]>(response)
+  return fetchAllKeysetPages<MessageSummary>(
+    `/api/v1/branches/${branchId}/messages`,
+  )
 }
 
 export async function forkBranch(
@@ -236,6 +283,21 @@ export async function* streamBranchMessage(
   }
 }
 
+function parseSseDataLines(block: string): Record<string, unknown>[] {
+  const events: Record<string, unknown>[] = []
+  for (const line of block.split('\n')) {
+    if (!line.startsWith('data: ')) {
+      continue
+    }
+    try {
+      events.push(JSON.parse(line.slice(6)) as Record<string, unknown>)
+    } catch {
+      continue
+    }
+  }
+  return events
+}
+
 /** Parse SSE ``data: {...}\\n\\n`` frames from a fetch Response body. */
 export async function* readSseJson(
   response: Response,
@@ -258,11 +320,16 @@ export async function* readSseJson(
       const splitIndex = buffer.indexOf('\n\n')
       const block = buffer.slice(0, splitIndex)
       buffer = buffer.slice(splitIndex + 2)
-      for (const line of block.split('\n')) {
-        if (line.startsWith('data: ')) {
-          yield JSON.parse(line.slice(6)) as Record<string, unknown>
-        }
+      for (const event of parseSseDataLines(block)) {
+        yield event
       }
+    }
+  }
+
+  const trailing = buffer.trim()
+  if (trailing.length > 0) {
+    for (const event of parseSseDataLines(trailing)) {
+      yield event
     }
   }
 }
