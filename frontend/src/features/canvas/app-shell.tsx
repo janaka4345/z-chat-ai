@@ -239,6 +239,7 @@ function TranscriptSlot() {
       <TranscriptPanel
         threadId={threadId}
         branchId={activeBranchId}
+        parentBranchId={activeBranch?.parent_branch_id ?? null}
         messages={stream.messages}
         streamingText={stream.streamingText}
         isStreaming={stream.isStreaming}

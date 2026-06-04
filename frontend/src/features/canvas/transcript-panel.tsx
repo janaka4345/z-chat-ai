@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 
 import {
   Message,
@@ -8,6 +9,7 @@ import {
 import { BranchBreadcrumbs } from '#/features/canvas/branch-breadcrumbs.tsx'
 import { ForkButton } from '#/features/canvas/fork-button.tsx'
 import type { useActiveBranch } from '#/features/canvas/hooks/use-active-branch.ts'
+import { MergeBackControl } from '#/features/canvas/merge-back-control.tsx'
 import { listThreadBranches, type BranchSummary, type MessageSummary } from '#/lib/api-client.ts'
 import { queryKeys } from '#/lib/query-keys.ts'
 import { cn } from '#/lib/utils.ts'
@@ -17,6 +19,7 @@ const FORKABLE_ROLES = new Set(['assistant', 'system'])
 export type TranscriptPanelProps = {
   threadId: string | undefined
   branchId: number | undefined
+  parentBranchId: number | null
   messages: readonly MessageSummary[]
   streamingText: string
   isStreaming: boolean
@@ -29,6 +32,7 @@ export type TranscriptPanelProps = {
 export function TranscriptPanel({
   threadId,
   branchId,
+  parentBranchId,
   messages,
   streamingText,
   isStreaming,
@@ -37,6 +41,8 @@ export function TranscriptPanel({
   onSelectBranch,
   setActiveBranchId,
 }: TranscriptPanelProps) {
+  const [mergeEventId, setMergeEventId] = useState<number | null>(null)
+
   const branchesQuery = useQuery({
     queryKey: queryKeys.branches(threadId ?? ''),
     queryFn: () => listThreadBranches(threadId!),
@@ -51,7 +57,12 @@ export function TranscriptPanel({
       <TranscriptHeader
         branches={branches}
         activeBranchId={branchId}
+        parentBranchId={parentBranchId}
+        mergeEventId={mergeEventId}
+        onMergeEventId={setMergeEventId}
+        isStreaming={isStreaming}
         onSelectBranch={onSelectBranch}
+        setActiveBranchId={setActiveBranchId}
       />
 
       {streamWarning !== null ? (
@@ -126,12 +137,25 @@ export function TranscriptPanel({
 function TranscriptHeader({
   branches,
   activeBranchId,
+  parentBranchId,
+  mergeEventId,
+  onMergeEventId,
+  isStreaming,
   onSelectBranch,
+  setActiveBranchId,
 }: {
   branches: readonly BranchSummary[]
   activeBranchId: number | undefined
+  parentBranchId: number | null
+  mergeEventId: number | null
+  onMergeEventId: (id: number | null) => void
+  isStreaming: boolean
   onSelectBranch: (branchId: number) => void
+  setActiveBranchId: ReturnType<typeof useActiveBranch>['setActiveBranchId']
 }) {
+  const showMergeBack =
+    activeBranchId !== undefined && parentBranchId !== null
+
   return (
     <header className="flex flex-col gap-2 border-b border-[#E2E5EA] pb-3">
       <h3 className="text-[18px] font-semibold leading-[1.25] text-[#0F1419]">
@@ -144,7 +168,16 @@ function TranscriptHeader({
           onSelectBranch={onSelectBranch}
         />
       ) : null}
-      {/* Merge-back action slot — 05-05 */}
+      {showMergeBack ? (
+        <MergeBackControl
+          childBranchId={activeBranchId}
+          parentBranchId={parentBranchId}
+          mergeEventId={mergeEventId}
+          onMergeEventId={onMergeEventId}
+          isStreaming={isStreaming}
+          onNavigateToParent={() => setActiveBranchId(parentBranchId)}
+        />
+      ) : null}
     </header>
   )
 }
@@ -172,7 +205,8 @@ function TranscriptMessageRow({
     branchId !== undefined &&
     threadId !== undefined &&
     FORKABLE_ROLES.has(message.role) &&
-    !isInFlight
+    !isInFlight &&
+    !isMergeBlock
 
   return (
     <Message

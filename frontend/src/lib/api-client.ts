@@ -55,6 +55,29 @@ export type ForkResult = {
   existing: boolean
 }
 
+export type MergeRequestBody = {
+  idempotency_key: string
+  summary?: string | null
+}
+
+export type MergeResponse = {
+  merge_event_id: number
+  existing: boolean
+  status: string
+}
+
+export type MergeEventItem = {
+  id: number
+  target_branch_id: number
+  source_branch_id: number | null
+  status: string
+  attempt_count: number
+  last_error: string | null
+  next_retry_at: string | null
+  dlq_at: string | null
+  created_at: string
+}
+
 export class ApiClientError extends Error {
   readonly status: number
   readonly body: unknown
@@ -150,6 +173,23 @@ export async function forkBranch(
     body: JSON.stringify(body),
   })
   return parseJsonResponse<ForkResult>(response)
+}
+
+export async function mergeBranch(
+  childBranchId: number,
+  body: MergeRequestBody,
+): Promise<MergeResponse> {
+  const response = await apiFetch(`/api/v1/branches/${childBranchId}/merge`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  return parseJsonResponse<MergeResponse>(response)
+}
+
+export async function getMergeEvent(mergeEventId: number): Promise<MergeEventItem> {
+  const response = await apiFetch(`/api/v1/merge-events/${mergeEventId}`)
+  return parseJsonResponse<MergeEventItem>(response)
 }
 
 function parseStreamEvent(raw: Record<string, unknown>): StreamEvent | null {
