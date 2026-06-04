@@ -1,18 +1,22 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import { BranchBreadcrumbs } from '#/features/canvas/branch-breadcrumbs.tsx'
+import { ForkButton } from '#/features/canvas/fork-button.tsx'
+import type { useActiveBranch } from '#/features/canvas/hooks/use-active-branch.ts'
+import { useMergeBackMutation } from '#/features/canvas/hooks/use-merge-back.ts'
+import { useMergePoll } from '#/features/canvas/hooks/use-merge-poll.ts'
+import { MergeBackControl } from '#/features/canvas/merge-back-control.tsx'
+import { MergeBlockMessage } from '#/features/canvas/merge-block.tsx'
+import { MergeDlqBanner } from '#/features/canvas/merge-dlq-banner.tsx'
+import { MergeFailureInline } from '#/features/canvas/merge-failure-inline.tsx'
 import {
   Message,
   MessageContent,
   MessageResponse,
 } from '#/components/ai-elements/message.tsx'
-import { BranchBreadcrumbs } from '#/features/canvas/branch-breadcrumbs.tsx'
-import { ForkButton } from '#/features/canvas/fork-button.tsx'
-import type { useActiveBranch } from '#/features/canvas/hooks/use-active-branch.ts'
-import { MergeBackControl } from '#/features/canvas/merge-back-control.tsx'
 import { listThreadBranches, type BranchSummary, type MessageSummary } from '#/lib/api-client.ts'
 import { queryKeys } from '#/lib/query-keys.ts'
-import { cn } from '#/lib/utils.ts'
 
 const FORKABLE_ROLES = new Set(['assistant', 'system'])
 
@@ -42,6 +46,15 @@ export function TranscriptPanel({
   setActiveBranchId,
 }: TranscriptPanelProps) {
   const [mergeEventId, setMergeEventId] = useState<number | null>(null)
+  const [dlqDismissed, setDlqDismissed] = useState(false)
+
+  const mergePoll = useMergePoll(mergeEventId, parentBranchId)
+  const mergeMutation = useMergeBackMutation(branchId, (id) => {
+    setMergeEventId(id)
+    if (id !== null) {
+      setDlqDismissed(false)
+    }
+  })
 
   const branchesQuery = useQuery({
     queryKey: queryKeys.branches(threadId ?? ''),
@@ -51,19 +64,53 @@ export function TranscriptPanel({
 
   const branches = branchesQuery.data ?? []
   const showEmpty = !isLoading && messages.length === 0 && !isStreaming
+  const showMergeBack = branchId !== undefined && parentBranchId !== null
+  const pollData = mergePoll.data
+  const showDlqBanner =
+    pollData?.status === 'dlq' && !dlqDismissed && mergeEventId !== null
+  const showRetryableFailure =
+    pollData?.status === 'pending' &&
+    pollData.last_error !== null &&
+    pollData.next_retry_at !== null
+  const showTerminalTryAgain = pollData?.status === 'dlq' && !dlqDismissed
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <TranscriptHeader
         branches={branches}
         activeBranchId={branchId}
+        showMergeBack={showMergeBack}
         parentBranchId={parentBranchId}
         mergeEventId={mergeEventId}
-        onMergeEventId={setMergeEventId}
+        onMergeEventId={(id) => {
+          setMergeEventId(id)
+          if (id !== null) {
+            setDlqDismissed(false)
+          }
+        }}
         isStreaming={isStreaming}
+        mergePoll={mergePoll}
+        mergeMutation={mergeMutation.mutation}
+        onStartMerge={mergeMutation.startMerge}
         onSelectBranch={onSelectBranch}
         setActiveBranchId={setActiveBranchId}
       />
+
+      {showDlqBanner ? (
+        <MergeDlqBanner
+          onDismiss={() => {
+            setDlqDismissed(true)
+            setMergeEventId(null)
+          }}
+          onTryAgain={
+            showTerminalTryAgain ? mergeMutation.startMerge : undefined
+          }
+        />
+      ) : null}
+
+      {showRetryableFailure && pollData !== undefined ? (
+        <MergeFailureInline event={pollData} showTryAgain={false} />
+      ) : null}
 
       {streamWarning !== null ? (
         <p
@@ -137,25 +184,30 @@ export function TranscriptPanel({
 function TranscriptHeader({
   branches,
   activeBranchId,
+  showMergeBack,
   parentBranchId,
   mergeEventId,
   onMergeEventId,
   isStreaming,
+  mergePoll,
+  mergeMutation,
+  onStartMerge,
   onSelectBranch,
   setActiveBranchId,
 }: {
   branches: readonly BranchSummary[]
   activeBranchId: number | undefined
+  showMergeBack: boolean
   parentBranchId: number | null
   mergeEventId: number | null
   onMergeEventId: (id: number | null) => void
   isStreaming: boolean
+  mergePoll: ReturnType<typeof useMergePoll>
+  mergeMutation: ReturnType<typeof useMergeBackMutation>['mutation']
+  onStartMerge: () => void
   onSelectBranch: (branchId: number) => void
   setActiveBranchId: ReturnType<typeof useActiveBranch>['setActiveBranchId']
 }) {
-  const showMergeBack =
-    activeBranchId !== undefined && parentBranchId !== null
-
   return (
     <header className="flex flex-col gap-2 border-b border-[#E2E5EA] pb-3">
       <h3 className="text-[18px] font-semibold leading-[1.25] text-[#0F1419]">
@@ -168,13 +220,14 @@ function TranscriptHeader({
           onSelectBranch={onSelectBranch}
         />
       ) : null}
-      {showMergeBack ? (
+      {showMergeBack && parentBranchId !== null ? (
         <MergeBackControl
-          childBranchId={activeBranchId}
-          parentBranchId={parentBranchId}
           mergeEventId={mergeEventId}
           onMergeEventId={onMergeEventId}
           isStreaming={isStreaming}
+          mergePoll={mergePoll}
+          mutation={mergeMutation}
+          onStartMerge={onStartMerge}
           onNavigateToParent={() => setActiveBranchId(parentBranchId)}
         />
       ) : null}
@@ -199,28 +252,19 @@ function TranscriptMessageRow({
   isInFlight = false,
   setActiveBranchId,
 }: TranscriptMessageRowProps) {
+  if (message.kind === 'merge_block') {
+    return <MergeBlockMessage message={message} />
+  }
+
   const role = message.role === 'user' ? 'user' : 'assistant'
-  const isMergeBlock = message.kind === 'merge_block'
   const showFork =
     branchId !== undefined &&
     threadId !== undefined &&
     FORKABLE_ROLES.has(message.role) &&
-    !isInFlight &&
-    !isMergeBlock
+    !isInFlight
 
   return (
-    <Message
-      from={role}
-      className={cn(
-        'group/message relative max-w-full',
-        isMergeBlock && 'border-l-2 border-[#CA8A04] pl-3',
-      )}
-    >
-      {isMergeBlock ? (
-        <p className="mb-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-[#CA8A04]">
-          Merged from branch
-        </p>
-      ) : null}
+    <Message from={role} className="group/message relative max-w-full">
       <div className="flex items-start gap-2">
         <MessageContent className="min-w-0 flex-1">
           {role === 'user' ? (

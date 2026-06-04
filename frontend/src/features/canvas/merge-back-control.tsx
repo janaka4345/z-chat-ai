@@ -1,71 +1,56 @@
-import { useMutation } from '@tanstack/react-query'
+import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query'
 import { GitMergeIcon, Loader2Icon } from 'lucide-react'
-import { useCallback, useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 
 import { Button } from '#/components/ui/button.tsx'
 import { MergeProgress } from '#/features/canvas/merge-progress.tsx'
-import { useMergePoll } from '#/features/canvas/hooks/use-merge-poll.ts'
-import { ApiClientError, mergeBranch } from '#/lib/api-client.ts'
+import type { MergeEventItem } from '#/lib/api-client.ts'
 import { cn } from '#/lib/utils.ts'
 
 export type MergeBackControlProps = {
-  childBranchId: number
-  parentBranchId: number
   mergeEventId: number | null
   onMergeEventId: (id: number | null) => void
   isStreaming: boolean
+  mergePoll: UseQueryResult<MergeEventItem, Error>
+  mutation: UseMutationResult<
+    import('#/lib/api-client.ts').MergeResponse,
+    Error,
+    string
+  >
+  onStartMerge: () => void
   onNavigateToParent?: () => void
 }
 
 export function MergeBackControl({
-  childBranchId,
-  parentBranchId,
   mergeEventId,
   onMergeEventId,
   isStreaming,
+  mergePoll,
+  mutation,
+  onStartMerge,
   onNavigateToParent,
 }: MergeBackControlProps) {
-  const poll = useMergePoll(mergeEventId, parentBranchId)
   const previousStatusRef = useRef<string | undefined>(undefined)
+  const pollStatus = mergePoll.data?.status
   const isPolling =
-    mergeEventId !== null &&
-    poll.data?.status !== 'succeeded' &&
-    poll.data?.status !== 'dlq'
-
-  const mutation = useMutation({
-    mutationFn: (idempotencyKey: string) =>
-      mergeBranch(childBranchId, { idempotency_key: idempotencyKey }),
-    onSuccess: (result) => {
-      onMergeEventId(result.merge_event_id)
-    },
-    onError: (error: Error) => {
-      if (error instanceof ApiClientError) {
-        toast.error(error.message || 'Could not start merge')
-        return
-      }
-      toast.error(error.message || 'Could not start merge')
-    },
-  })
-
-  const startMerge = useCallback(() => {
-    mutation.mutate(crypto.randomUUID())
-  }, [mutation])
+    mergeEventId !== null && pollStatus !== 'succeeded' && pollStatus !== 'dlq'
+  const showProgress =
+    isPolling && !(mergePoll.data?.last_error && mergePoll.data?.next_retry_at)
 
   useEffect(() => {
-    const status = poll.data?.status
-    if (status === undefined) {
+    if (pollStatus === undefined) {
       return
     }
-    if (status === 'succeeded' && previousStatusRef.current !== 'succeeded') {
+    if (pollStatus === 'succeeded' && previousStatusRef.current !== 'succeeded') {
       toast.success('Merge complete', {
         description: 'Insights were added to the parent thread.',
       })
       onMergeEventId(null)
       onNavigateToParent?.()
     }
-    previousStatusRef.current = status
-  }, [poll.data?.status, onMergeEventId, onNavigateToParent])
+    previousStatusRef.current = pollStatus
+  }, [pollStatus, onMergeEventId, onNavigateToParent])
 
   const mergeDisabled = isStreaming || mutation.isPending || isPolling
 
@@ -78,7 +63,7 @@ export function MergeBackControl({
         disabled={mergeDisabled}
         aria-busy={mergeDisabled}
         aria-label="Merge back"
-        onClick={startMerge}
+        onClick={onStartMerge}
       >
         {mutation.isPending ? (
           <Loader2Icon className="size-4 animate-spin" aria-hidden />
@@ -87,7 +72,7 @@ export function MergeBackControl({
         )}
         Merge back
       </Button>
-      {isPolling ? <MergeProgress /> : null}
+      {showProgress ? <MergeProgress /> : null}
     </div>
   )
 }
