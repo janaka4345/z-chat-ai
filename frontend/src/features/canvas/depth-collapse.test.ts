@@ -4,7 +4,7 @@ import {
   branchDepth,
   CANVAS_COLLAPSE_DEPTH,
   filterBranchesForCollapse,
-} from '#/features/canvas/depth-collapse.ts'
+} from '#/features/canvas/lib/depth-collapse.ts'
 import { buildSyntheticBranchTree } from '#/features/canvas/test-fixtures.ts'
 
 describe('branchDepth', () => {
