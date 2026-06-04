@@ -1,5 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { z } from 'zod'
 
-import { Home } from '#/lib/home-shell.tsx'
+import { AppShell } from '#/features/canvas/app-shell.tsx'
 
-export const Route = createFileRoute('/')({ component: Home })
+const homeSearchSchema = z.object({
+  thread: z.string().uuid().optional(),
+  branch: z.coerce.number().optional(),
+})
+
+export const Route = createFileRoute('/')({
+  validateSearch: homeSearchSchema,
+  component: AppShell,
+})
