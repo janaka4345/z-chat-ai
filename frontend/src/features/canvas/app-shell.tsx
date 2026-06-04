@@ -245,6 +245,7 @@ function TranscriptSlot() {
         isStreaming={stream.isStreaming}
         isLoading={stream.isLoading}
         streamWarning={stream.streamWarning}
+        streamError={stream.streamError}
         onSelectBranch={setActiveBranchId}
         setActiveBranchId={setActiveBranchId}
       />

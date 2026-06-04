@@ -29,6 +29,7 @@ export type TranscriptPanelProps = {
   isStreaming: boolean
   isLoading: boolean
   streamWarning: string | null
+  streamError: string | null
   onSelectBranch: (branchId: number) => void
   setActiveBranchId: ReturnType<typeof useActiveBranch>['setActiveBranchId']
 }
@@ -42,6 +43,7 @@ export function TranscriptPanel({
   isStreaming,
   isLoading,
   streamWarning,
+  streamError,
   onSelectBranch,
   setActiveBranchId,
 }: TranscriptPanelProps) {
@@ -115,6 +117,15 @@ export function TranscriptPanel({
 
       {showRetryableFailure && pollData !== undefined ? (
         <MergeFailureInline event={pollData} showTryAgain={false} />
+      ) : null}
+
+      {streamError !== null ? (
+        <p
+          className="rounded-md border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[13px] leading-[1.4] text-[#B91C1C]"
+          role="alert"
+        >
+          {streamError}
+        </p>
       ) : null}
 
       {streamWarning !== null ? (

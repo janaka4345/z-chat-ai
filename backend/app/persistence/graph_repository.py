@@ -5,7 +5,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import and_, bindparam, func, or_, select, tuple_
+from sqlalchemy import and_, func, or_, select, tuple_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,7 +14,7 @@ from app.errors.exceptions import (
     stream_lock_active,
     validation_error,
 )
-from app.models.graph import Branch, Edge, ForkEvent, LtreePath, MergeEvent, Message, Thread
+from app.models.graph import Branch, Edge, ForkEvent, MergeEvent, Message, Thread
 
 
 @asynccontextmanager
@@ -489,7 +489,7 @@ class GraphRepository:
         stmt = (
             select(Branch)
             .where(Branch.thread_id == thread_id)
-            .order_by(Branch.path.asc(), Branch.id.asc())
+            .order_by(Branch.created_at.asc(), Branch.id.asc())
             .limit(limit)
         )
 
@@ -508,17 +508,9 @@ class GraphRepository:
             if anchor_row.created_at != after_created_at:
                 raise ValueError("branch cursor anchor not found")
 
-            anchor_path = bindparam(
-                "anchor_path",
-                value=anchor_row.path,
-                type_=LtreePath(),
-            )
-            anchor_branch_id = bindparam(
-                "anchor_branch_id",
-                value=anchor_row.id,
-            )
             stmt = stmt.where(
-                tuple_(Branch.path, Branch.id) > tuple_(anchor_path, anchor_branch_id)
+                tuple_(Branch.created_at, Branch.id)
+                > tuple_(after_created_at, after_id)
             )
 
         result = await session.execute(stmt)
@@ -588,6 +580,12 @@ class GraphRepository:
                 if message.role not in ("assistant", "system"):
                     raise fork_target_not_forkable()
 
+                # Lock sibling rows so concurrent forks cannot read the same child index.
+                await session.execute(
+                    select(Branch.id)
+                    .where(Branch.parent_branch_id == source_branch_id)
+                    .with_for_update()
+                )
                 child_count_stmt = (
                     select(func.count())
                     .select_from(Branch)

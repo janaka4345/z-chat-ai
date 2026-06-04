@@ -35,13 +35,16 @@ class MessagePipelineService:
         session: AsyncSession,
         branch_id: int,
         user_content: str,
+        *,
+        stream_lock_held: bool = False,
     ) -> AsyncIterator[SseTokenEvent | SseDoneEvent]:
         warning: dict[str, Any] | None = None
         error: dict[str, Any] | None = None
         assistant_content = ""
         assistant_message_id: uuid.UUID | None = None
 
-        await self._stream_service.start_stream(session, branch_id)
+        if not stream_lock_held:
+            await self._stream_service.start_stream(session, branch_id)
 
         await self._repository.create_message(
             session,
@@ -99,6 +102,13 @@ class MessagePipelineService:
         session: AsyncSession,
         branch_id: int,
         user_content: str,
+        *,
+        stream_lock_held: bool = False,
     ) -> AsyncIterator[str]:
-        async for event in self.stream_message(session, branch_id, user_content):
+        async for event in self.stream_message(
+            session,
+            branch_id,
+            user_content,
+            stream_lock_held=stream_lock_held,
+        ):
             yield f"data: {event.model_dump_json()}\n\n"

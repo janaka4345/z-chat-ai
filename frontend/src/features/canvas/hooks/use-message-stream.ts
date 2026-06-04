@@ -1,24 +1,37 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
+import { toast } from 'sonner'
 
 import {
+  ApiClientError,
   listBranchMessages,
   streamBranchMessage,
   type MessageSummary,
 } from '#/lib/api-client.ts'
 import { queryKeys } from '#/lib/query-keys.ts'
 
-function formatStreamWarning(warning: Record<string, unknown> | null | undefined): string | null {
-  if (warning === null || warning === undefined) {
+function formatStreamPayload(
+  payload: Record<string, unknown> | null | undefined,
+  fallback: string,
+): string | null {
+  if (payload === null || payload === undefined) {
     return null
   }
-  if (typeof warning.message === 'string') {
-    return warning.message
+  if (typeof payload.message === 'string') {
+    return payload.message
   }
-  if (typeof warning.summary === 'string') {
-    return warning.summary
+  if (typeof payload.summary === 'string') {
+    return payload.summary
   }
-  return 'Context was summarized for this reply.'
+  return fallback
+}
+
+function formatStreamWarning(warning: Record<string, unknown> | null | undefined): string | null {
+  return formatStreamPayload(warning, 'Context was summarized for this reply.')
+}
+
+function formatStreamError(error: Record<string, unknown> | null | undefined): string | null {
+  return formatStreamPayload(error, 'The assistant reply could not be completed.')
 }
 
 export function useMessageStream(
@@ -29,6 +42,7 @@ export function useMessageStream(
   const [streamingText, setStreamingText] = useState('')
   const [isStreaming, setIsStreaming] = useState(false)
   const [streamWarning, setStreamWarning] = useState<string | null>(null)
+  const [streamError, setStreamError] = useState<string | null>(null)
 
   const messagesQuery = useQuery({
     queryKey: queryKeys.messages(branchId ?? 0),
@@ -49,12 +63,23 @@ export function useMessageStream(
       setIsStreaming(true)
       setStreamingText('')
       setStreamWarning(null)
+      setStreamError(null)
+
+      if (threadId !== undefined) {
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.branches(threadId),
+        })
+      }
 
       try {
         for await (const event of streamBranchMessage(branchId, trimmed)) {
           if (event.type === 'token') {
             setStreamingText((prev) => prev + event.delta)
           } else if (event.type === 'done') {
+            const errorText = formatStreamError(event.error)
+            if (errorText !== null) {
+              setStreamError(errorText)
+            }
             const warningText = formatStreamWarning(event.warning)
             if (warningText !== null) {
               setStreamWarning(warningText)
@@ -69,9 +94,26 @@ export function useMessageStream(
             }
           }
         }
+      } catch (error) {
+        const message =
+          error instanceof ApiClientError
+            ? error.message
+            : 'Could not send message'
+        setStreamError(message)
+        toast.error(message)
+        if (threadId !== undefined) {
+          void queryClient.invalidateQueries({
+            queryKey: queryKeys.branches(threadId),
+          })
+        }
       } finally {
         setIsStreaming(false)
         setStreamingText('')
+        if (threadId !== undefined) {
+          void queryClient.invalidateQueries({
+            queryKey: queryKeys.branches(threadId),
+          })
+        }
       }
     },
     [branchId, threadId, queryClient],
@@ -87,6 +129,7 @@ export function useMessageStream(
     isStreaming,
     streamingText,
     streamWarning,
+    streamError,
     send,
   }
 }

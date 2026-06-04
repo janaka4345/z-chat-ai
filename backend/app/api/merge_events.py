@@ -8,20 +8,20 @@ from app.api.deps import DbSession
 from app.auth.dependencies import CurrentUser, get_current_user
 from app.errors.exceptions import forbidden
 from app.persistence.graph_repository import GraphRepository
-from app.schemas.branches import MergeEventAdminItem
+from app.schemas.branches import MergeEventResponse
 
 router = APIRouter(tags=["merge-events"])
 
 
 @router.get(
     "/merge-events/{merge_event_id}",
-    response_model=MergeEventAdminItem,
+    response_model=MergeEventResponse,
 )
 async def get_merge_event(
     merge_event_id: int,
     user: Annotated[CurrentUser, Depends(get_current_user)],
     session: DbSession,
-) -> MergeEventAdminItem:
+) -> MergeEventResponse:
     repo = GraphRepository()
     event = await repo.get_merge_event_for_owner(
         session,
@@ -30,4 +30,4 @@ async def get_merge_event(
     )
     if event is None:
         raise forbidden()
-    return MergeEventAdminItem.model_validate(event)
+    return MergeEventResponse.model_validate(event)

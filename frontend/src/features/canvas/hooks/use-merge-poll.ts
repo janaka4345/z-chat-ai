@@ -22,7 +22,7 @@ export function useMergePoll(
   const invalidatedParentRef = useRef(false)
 
   const query = useQuery({
-    queryKey: queryKeys.mergeEvent(mergeEventId ?? 0),
+    queryKey: queryKeys.mergeEvent(mergeEventId ?? 'idle'),
     queryFn: () => getMergeEvent(mergeEventId!),
     enabled: mergeEventId !== null,
     refetchInterval: (q) =>
