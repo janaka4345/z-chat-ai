@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { HistoryIcon, PanelBottomIcon } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { Button } from '#/components/ui/button.tsx'
 import {
@@ -16,9 +17,13 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '#/components/ui/sheet.tsx'
+import { BranchBreadcrumbs } from '#/features/canvas/branch-breadcrumbs.tsx'
+import { BranchCanvas } from '#/features/canvas/branch-canvas.tsx'
 import { HistoryRail } from '#/features/canvas/history-rail.tsx'
 import { useActiveBranch } from '#/features/canvas/hooks/use-active-branch.ts'
 import { useShellLayoutMode } from '#/features/canvas/hooks/use-shell-layout.ts'
+import { listThreadBranches } from '#/lib/api-client.ts'
+import { queryKeys } from '#/lib/query-keys.ts'
 import { cn } from '#/lib/utils.ts'
 
 type AppShellSlots = {
@@ -95,10 +100,7 @@ export function AppShellLayout({
         useOverlayChrome && 'order-first',
       )}
     >
-      <h1 className="font-serif text-[24px] font-semibold leading-[1.2] text-[#0F1419]">
-        Canvas
-      </h1>
-      <div className="mt-3 flex-1">{canvas}</div>
+      <div className="mt-3 flex min-h-0 flex-1 flex-col gap-3">{canvas}</div>
     </main>
   )
 
@@ -193,10 +195,29 @@ export function AppShellLayout({
 }
 
 function CanvasSlot() {
+  const { threadId, activeBranchId, setActiveBranchId } = useActiveBranch()
+  const branchesQuery = useQuery({
+    queryKey: queryKeys.branches(threadId ?? ''),
+    queryFn: () => listThreadBranches(threadId!),
+    enabled: threadId !== undefined,
+  })
+
   return (
-    <p className="text-[15px] font-normal leading-[1.5] text-[#5C6B7A]">
-      Canvas loading…
-    </p>
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      {threadId !== undefined && branchesQuery.data !== undefined ? (
+        <BranchBreadcrumbs
+          branches={branchesQuery.data}
+          activeBranchId={activeBranchId}
+          onSelectBranch={setActiveBranchId}
+        />
+      ) : null}
+      <BranchCanvas
+        threadId={threadId}
+        activeBranchId={activeBranchId}
+        onActiveBranchChange={setActiveBranchId}
+        className="min-h-[280px] flex-1"
+      />
+    </div>
   )
 }
 
