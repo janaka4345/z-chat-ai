@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 05-04-PLAN.md
-last_updated: "2026-06-04T21:35:00.000Z"
-last_activity: 2026-06-04 -- Completed 05-04 transcript SSE composer fork
+stopped_at: Completed 05-05-PLAN.md
+last_updated: "2026-06-04T21:45:00.000Z"
+last_activity: 2026-06-04 -- Completed 05-05 merge-back UX
 progress:
   total_phases: 6
   completed_phases: 4
   total_plans: 15
-  completed_plans: 13
-  percent: 87
+  completed_plans: 14
+  percent: 93
 ---
 
 # Project State
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-05-10)
 ## Current Position
 
 Phase: 05 (canvas-ui-shell-topology-navigation) — EXECUTING
-Plan: 4 of 5
-Status: Executing Phase 05
-Last activity: 2026-06-04 -- Completed 05-04 transcript SSE composer fork
+Plan: 5 of 5 (complete)
+Status: Phase 05 plans complete — ready for verify-work
+Last activity: 2026-06-04 -- Completed 05-05 merge-back UX
 
-Progress: ████████░░ 87%
+Progress: █████████░ 93%
 
 ## Performance Metrics
 
@@ -73,6 +73,7 @@ Recent decisions affecting current work:
 - URL search params hold `thread` + `branch` as navigation single source of truth (D-05, 05-02).
 - AppShell responsive matrix: desktop ≥1024px, tablet 768–1023px with min-height 600px, else mobile drawer/sheet (05-02).
 - Branch canvas: dagre LR layout, depth-collapse depth 3, React Flow culling, minimap/breadcrumb/canvas share setActiveBranchId (05-03).
+- Merge-back UX: 2s poll, idempotent merge POST, merge_block renderer, DLQ banner, query invalidation table in 05-05-SUMMARY (05-05).
 
 ### Pending Todos
 
@@ -98,5 +99,5 @@ Items acknowledged and carried forward (see `TODOS.md` and REQUIREMENTS.md v2 se
 ## Session Continuity
 
 Last session: 2026-06-04
-Stopped at: Completed 05-02-PLAN.md
+Stopped at: Completed 05-05-PLAN.md
 Resume file: None
