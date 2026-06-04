@@ -23,9 +23,11 @@ function BranchNodeComponent({
   return (
     <div
       data-testid="branch-node"
+      tabIndex={isActive ? 0 : -1}
       className={cn(
         'relative flex w-[220px] flex-col gap-1 rounded-[10px] border border-[#E2E5EA] bg-white px-4 py-3 shadow-sm',
-        isActive && 'ring-2 ring-[#0D9488] ring-offset-2 ring-offset-[#F4F5F7]',
+        isActive &&
+          'ring-2 ring-[#0D9488] ring-offset-2 ring-offset-[#F4F5F7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D9488]',
       )}
     >
       <Handle type="target" position={Position.Left} className="!bg-[#94A3B8]" />

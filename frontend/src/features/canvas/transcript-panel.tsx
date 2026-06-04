@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { BranchBreadcrumbs } from '#/features/canvas/branch-breadcrumbs.tsx'
 import { ForkButton } from '#/features/canvas/fork-button.tsx'
@@ -55,6 +55,11 @@ export function TranscriptPanel({
       setDlqDismissed(false)
     }
   })
+
+  useEffect(() => {
+    setMergeEventId(null)
+    setDlqDismissed(false)
+  }, [branchId])
 
   const branchesQuery = useQuery({
     queryKey: queryKeys.branches(threadId ?? ''),

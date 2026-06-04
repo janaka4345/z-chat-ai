@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Button } from '#/components/ui/button.tsx'
 import {
@@ -22,6 +22,7 @@ export function HistoryRail({
   setActiveBranchId,
   setActiveBranch,
 }: HistoryRailProps) {
+  const queryClient = useQueryClient()
   const threadsQuery = useQuery({
     queryKey: queryKeys.threads,
     queryFn: listThreads,
@@ -35,8 +36,8 @@ export function HistoryRail({
 
   const createThreadMutation = useMutation({
     mutationFn: createThread,
-    onSuccess: (data) => {
-      void threadsQuery.refetch()
+    onSuccess: async (data) => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.threads })
       setActiveBranch(data.thread.id, data.root_branch.id)
     },
   })
