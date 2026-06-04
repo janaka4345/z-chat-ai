@@ -17,11 +17,14 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '#/components/ui/sheet.tsx'
-import { BranchBreadcrumbs } from '#/features/canvas/branch-breadcrumbs.tsx'
 import { BranchCanvas } from '#/features/canvas/branch-canvas.tsx'
+import { Composer } from '#/features/canvas/composer.tsx'
 import { HistoryRail } from '#/features/canvas/history-rail.tsx'
 import { useActiveBranch } from '#/features/canvas/hooks/use-active-branch.ts'
+import { useMessageStream } from '#/features/canvas/hooks/use-message-stream.ts'
 import { useShellLayoutMode } from '#/features/canvas/hooks/use-shell-layout.ts'
+import { StreamLockStrip } from '#/features/canvas/stream-lock-strip.tsx'
+import { TranscriptPanel } from '#/features/canvas/transcript-panel.tsx'
 import { listThreadBranches } from '#/lib/api-client.ts'
 import { queryKeys } from '#/lib/query-keys.ts'
 import { cn } from '#/lib/utils.ts'
@@ -196,35 +199,60 @@ export function AppShellLayout({
 
 function CanvasSlot() {
   const { threadId, activeBranchId, setActiveBranchId } = useActiveBranch()
+
+  return (
+    <BranchCanvas
+      threadId={threadId}
+      activeBranchId={activeBranchId}
+      onActiveBranchChange={setActiveBranchId}
+      className="min-h-[280px] flex-1"
+    />
+  )
+}
+
+function TranscriptSlot() {
+  const { threadId, activeBranchId, setActiveBranchId } = useActiveBranch()
+  const stream = useMessageStream(activeBranchId, threadId)
+
   const branchesQuery = useQuery({
     queryKey: queryKeys.branches(threadId ?? ''),
     queryFn: () => listThreadBranches(threadId!),
     enabled: threadId !== undefined,
   })
 
+  const activeBranch = branchesQuery.data?.find(
+    (branch) => branch.id === activeBranchId,
+  )
+  const streamLocked =
+    stream.isStreaming || (activeBranch?.is_streaming ?? false)
+
+  if (activeBranchId === undefined || threadId === undefined) {
+    return (
+      <p className="text-[15px] font-normal leading-[1.5] text-[#5C6B7A]">
+        Select a thread to view the transcript.
+      </p>
+    )
+  }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      {threadId !== undefined && branchesQuery.data !== undefined ? (
-        <BranchBreadcrumbs
-          branches={branchesQuery.data}
-          activeBranchId={activeBranchId}
-          onSelectBranch={setActiveBranchId}
-        />
-      ) : null}
-      <BranchCanvas
+      <TranscriptPanel
         threadId={threadId}
-        activeBranchId={activeBranchId}
-        onActiveBranchChange={setActiveBranchId}
-        className="min-h-[280px] flex-1"
+        branchId={activeBranchId}
+        messages={stream.messages}
+        streamingText={stream.streamingText}
+        isStreaming={stream.isStreaming}
+        isLoading={stream.isLoading}
+        streamWarning={stream.streamWarning}
+        onSelectBranch={setActiveBranchId}
+        setActiveBranchId={setActiveBranchId}
+      />
+      <StreamLockStrip visible={streamLocked} />
+      <Composer
+        onSend={stream.send}
+        disabled={streamLocked}
+        isStreaming={stream.isStreaming}
       />
     </div>
-  )
-}
-
-function TranscriptSlot() {
-  return (
-    <p className="text-[15px] font-normal leading-[1.5] text-[#5C6B7A]">
-      Transcript loading…
-    </p>
   )
 }
