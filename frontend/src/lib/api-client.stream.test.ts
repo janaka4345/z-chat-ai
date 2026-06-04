@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
-import { readSseJson } from '#/lib/api-client.ts'
+import { readSseJson, streamBranchMessage } from '#/lib/api-client.ts'
 
 function sseResponse(chunks: string[]): Response {
   const stream = new ReadableStream<Uint8Array>({
@@ -51,5 +51,35 @@ describe('readSseJson', () => {
 
     expect(events).toHaveLength(2)
     expect(events[0]).toEqual({ type: 'token', delta: 'hello' })
+  })
+})
+
+describe('streamBranchMessage', () => {
+  it('yields typed token and done events from POST response', async () => {
+    const response = sseResponse([
+      'data: {"type":"token","delta":"Hi"}\n\n',
+      'data: {"type":"done","message_id":"00000000-0000-4000-8000-000000000099"}\n\n',
+    ])
+
+    const originalFetch = globalThis.fetch
+    globalThis.fetch = vi.fn().mockResolvedValue(response) as typeof fetch
+
+    try {
+      const events = []
+      for await (const event of streamBranchMessage(42, 'hello')) {
+        events.push(event)
+      }
+      expect(events).toEqual([
+        { type: 'token', delta: 'Hi' },
+        {
+          type: 'done',
+          message_id: '00000000-0000-4000-8000-000000000099',
+          warning: null,
+          error: null,
+        },
+      ])
+    } finally {
+      globalThis.fetch = originalFetch
+    }
   })
 })

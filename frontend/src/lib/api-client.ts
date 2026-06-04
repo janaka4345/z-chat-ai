@@ -21,6 +21,40 @@ export type CreateThreadResult = {
   root_branch: BranchSummary
 }
 
+export type MessageSummary = {
+  id: string
+  branch_id: number
+  role: string
+  content: string | null
+  kind: string
+  metadata_json: Record<string, unknown> | null
+  created_at: string
+}
+
+export type StreamTokenEvent = {
+  type: 'token'
+  delta: string
+}
+
+export type StreamDoneEvent = {
+  type: 'done'
+  message_id: string
+  warning?: Record<string, unknown> | null
+  error?: Record<string, unknown> | null
+}
+
+export type StreamEvent = StreamTokenEvent | StreamDoneEvent
+
+export type ForkRequestBody = {
+  source_message_id: string
+  client_request_id: string
+}
+
+export type ForkResult = {
+  branch: BranchSummary
+  existing: boolean
+}
+
 export class ApiClientError extends Error {
   readonly status: number
   readonly body: unknown
@@ -97,6 +131,69 @@ export async function listThreadBranches(
 ): Promise<BranchSummary[]> {
   const response = await apiFetch(`/api/v1/threads/${threadId}/branches`)
   return parseJsonResponse<BranchSummary[]>(response)
+}
+
+export async function listBranchMessages(
+  branchId: number,
+): Promise<MessageSummary[]> {
+  const response = await apiFetch(`/api/v1/branches/${branchId}/messages`)
+  return parseJsonResponse<MessageSummary[]>(response)
+}
+
+export async function forkBranch(
+  branchId: number,
+  body: ForkRequestBody,
+): Promise<ForkResult> {
+  const response = await apiFetch(`/api/v1/branches/${branchId}/fork`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  return parseJsonResponse<ForkResult>(response)
+}
+
+function parseStreamEvent(raw: Record<string, unknown>): StreamEvent | null {
+  if (raw.type === 'token' && typeof raw.delta === 'string') {
+    return { type: 'token', delta: raw.delta }
+  }
+  if (raw.type === 'done' && raw.message_id !== undefined) {
+    return {
+      type: 'done',
+      message_id: String(raw.message_id),
+      warning:
+        typeof raw.warning === 'object' && raw.warning !== null
+          ? (raw.warning as Record<string, unknown>)
+          : null,
+      error:
+        typeof raw.error === 'object' && raw.error !== null
+          ? (raw.error as Record<string, unknown>)
+          : null,
+    }
+  }
+  return null
+}
+
+/** POST user message and consume SSE token/done frames from the unified messages endpoint. */
+export async function* streamBranchMessage(
+  branchId: number,
+  content: string,
+): AsyncGenerator<StreamEvent> {
+  const response = await apiFetch(`/api/v1/branches/${branchId}/messages`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ content }),
+  })
+
+  if (!response.ok) {
+    await parseJsonResponse(response)
+  }
+
+  for await (const raw of readSseJson(response)) {
+    const event = parseStreamEvent(raw)
+    if (event !== null) {
+      yield event
+    }
+  }
 }
 
 /** Parse SSE ``data: {...}\\n\\n`` frames from a fetch Response body. */
