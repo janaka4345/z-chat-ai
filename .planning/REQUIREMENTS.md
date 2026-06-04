@@ -78,10 +78,10 @@ Requirements for the private alpha. Each maps to exactly one roadmap phase via t
 - [x] **CAN-03**: Canvas renders branch nodes with parent → child edges, active branch highlighted with the teal accent focus ring
 - [x] **CAN-04**: Viewport virtualization keeps off-screen nodes out of the React tree; depth-based collapse hides branches beyond a configurable depth
 - [x] **CAN-05**: Minimap shows full topology at reduced scale and supports click-to-jump to any node
-- [ ] **CAN-06**: Breadcrumbs above the active transcript reflect the path from root to current branch
+- [x] **CAN-06**: Breadcrumbs above the active transcript reflect the path from root to current branch
 - [x] **CAN-07**: User can re-locate any active branch in ≤ 2 interactions (keyboard or mouse), measured against the success criteria
-- [ ] **CAN-08**: Composer is send-only (no attach, no emoji, no avatars per design Pass 7)
-- [ ] **CAN-09**: ARIA landmarks set: `nav` History, `main` Canvas, `complementary` Transcript; streaming uses `aria-live="polite"`; keyboard focus order matches DESIGN.md
+- [x] **CAN-08**: Composer is send-only (no attach, no emoji, no avatars per design Pass 7)
+- [x] **CAN-09**: ARIA landmarks set: `nav` History, `main` Canvas, `complementary` Transcript; streaming uses `aria-live="polite"`; keyboard focus order matches DESIGN.md
 
 ### Reliability & Observability
 
@@ -188,10 +188,10 @@ Each v1 requirement maps to exactly one roadmap phase. Updated by `/gsd-new-proj
 | CAN-03 | Phase 5 | Complete (05-03) |
 | CAN-04 | Phase 5 | Complete (05-03) |
 | CAN-05 | Phase 5 | Complete (05-03) |
-| CAN-06 | Phase 5 | Pending |
+| CAN-06 | Phase 5 | Complete (05-04) |
 | CAN-07 | Phase 5 | Complete (05-02, 05-03) |
-| CAN-08 | Phase 5 | Pending |
-| CAN-09 | Phase 5 | Partial (05-02 landmarks; aria-live in 05-04) |
+| CAN-08 | Phase 5 | Complete (05-04) |
+| CAN-09 | Phase 5 | Complete (05-04) |
 | OBS-01 | Phase 6 | Pending |
 | OBS-02 | Phase 6 | Pending |
 | OBS-03 | Phase 6 | Pending |
