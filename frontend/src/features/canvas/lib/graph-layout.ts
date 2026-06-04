@@ -1,11 +1,8 @@
 import { Graph, layout } from '@dagrejs/dagre'
-import type { Edge, Node } from '@xyflow/react'
+import { Position, type Edge, type Node } from '@xyflow/react'
 
 import { NODE_H, NODE_W } from '#/features/canvas/constants.ts'
-import {
-  branchHasCollapsedDescendants,
-  type filterBranchesForCollapse,
-} from '#/features/canvas/lib/depth-collapse.ts'
+import { branchHasCollapsedDescendants } from '#/features/canvas/lib/depth-collapse.ts'
 import type { BranchSummary } from '#/lib/api-client.ts'
 
 export const BRANCH_NODE_TYPE = 'branch' as const
@@ -89,8 +86,9 @@ export function layoutBranchGraph(
 
   layout(graph)
 
-  const sourcePosition = direction === 'LR' ? ('right' as const) : ('bottom' as const)
-  const targetPosition = direction === 'LR' ? ('left' as const) : ('top' as const)
+  const sourcePosition =
+    direction === 'LR' ? Position.Right : Position.Bottom
+  const targetPosition = direction === 'LR' ? Position.Left : Position.Top
 
   return {
     nodes: nodes.map((node) => {
