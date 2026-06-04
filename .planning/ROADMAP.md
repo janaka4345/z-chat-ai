@@ -147,8 +147,8 @@ Plans:
   - [x] 05-01: Backend GET threads/messages/merge-events, pytest, @xyflow/react + dagre + shadcn, Vitest scaffolds — CAN-01/02/06, MRG-04 (read surface)
 - [x] **Wave 1** *(blocked on Wave 0)*
   - [x] 05-02: Responsive AppShell, URL activeBranchId, History rail + TanStack Query — CAN-01, CAN-02, CAN-07, CAN-09
-- [ ] **Wave 2** *(blocked on Wave 1)*
-  - [ ] 05-03: React Flow canvas, dagre layout, depth-collapse, minimap, navigation — CAN-03, CAN-04, CAN-05, CAN-07
+- [x] **Wave 2** *(blocked on Wave 1)*
+  - [x] 05-03: React Flow canvas, dagre layout, depth-collapse, minimap, navigation — CAN-03, CAN-04, CAN-05, CAN-07
 - [ ] **Wave 3** *(blocked on Wave 2)*
   - [ ] 05-04: Transcript SSE streaming, breadcrumbs in header, composer, fork + stream-lock UX — CAN-06, CAN-08, CAN-09
 - [ ] **Wave 4** *(blocked on Wave 3)*
@@ -186,5 +186,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 2. Persistence Layer (Graph Schema) | 2/2 | Complete | 2026-05-10 |
 | 3. Identity, Ownership & Branch/Fork API | 3/3 | Complete    | 2026-05-30 |
 | 4. AI Streaming, Context & Merge Pipeline | 3/3 | Complete    | 2026-06-03 |
-| 5. Canvas UI — Shell, Topology, Navigation | 1/5 | In Progress|  |
+| 5. Canvas UI — Shell, Topology, Navigation | 2/5 | In Progress|  |
 | 6. Observability, Eval & Private Alpha Release | 0/TBD | Not started | - |
