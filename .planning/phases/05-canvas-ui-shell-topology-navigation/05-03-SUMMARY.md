@@ -80,7 +80,7 @@ completed: 2026-06-04
 2. **Task 2: BranchNode, BranchCanvas, MiniMap, use-branch-graph** - `6059e64` (feat)
 3. **Task 3: Breadcrumbs + navigation sync + AppShell wiring** - `29b747c` (feat)
 
-**Plan metadata:** `docs(05-03)` commit after task commits
+**Plan metadata:** `3e6bec4` (docs)
 
 ## Files Created/Modified
 

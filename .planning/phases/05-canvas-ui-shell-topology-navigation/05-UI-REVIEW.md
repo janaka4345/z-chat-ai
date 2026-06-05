@@ -1,8 +1,8 @@
 # Phase 5 — UI Review
 
-**Audited:** 2026-06-05
+**Audited:** 2026-06-05 (re-audit with live screenshots)
 **Baseline:** `05-UI-SPEC.md` (approved 2026-06-03) + `DESIGN.md`
-**Screenshots:** not captured (no dev server at localhost:3000, 5173, or 8080)
+**Screenshots:** captured — `.planning/ui-reviews/05-20260605-091144/` (desktop, tablet, mobile, mobile-with-data)
 
 ---
 
@@ -10,24 +10,39 @@
 
 | Pillar | Score | Key Finding |
 |--------|-------|-------------|
-| 1. Copywriting | 2/4 | Core CTAs match spec, but transcript fetch error, offline send, and History secondary copy are missing or divergent |
-| 2. Visuals | 2/4 | Canvas/minimap landmarks incomplete; loading states are plain text not spec ghost/shimmer; fork control undersized |
-| 3. Color | 2/4 | Correct hex values used inline, but hardcoded light-mode colors bypass tokens and break dark-mode contract |
-| 4. Typography | 3/4 | Fraunces/Manrope/IBM Plex Mono wired; undeclared 13px tier appears in strips and alerts |
-| 5. Spacing | 2/4 | Touch-target exception violated on fork (`icon-sm` = 28px); canvas field inset and arbitrary layout values |
-| 6. Experience Design | 2/4 | Transcript `isError` never rendered; branch-list errors swallowed; mobile sheet lacks default peek |
+| 1. Copywriting | 2/4 | Core CTAs match spec; transcript fetch error, offline send, and several non-contract strings remain |
+| 2. Visuals | 2/4 | Desktop/tablet hierarchy works; mobile canvas renders blank (React Flow height 0); duplicate transcript headings |
+| 3. Color | 2/4 | Correct light-mode hex values inline; hardcoded colors bypass tokens; canvas field boxed in white card weakens 60/30/10 |
+| 4. Typography | 3/4 | Fraunces/Manrope/IBM Plex Mono wired; undeclared 13px tier; duplicate region titles |
+| 5. Spacing | 2/4 | Fork `icon-sm` (28px) violates 44×44px exception; arbitrary min-heights; canvas inset below 2xl |
+| 6. Experience Design | 1/4 | Mobile canvas unusable (confirmed); transcript `isError` never surfaced; branch-list errors swallowed; sheet peek missing |
 
-**Overall: 13/24**
+**Overall: 12/24**
 
 ---
 
 ## Top 3 Priority Fixes
 
-1. **Wire transcript fetch error UI** — When `useMessageStream` returns `isError`, users see perpetual “Loading messages…” or a blank list with no recovery path — Pass `isError` and `refetchMessages` into `TranscriptPanel` and render UI-SPEC copy: heading **"Couldn't load messages"** + **"Try again"** button (`transcript-panel.tsx`, `app-shell.tsx` `TranscriptSlot`).
+1. **Fix mobile canvas zero-height React Flow** — At 375×812, `.react-flow` reports `height: 0` while parent `[data-testid="branch-canvas"]` is 280px tall; console warns `[React Flow]: The parent container needs a width and a height`. Mobile users see an empty white card with no topology — set explicit `height: 100%` chain from `AppShellLayout` mobile flex column through `BranchCanvas` wrapper (`app-shell.tsx`, `branch-canvas.tsx`).
 
-2. **Enforce 44×44px fork touch target** — Fork uses `size="icon-sm"` (`size-7` = 28px per `button.tsx`), failing CEO Pass 6 and UI-SPEC touch-target exception — Change `ForkButton` to `className="min-h-11 min-w-11"` (or `size="icon-lg"` + padding) so hover/focus affordance meets accessibility on mobile transcript sheet.
+2. **Wire transcript fetch error UI** — `useMessageStream` exposes `isError` and `refetchMessages` but `TranscriptSlot` never passes them to `TranscriptPanel`. Failed `GET /messages` leaves users with perpetual **"Loading messages…"** or empty list — render UI-SPEC copy **"Couldn't load messages"** + **"Try again"** (`app-shell.tsx`, `transcript-panel.tsx`).
 
-3. **Add canvas and minimap navigation landmarks** — `<main>` lacks `aria-label="Branch canvas"` and minimap has no `role="navigation"` / `aria-label="Branch minimap"` per UI-SPEC Accessibility table — Add labels on `app-shell.tsx` canvas panel and wrap `CanvasMinimap` with an accessible navigation region.
+3. **Enforce 44×44px fork touch target** — `ForkButton` uses `size="icon-sm"` (`size-7` = 28px per `button.tsx`). Fails CEO Pass 6 and UI-SPEC touch-target exception; critical on mobile transcript sheet — add `className="min-h-11 min-w-11"` (`fork-button.tsx`).
+
+---
+
+## Screenshot Evidence
+
+| Viewport | File | Observations |
+|----------|------|--------------|
+| 1440×900 desktop | `desktop.png` | Three-column grid renders; teal active node ring + History row highlight; dot-grid canvas field; duplicate **Transcript** / **Branch transcript** headings; minimap present |
+| 768×1024 tablet | `tablet.png` | Compressed three-column per D-18; same visual hierarchy as desktop; transcript scrollbar visible |
+| 375×812 mobile (no URL params) | `mobile.png` | Drawer/sheet toolbar only; empty canvas card — expected empty state |
+| 375×812 mobile (thread+branch loaded) | `mobile-with-data.png` | **Canvas blank** — React Flow viewport height 0 despite 1 DOM node; console React Flow #004 warning ×3 |
+
+**Automated check (mobile):** `document.querySelector('.react-flow').getBoundingClientRect().height === 0` while `[data-testid="branch-canvas"]` height === 280.
+
+**Automated check (desktop):** React Flow height > 0; minimap element present; 1 branch node visible.
 
 ---
 
@@ -35,81 +50,83 @@
 
 ### Pillar 1: Copywriting (2/4)
 
-**WARNING — Transcript fetch error copy missing (BLOCKER-adjacent)**  
-`use-message-stream.ts` exposes `isError` and `refetchMessages` (lines 127–128), but `TranscriptSlot` in `app-shell.tsx` never passes them to `TranscriptPanel`. UI-SPEC requires **"Couldn't load messages"** + **"Try again"**; implementation only shows **"Loading messages…"** during `isLoading` (`transcript-panel.tsx` line 146).
+**BLOCKER-adjacent — Transcript fetch error copy missing**  
+`use-message-stream.ts` lines 127–128 expose `isError` / `refetchMessages`. UI-SPEC requires **"Couldn't load messages"** + **"Try again"**. Grep confirms zero matches for `Couldn't load messages` in `frontend/src/`. `transcript-panel.tsx` line 146 only shows **"Loading messages…"** during `isLoading`.
 
 **WARNING — Offline send copy not implemented**  
-UI-SPEC Error & network table requires **"You're offline"** / **"Check your connection and send again."** when send is blocked offline. `Composer` and `useMessageStream` have no offline detection or dedicated banner.
-
-**WARNING — History secondary empty copy diverges**  
-UI-SPEC lists **"Start a deep-dive from the canvas or open an existing thread."** as History empty secondary; `history-rail.tsx` uses **"Create a thread to map your first branch on the canvas."** (line 125) — acceptable for zero-thread state but the spec’s secondary line is absent when threads exist without selection context.
+UI-SPEC Error & network table requires **"You're offline"** / **"Check your connection and send again."** No `navigator.onLine` handling in `composer.tsx` or `use-message-stream.ts`.
 
 **WARNING — Non-spec loading / placeholder strings**  
-- `branch-canvas.tsx`: **"Loading branch map…"** (not in Pass 2 table; spec calls for ghost nodes + shimmer)  
-- `transcript-panel.tsx`: **"Assistant is responding…"** (not in contract)  
-- `app-shell.tsx`: **"Select a thread to view the transcript."** (not in contract)  
-- `transcript-panel.tsx` header: **"Branch transcript"** vs aside **"Transcript"** — duplicate/conflicting region titles
+- `branch-canvas.tsx` line 112: **"Loading branch map…"** (spec: ghost nodes + field shimmer)  
+- `transcript-panel.tsx` line 192: **"Assistant is responding…"** (not in contract)  
+- `app-shell.tsx` line 232: **"Select a thread to view the transcript."** (not in contract)  
+- Duplicate region titles: aside **"Transcript"** (`app-shell.tsx` line 117) + header **"Branch transcript"** (`transcript-panel.tsx` line 230) — visible in desktop/tablet screenshots
 
-**PASS — Primary CTAs and merge/fork copy largely match**  
-Verified: **Send**, **Merge back**, **New thread**, **No threads yet**, **Your branch map**, canvas empty body, **Response in progress**, fork tooltip/aria-label, **Merging insights…**, **Merge complete** + description, **Merge didn't complete**, **Retrying in {n}s…**, **Merge queued for retry** + body, **Dismiss**, **Merged from branch**, fork 409 fallback hint.
+**WARNING — History secondary empty copy diverges**  
+`history-rail.tsx` line 125 uses **"Create a thread to map your first branch on the canvas."** instead of spec secondary **"Start a deep-dive from the canvas or open an existing thread."**
 
-**PASS — Optional starter chips**  
-Spec marks starter chips optional; not implemented — no deduction beyond minor note.
+**PASS — Primary CTAs and merge/fork copy match**  
+Verified in code: **Send**, **Merge back**, **New thread**, **No threads yet**, **Your branch map**, canvas empty body, **Response in progress**, fork tooltip/aria-label, merge progress/success/failure/DLQ copy, **Merged from branch**, fork 409 fallback hint.
 
 ---
 
 ### Pillar 2: Visuals (2/4)
 
-**BLOCKER — Fork control below minimum touch size**  
-`fork-button.tsx` uses `size="icon-sm"` → 28×28px (`button.tsx` lines 31–32). UI-SPEC and CEO Pass 6 require **44×44px** for fork. Visually hidden until hover also reduces discoverability on touch devices.
+**BLOCKER — Mobile canvas visually blank**  
+Screenshot `mobile-with-data.png` shows empty white card. React Flow parent height 0 on mobile; desktop/tablet screenshots show node + dot grid correctly. Breaks focal hierarchy (UI-SPEC Dimension 2: canvas + active node is primary focal point).
 
-**WARNING — Canvas `<main>` missing focal landmark label**  
-`app-shell.tsx` canvas panel is `<main>` without `aria-label="Branch canvas"` (UI-SPEC Accessibility). `shell.test.tsx` only asserts `getByRole('main')` without name.
+**WARNING — Duplicate transcript headings dilute hierarchy**  
+Desktop screenshot shows Fraunces **Transcript** (24px shell chrome) immediately above sans **Branch transcript** (18px panel header). Competing headings at same scroll position.
 
-**WARNING — Minimap not exposed as navigation**  
-`canvas-minimap.tsx` renders `MiniMap` with no `role="navigation"` or `aria-label="Branch minimap"`. Click-to-jump works in code but screen-reader users lack the declared landmark.
+**WARNING — Canvas `<main>` missing landmark label**  
+`app-shell.tsx` lines 98–107: `<main>` has no `aria-label="Branch canvas"` per UI-SPEC Accessibility table.
 
-**WARNING — Loading visuals don’t match interaction state table**  
+**WARNING — Minimap not exposed as navigation landmark**  
+`canvas-minimap.tsx` renders `MiniMap` without wrapper `role="navigation"` or `aria-label="Branch minimap"`. Minimap visible on desktop (automated check) but inaccessible to screen readers.
+
+**WARNING — Loading visuals don't match interaction state table**  
 | Surface | Spec | Built |
 |---------|------|-------|
-| History rail | Skeleton rows (3) | ✅ `HistorySkeleton` — 3 pulse rows |
-| Canvas graph | Ghost nodes + field shimmer | ❌ Plain text **"Loading branch map…"** |
-| Transcript | Bubble skeletons (2) | ❌ Plain text **"Loading messages…"** |
+| History rail | Skeleton rows (3) | ✅ `HistorySkeleton` pulse rows |
+| Canvas graph | Ghost nodes + field shimmer | ❌ Plain text only |
+| Transcript | Bubble skeletons (2) | ❌ Plain text only |
 
-**WARNING — Breadcrumb active segment styling incomplete**  
-UI-SPEC: active segment `font-semibold` + **accent underline**. `branch-breadcrumbs.tsx` applies teal text only (line 46); no `underline` or `decoration-[#0D9488]`.
+**WARNING — Breadcrumb active segment missing accent underline**  
+`branch-breadcrumbs.tsx` line 46: active segment gets teal text only; no `underline` / `decoration-[#0D9488]` per UI-SPEC Interaction States.
 
-**WARNING — Visual hierarchy diluted by shell chrome**  
-Canvas field (`#F4F5F7`) is nested inside a white bordered `shellSurface` card (`app-shell.tsx` lines 89–107), shrinking the dominant ~60% field and competing with secondary panels for attention.
+**WARNING — Canvas field dominance weakened**  
+Screenshots show canvas `#F4F5F7` dot grid nested inside white `shellSurface` card with border + shadow (`app-shell.tsx` line 90). Secondary white chrome competes with intended ~60% field dominance.
 
-**PASS — Icon-only controls generally labeled**  
-History launcher, transcript toggle, Send, Merge back, expand chevron, and fork include `aria-label` or visible text.
+**PASS — Icon-only controls labeled**  
+History launcher, transcript toggle, Send, Merge back, expand chevron, fork include `aria-label` or visible text.
 
 ---
 
 ### Pillar 3: Color (2/4)
 
 **WARNING — Hardcoded hex bypasses design tokens**  
-Phase 5 canvas feature files use **40+** inline `#[0-9A-F]{6}` classes (e.g. `history-rail.tsx`, `branch-node.tsx`, `composer.tsx`) instead of `styles.css` CSS variables (`--accent-teal`, semantic `primary`, `border`, etc.). Values match `DESIGN.md` in light mode but create drift risk and prevent theme switching.
+14 canvas feature `.tsx` files contain 40+ inline `#[0-9A-F]{6}` classes (`history-rail.tsx`, `branch-node.tsx`, `composer.tsx`, etc.) instead of `styles.css` CSS variables (`--accent-teal`, `primary`, `border`). Values match `DESIGN.md` light mode but prevent theme switching.
 
 **WARNING — No dark-mode token usage in canvas features**  
-UI-SPEC requires `.dark` tokens (`#12151A` field, `#14B8A6` accent). All canvas components hardcode light palette; dark mode would render light surfaces on dark shell.
+UI-SPEC requires `.dark` tokens (`#12151A` field, `#14B8A6` accent). All canvas components hardcode light palette.
 
-**WARNING — 60/30/10 distribution weakened**  
-Intended dominant canvas field is visually boxed as a white card with border; teal accent usage is otherwise disciplined (Send, active branch ring, active History row, breadcrumb active, minimap selection).
+**WARNING — 60/30/10 distribution weakened visually**  
+Screenshot confirms white bordered cards for all three regions on grey shell; teal accent otherwise disciplined (Send, active ring, active History row, breadcrumb active, minimap selection).
 
 **PASS — Amber reserved for merge semantics**  
-`merge-block.tsx`, `merge-dlq-banner.tsx`, `merge-progress.tsx` use `#CA8A04` only on merge surfaces — aligns with spec.
+`merge-block.tsx`, `merge-dlq-banner.tsx`, `merge-progress.tsx` use `#CA8A04` only on merge surfaces.
 
 **PASS — Edge/node idle colors**  
-Handles and minimap idle nodes use `#94A3B8`; borders `#E2E5EA` — matches spec edge color.
+Handles `#94A3B8`; borders `#E2E5EA`; minimap idle `#94A3B8` — matches spec.
+
+**Note:** Zero `text-primary` / `bg-primary` usage in canvas features — accent applied via raw hex instead of token aliases.
 
 ---
 
 ### Pillar 4: Typography (3/4)
 
 **PASS — Font families match contract**  
-`styles.css` maps `--font-sans` → Manrope, `--font-serif` → Fraunces, `--font-mono` → IBM Plex Mono. Components use `font-sans`, `font-serif`, `font-mono` with `tabular-nums` on data lines.
+`styles.css` maps Manrope/Fraunces/IBM Plex Mono. Components use `font-sans`, `font-serif`, `font-mono` with `tabular-nums` on data lines. Screenshot confirms Fraunces on node title **Branch root**.
 
 **PASS — Declared size roles mostly respected**  
 | Role | Spec | Implementation |
@@ -120,57 +137,60 @@ Handles and minimap idle nodes use `#94A3B8`; borders `#E2E5EA` — matches spec
 | Display 24px / 600 | Node titles | `font-serif text-[24px] font-semibold` |
 
 **WARNING — Undeclared 13px size tier**  
-`stream-lock-strip.tsx` line 8 and error/status banners in `transcript-panel.tsx` use `text-[13px]`. UI-SPEC allows four sizes only (12 / 15 / 18 / 24).
+`stream-lock-strip.tsx` line 8; `transcript-panel.tsx` lines 124, 133 use `text-[13px]`. UI-SPEC allows four sizes only (12 / 15 / 18 / 24).
 
-**WARNING — Two-weight rule mostly held**  
-Only `font-normal` (400) and `font-semibold` (600) observed in canvas features; no rogue `font-bold`.
+**WARNING — Two-weight rule held**  
+Only `font-normal` (400) and `font-semibold` (600) in canvas features.
 
 ---
 
 ### Pillar 5: Spacing (2/4)
 
 **BLOCKER — Fork touch target (44×44px exception violated)**  
-See Pillar 2; `icon-sm` = 28px. Merge back, Send, History launcher, expand chevron use `min-h-11` correctly.
+`fork-button.tsx` line 87: `size="icon-sm"` → 28×28px (`button.tsx` lines 31–32). Merge back, Send, History launcher, expand chevron correctly use `min-h-11`.
 
 **WARNING — Canvas field inset below 2xl (32px) spec**  
-UI-SPEC: **2xl 32px** canvas field inset from shell chrome. Canvas `main` uses `p-6` (24px) inside outer `px-6 py-8` wrapper (`app-shell.tsx`).
+Canvas `main` uses `p-6` (24px) inside outer `px-6 py-8` (`app-shell.tsx` lines 102, 187). UI-SPEC: **2xl 32px** canvas field inset from shell chrome.
 
 **WARNING — Arbitrary layout dimensions**  
-Non-scale values used throughout: `min-h-[320px]`, `min-h-[280px]`, `min-h-[72px]`, `w-[220px]` nodes (`NODE_W` constant), `max-w-[1400px]`. Some are documented exceptions (history 188–220px, transcript 280–360px) but node width 220px and min-heights are not in the spacing contract.
+Non-scale values: `min-h-[320px]`, `min-h-[280px]`, `min-h-[72px]`, `w-[220px]` nodes, `max-w-[1400px]`. Documented exceptions (history 188–220px, transcript 280–360px) met; node width and min-heights are not.
 
 **PASS — Desktop grid and gutters**  
-`lg:grid-cols-[minmax(188px,220px)_minmax(0,1fr)_minmax(280px,360px)] lg:gap-6` matches ≥1024px spec (24px gap). Minimap `!m-8` = 32px margin.
+`lg:grid-cols-[minmax(188px,220px)_minmax(0,1fr)_minmax(280px,360px)] lg:gap-6` matches ≥1024px spec. Minimap `!m-8` = 32px margin.
 
 **PASS — Panel padding**  
-History/transcript surfaces use `p-4` (16px = lg token) on shell cards; node inner `px-4 py-3` ≈ 16px/12px.
+Shell cards `p-4` (16px = lg token); node inner `px-4 py-3`.
 
 ---
 
-### Pillar 6: Experience Design (2/4)
+### Pillar 6: Experience Design (1/4)
+
+**BLOCKER — Mobile canvas unusable**  
+React Flow height 0 at 375px viewport (screenshot + console warning + DOM measurement). Mobile users cannot see branch topology — core product surface broken on primary breakpoint band.
 
 **BLOCKER — Transcript error state not surfaced**  
-`isError` from `useMessageStream` is never consumed in UI. Users cannot recover from failed `GET /branches/{id}/messages` without a full page reload.
+`isError` from `useMessageStream` never consumed in UI. No recovery from failed message fetch.
 
 **WARNING — Branch list errors silently dropped**  
-`history-rail.tsx` `BranchList` returns `null` on `branchesQuery.isError` (line 214–215) — no inline error or retry while thread row remains expanded.
+`history-rail.tsx` lines 214–215: `BranchList` returns `null` on `branchesQuery.isError` — no inline error or retry.
 
 **WARNING — Mobile transcript sheet missing default peek**  
-UI-SPEC `<768px`: bottom sheet default **peek ~40vh**, expandable to ~85vh. `SheetContent` only sets `max-h-[85vh]` (`app-shell.tsx` line 163); no initial height/peek behavior — sheet likely opens full or framework default, not spec peek.
+UI-SPEC `<768px`: bottom sheet default **peek ~40vh**. `SheetContent` only sets `max-h-[85vh]` (`app-shell.tsx` line 163); no initial peek height.
 
 **WARNING — Offline and rate-limit UX absent**  
-No navigator.onLine handling; no **"Slow down a moment"** partial rate-limit copy in composer path.
+No navigator.onLine handling; no **"Slow down a moment"** rate-limit copy.
 
 **WARNING — Fork streaming accessibility gap**  
-Fork sets `disabled` when streaming but does not set `aria-disabled="true"` with `aria-describedby` linking to tooltip text per UI-SPEC Accessibility table (tooltip exists visually only).
+Fork sets `disabled` when streaming but not `aria-disabled="true"` with `aria-describedby` linking to tooltip per UI-SPEC Accessibility table.
 
 **PASS — Merge-back state machine**  
-Progress (`MergeProgress`), failure inline + countdown, DLQ banner with dismiss, success toast, parent navigation, poll cleared on branch change — matches MRG-04 / D-14–D-16.
+Progress, failure inline + countdown, DLQ banner with dismiss, success toast, parent navigation, poll cleared on branch change — matches MRG-04 / D-14–D-16.
 
 **PASS — Stream lock and fork 409**  
 `StreamLockStrip`, disabled fork + tooltip, `STREAM_LOCK_ACTIVE` toast with API message + fallback hint.
 
 **PASS — Keyboard Esc on overlays**  
-`app-shell.tsx` lines 67–86 dismiss drawer/sheet and restore focus to launcher/toggle.
+`app-shell.tsx` lines 67–86 dismiss drawer/sheet and restore focus.
 
 **PASS — Active branch sync**  
 URL search params, History highlight, canvas node click, minimap click, breadcrumbs all call `setActiveBranchId`.
@@ -178,7 +198,7 @@ URL search params, History highlight, canvas node click, minimap click, breadcru
 **PASS — Depth collapse and viewport cull**  
 `CANVAS_COLLAPSE_DEPTH = 3`, `onlyRenderVisibleElements`, expand chevron on collapsed parents.
 
-**Registry audit:** 0 third-party shadcn blocks declared in UI-SPEC; no registry safety flags.
+**Registry audit:** 0 third-party shadcn blocks declared in UI-SPEC; `@ai-elements` pre-existing only. No registry safety flags.
 
 ---
 
@@ -226,3 +246,9 @@ URL search params, History highlight, canvas node click, minimap click, breadcru
 - `.planning/phases/05-canvas-ui-shell-topology-navigation/05-UI-SPEC.md`
 - `.planning/phases/05-canvas-ui-shell-topology-navigation/05-CONTEXT.md`
 - Plan summaries `05-01` through `05-05-SUMMARY.md`
+
+**Screenshots**
+- `.planning/ui-reviews/05-20260605-091144/desktop.png`
+- `.planning/ui-reviews/05-20260605-091144/tablet.png`
+- `.planning/ui-reviews/05-20260605-091144/mobile.png`
+- `.planning/ui-reviews/05-20260605-091144/mobile-with-data.png`
