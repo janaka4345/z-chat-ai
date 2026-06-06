@@ -197,22 +197,31 @@ async def stream_branch_messages(
     pipeline = MessagePipelineService()
 
     async def sse_generator() -> AsyncIterator[str]:
-        async with factory() as session:
-            try:
-                async for frame in pipeline.stream_sse_frames(
-                    session,
-                    branch_id,
-                    body.content,
-                    stream_lock_held=True,
-                ):
-                    yield frame
-                await session.commit()
-            except AppError:
-                await session.rollback()
-                raise
-            except Exception:
-                await session.rollback()
-                raise
+        try:
+            async with factory() as session:
+                try:
+                    async for frame in pipeline.stream_sse_frames(
+                        session,
+                        branch_id,
+                        body.content,
+                        stream_lock_held=True,
+                    ):
+                        yield frame
+                    await session.commit()
+                except AppError:
+                    await session.rollback()
+                    raise
+                except Exception:
+                    await session.rollback()
+                    raise
+        finally:
+            async with factory() as cleanup_session:
+                cleanup_service = StreamService()
+                try:
+                    await cleanup_service.end_stream(cleanup_session, branch_id)
+                    await cleanup_session.commit()
+                except Exception:
+                    await cleanup_session.rollback()
 
     return StreamingResponse(sse_generator(), media_type="text/event-stream")
 

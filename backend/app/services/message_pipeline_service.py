@@ -42,60 +42,64 @@ class MessagePipelineService:
         error: dict[str, Any] | None = None
         assistant_content = ""
         assistant_message_id: uuid.UUID | None = None
-
-        if not stream_lock_held:
-            await self._stream_service.start_stream(session, branch_id)
-
-        await self._repository.create_message(
-            session,
-            branch_id=branch_id,
-            role="user",
-            content=user_content,
-        )
-
-        context_result = await self._context_service.build_context(
-            session,
-            branch_id,
-        )
-        warning = context_result.warning
-        llm_messages = list(context_result.messages)
+        lock_needs_release = stream_lock_held
 
         try:
-            async for token in self._runtime().stream_completion(llm_messages):
-                assistant_content += token
-                yield SseTokenEvent(type="token", delta=token)
-        except Exception as exc:
-            error = {
-                "kind": "stream_interrupted",
-                "message": str(exc),
-            }
+            if not stream_lock_held:
+                await self._stream_service.start_stream(session, branch_id)
+                lock_needs_release = True
 
-        metadata: dict[str, Any] | None = None
-        if warning is not None or error is not None:
-            metadata = {}
-            if warning is not None:
-                metadata["warning"] = warning
-            if error is not None:
-                metadata["error"] = error
+            await self._repository.create_message(
+                session,
+                branch_id=branch_id,
+                role="user",
+                content=user_content,
+            )
 
-        assistant_message = await self._repository.create_message(
-            session,
-            branch_id=branch_id,
-            role="assistant",
-            content=assistant_content,
-            metadata_json=metadata,
-        )
-        assistant_message_id = assistant_message.id
-        await session.flush()
+            context_result = await self._context_service.build_context(
+                session,
+                branch_id,
+            )
+            warning = context_result.warning
+            llm_messages = list(context_result.messages)
 
-        await self._stream_service.end_stream(session, branch_id)
+            try:
+                async for token in self._runtime().stream_completion(llm_messages):
+                    assistant_content += token
+                    yield SseTokenEvent(type="token", delta=token)
+            except Exception as exc:
+                error = {
+                    "kind": "stream_interrupted",
+                    "message": str(exc),
+                }
 
-        yield SseDoneEvent(
-            type="done",
-            message_id=assistant_message_id,
-            warning=warning,
-            error=error,
-        )
+            metadata: dict[str, Any] | None = None
+            if warning is not None or error is not None:
+                metadata = {}
+                if warning is not None:
+                    metadata["warning"] = warning
+                if error is not None:
+                    metadata["error"] = error
+
+            assistant_message = await self._repository.create_message(
+                session,
+                branch_id=branch_id,
+                role="assistant",
+                content=assistant_content,
+                metadata_json=metadata,
+            )
+            assistant_message_id = assistant_message.id
+            await session.flush()
+
+            yield SseDoneEvent(
+                type="done",
+                message_id=assistant_message_id,
+                warning=warning,
+                error=error,
+            )
+        finally:
+            if lock_needs_release:
+                await self._stream_service.end_stream(session, branch_id)
 
     async def stream_sse_frames(
         self,
