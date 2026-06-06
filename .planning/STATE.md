@@ -2,7 +2,7 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: Phase 05 shipped — PR pending
+status: Phase 05 shipped — PR #7
 stopped_at: Completed 05-05-PLAN.md
 last_updated: "2026-06-06T12:00:00.000Z"
 last_activity: 2026-06-06 -- Phase 5 ship
@@ -27,7 +27,7 @@ See: .planning/PROJECT.md (updated 2026-05-10)
 
 Phase: 05 (canvas-ui-shell-topology-navigation) — SHIPPED
 Plan: 5 of 5 (complete)
-Status: Phase 05 shipped — PR pending merge
+Status: Phase 05 shipped — PR #7
 Last activity: 2026-06-06 -- Phase 5 ship
 
 Progress: █████████░ 93%
