@@ -1,45 +1,62 @@
 ---
 phase: 05-canvas-ui-shell-topology-navigation
-reviewed: 2026-06-04T22:30:00Z
-fixed: 2026-06-04T21:50:00Z
-fix_scope: critical_warning
-findings_in_scope: 9
-fixed: 9
-skipped: 0
+fixed_at: 2026-06-06T15:40:00Z
+review_path: .planning/phases/05-canvas-ui-shell-topology-navigation/05-REVIEW.md
 iteration: 1
+findings_in_scope: 4
+fixed: 4
+skipped: 0
 status: all_fixed
 ---
 
 # Phase 05: Code Review Fix Report
 
-**Fix scope:** critical + warning (Info findings IN-01/IN-02 also applied — low risk)
+**Fixed at:** 2026-06-06T15:40:00Z
+**Source review:** `.planning/phases/05-canvas-ui-shell-topology-navigation/05-REVIEW.md`
+**Iteration:** 1
 
-## Fixed
+**Summary:**
+- Findings in scope: 4
+- Fixed: 4
+- Skipped: 0
 
-| ID | Severity | Summary | Commit |
-|----|----------|---------|--------|
-| CR-01 | Critical | Branch keyset now orders and cursors on `(created_at, id)` | `fix(05): align branch keyset cursor with sort order` |
-| CR-02 | Critical | Fork serializes sibling allocation; `uq_branches_thread_path` migration | `fix(05): prevent duplicate fork paths under concurrency` |
-| WR-01 | Warning | `listThreads` / branches / messages fetch all keyset pages | `fix(05): paginate list API client helpers` |
-| WR-02 | Warning | SSE `JSON.parse` wrapped; malformed frames skipped | (same commit as WR-03) |
-| WR-03 | Warning | Trailing SSE buffer parsed after stream end | (same commit as WR-02) |
-| WR-04 | Warning | `done.error` surfaced as `streamError` in transcript | `fix(05): surface stream errors and send failures in UI` |
-| WR-05 | Warning | Stream lock acquired before `StreamingResponse` | `fix(05): hold stream lock before SSE response` |
-| WR-06 | Warning | `send()` catches `ApiClientError`, toast + `streamError` | (same commit as WR-04) |
-| WR-07 | Warning | Branches query invalidated on stream start/end | (same commit as WR-04) |
+## Fixed Issues
 
-## Also applied (Info, out of default scope)
+### CR-01: Stream lock leaks when SSE generator aborts before `end_stream`
 
-| ID | Severity | Summary |
-|----|----------|---------|
-| IN-01 | Info | Merge poll query key uses `'idle'` when disabled |
-| IN-02 | Info | User-facing merge GET uses `MergeEventResponse` alias |
+**Files modified:** `backend/app/api/branches.py`, `backend/app/services/message_pipeline_service.py`
+**Commit:** `63c3221`
+**Applied fix:** Wrapped `stream_message` in `try/finally` so `end_stream` runs whenever a lock was acquired (externally or internally). Added a dedicated cleanup session in `sse_generator`'s `finally` block so lock release persists even when the pipeline session rolls back or the generator is cancelled.
 
-## Verification
+### WR-01: Navigating branches during an active stream corrupts transcript state
 
-- `pnpm test` (frontend): 31 passed
-- `uv run pytest tests/test_branch_cursor.py tests/test_api_fork.py`: skipped (DB fixtures not available in this run)
+**Files modified:** `frontend/src/features/canvas/hooks/use-message-stream.ts`, `frontend/src/lib/api-client.ts`
+**Commit:** `f804e6a`
+**Applied fix:** Reset streaming UI state on `branchId` change and unmount. Added `AbortController` per send, aborting in-flight fetches on branch switch. Extended `streamBranchMessage` to accept an optional `AbortSignal`.
 
-## Residual
+### WR-02: DLQ merge banner tells users a retry is queued
 
-None for in-scope Critical/Warning items. Re-run `/gsd-code-review 5` after DB-backed pytest is available to confirm CR-01/CR-02 integration tests.
+**Files modified:** `frontend/src/features/canvas/merge-dlq-banner.tsx`
+**Commit:** `7c4788a`
+**Applied fix:** Replaced misleading "queued for retry" copy with terminal-failure language: "Merge could not be completed" and "Automatic retries have stopped. Use Try again to enqueue a new merge."
+
+### WR-03: Branch list load failures are silently hidden
+
+**Files modified:** `frontend/src/features/canvas/history-rail.tsx`
+**Commit:** `d390f80`
+**Applied fix:** `BranchList` now shows "Couldn't load branches" with a Try again button when `branchesQuery.isError`, mirroring the threads error pattern.
+
+## Skipped Issues
+
+None — IN-01 and IN-02 were out of scope (`fix_scope: critical_warning`).
+
+## Test Results
+
+- **Backend:** `uv run pytest tests/test_api_stream_pipeline.py` — 6 passed
+- **Frontend:** `pnpm test` in worktree failed during `pnpm install` (network timeout). Re-run from main repo after merge.
+
+---
+
+_Fixed: 2026-06-06T15:40:00Z_
+_Fixer: Claude (gsd-code-fixer)_
+_Iteration: 1_
