@@ -211,7 +211,25 @@ function BranchList({
     )
   }
 
-  if (branchesQuery.isError || branchesQuery.data === undefined) {
+  if (branchesQuery.isError) {
+    return (
+      <div className="mt-1 flex flex-col gap-2 pl-2">
+        <p className="text-[15px] font-semibold text-[#0F1419]">
+          Couldn&apos;t load branches
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => void branchesQuery.refetch()}
+        >
+          Try again
+        </Button>
+      </div>
+    )
+  }
+
+  if (branchesQuery.data === undefined) {
     return null
   }
 
