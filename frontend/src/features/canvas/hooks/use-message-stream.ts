@@ -52,7 +52,12 @@ export function useMessageStream(
     setStreamingText('')
     setStreamWarning(null)
     setStreamError(null)
-  }, [branchId])
+    if (threadId !== undefined) {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.branches(threadId),
+      })
+    }
+  }, [branchId, threadId, queryClient])
 
   useEffect(() => {
     return () => {
