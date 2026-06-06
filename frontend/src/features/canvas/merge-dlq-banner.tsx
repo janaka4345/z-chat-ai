@@ -21,11 +21,11 @@ export function MergeDlqBanner({
       )}
     >
       <p className="text-[18px] font-semibold leading-[1.25] text-[#0F1419]">
-        Merge queued for retry
+        Merge could not be completed
       </p>
       <p className="text-[15px] leading-[1.5] text-[#5C6B7A]">
-        We&apos;ll keep trying in the background. You can keep working on other
-        branches.
+        Automatic retries have stopped. Use Try again to enqueue a new merge,
+        or keep working on other branches.
       </p>
       <div className="flex flex-wrap gap-2">
         {onTryAgain !== undefined ? (
