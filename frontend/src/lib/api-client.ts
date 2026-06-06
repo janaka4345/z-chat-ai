@@ -281,6 +281,8 @@ export async function* streamBranchMessage(
     const event = parseStreamEvent(raw)
     if (event !== null) {
       yield event
+    } else if (import.meta.env.DEV) {
+      console.warn('[stream] dropped unrecognized SSE frame:', raw)
     }
   }
 }
