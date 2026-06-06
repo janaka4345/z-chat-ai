@@ -169,11 +169,20 @@ Plans:
   6. With `FF_PRIVATE_ALPHA=0` all branch/merge endpoints return `404`; with `FF_PRIVATE_ALPHA=1` they work normally (toggle test passes)
   7. `docker compose -f docker-compose.prod.yml up --build` builds and runs both Dockerfiles + Postgres + reverse proxy locally; `README.md` documents first-time VPS bring-up, env file location, `alembic upgrade head` migration command, and rollback steps
 
-**Plans**: TBD
+**Plans**: 6 plans, 4 waves
 
 Plans:
 
-- [ ] 06-01: TBD
+- [ ] **Wave 1** *(observability foundation)*
+  - [ ] 06-01: Structured JSON access logs, Prometheus /metrics, Sentry + exception handler, service counters — OBS-01, OBS-02, OBS-03
+- [ ] **Wave 2** *(eval + golden-path — parallel after Wave 1 for 06-03)*
+  - [ ] 06-02: Summarization eval corpus + offline CLI + baseline report — OBS-04
+  - [ ] 06-03: Golden-path contract tests with log/metrics assertions — OBS-05 (depends 06-01)
+- [ ] **Wave 3** *(feature gate + prod Docker — parallel)*
+  - [ ] 06-04: FF_PRIVATE_ALPHA router gate + frontend gate page — REL-01 (depends 06-01)
+  - [ ] 06-05: Backend/frontend Dockerfiles, docker-compose.prod.yml, Caddy — REL-02, REL-03, REL-04
+- [ ] **Wave 4** *(runbook)*
+  - [ ] 06-06: docs/deploy.md + README production section — REL-05 (depends 06-05)
 
 ## Progress
 
