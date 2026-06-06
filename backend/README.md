@@ -77,11 +77,27 @@ All graph routes are under the **`/api/v1`** prefix. Send **`X-User-Id`** (UUID)
 
 | Method | Path | Success | Notes |
 |--------|------|---------|-------|
+| `GET` | `/api/v1/threads` | **200** | Owner-scoped thread list for History rail; keyset on `(created_at, id)` desc |
 | `POST` | `/api/v1/threads` | **201** | Creates thread + root branch; empty transcript (zero messages) |
 | `GET` | `/api/v1/threads/{thread_id}/branches` | **200** | Keyset branch listing for an owned thread |
+| `GET` | `/api/v1/branches/{branch_id}/messages` | **200** | Cursor-paginated messages including `merge_block` rows |
+| `GET` | `/api/v1/merge-events/{merge_event_id}` | **200** | Owner-checked merge status for client polling |
 | `POST` | `/api/v1/branches/{branch_id}/fork` | **201** / **200** | Fork from assistant/system message; **200** + `existing: true` on idempotent replay |
 | `POST` | `/api/v1/branches/{branch_id}/stream/start` | **200** | Stub stream lock — sets `is_streaming` |
 | `POST` | `/api/v1/branches/{branch_id}/stream/end` | **200** | Clears stream lock |
+| `POST` | `/api/v1/branches/{branch_id}/merge` | **201** / **200** | Enqueue merge-back to parent; **200** + `existing: true` on idempotent replay |
+| `POST` | `/api/v1/branches/{branch_id}/messages` | **200** (SSE) | Unified chat stream (Phase 4) |
+
+### Phase 4 merge queue
+
+Child branch merges insights back to its **parent** via a durable `merge_events` row (`status=pending` until the worker applies). The worker appends a structured **`merge_block`** message on the parent transcript (not raw replay).
+
+- **Idempotency:** send a stable `idempotency_key` in the merge body; replays return **200** with `existing: true` and do not enqueue a second block.
+- **Canonical ordering:** when multiple merges target the same parent, blocks append in `(created_at ASC, merge_event_id ASC)` order even if events arrive out of order.
+- **Retries / DLQ:** failures retry with `next_retry_at = now + MERGE_RETRY_BASE_SECONDS * 2**(attempt_count-1)` until `MERGE_MAX_ATTEMPTS`, then `status=dlq`.
+- **Operator visibility:** `GET /api/v1/admin/merge-queue/dlq` and `GET /api/v1/admin/merge-queue/pending` (dev identity via `X-User-Id`).
+
+Env tunables (see `backend/.env.example`): `MERGE_MAX_ATTEMPTS`, `MERGE_RETRY_BASE_SECONDS`.
 
 ### Error codes
 
@@ -91,6 +107,7 @@ All graph routes are under the **`/api/v1`** prefix. Send **`X-User-Id`** (UUID)
 | **409** | `STREAM_LOCK_ACTIVE` | Fork/merge blocked while `is_streaming`; `details` includes `branch_id`, `stream_started_at`, `hint` |
 | **422** | `FORK_TARGET_NOT_FORKABLE` | Fork target is a user message (assistant/system only) |
 | **422** | `VALIDATION_ERROR` | Missing/invalid body fields (e.g. `client_request_id` required on fork) |
+| **422** | `MERGE_NO_PARENT` | Merge requested on a root branch with no parent |
 
 Frontend dev identity: set **`VITE_DEV_USER_ID`** in `.env`; `frontend/src/lib/api-client.ts` attaches matching **`X-User-Id`** on every `apiFetch` call.
 

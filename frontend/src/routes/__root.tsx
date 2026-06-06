@@ -9,6 +9,7 @@ import { TanStackDevtools } from "@tanstack/react-devtools";
 
 import TanStackQueryDevtools from "../integrations/tanstack-query/devtools";
 import { TooltipProvider } from "../components/ui/tooltip";
+import { Toaster } from "../components/ui/sonner.tsx";
 import { TanstackQueryProvider } from "../integrations/tanstack-query/root-provider.tsx";
 
 import appCss from "../styles.css?url";
@@ -50,6 +51,7 @@ function RootLayout() {
     <TanstackQueryProvider queryClient={queryClient}>
       <TooltipProvider>
         <Outlet />
+        <Toaster />
       </TooltipProvider>
     </TanstackQueryProvider>
   );

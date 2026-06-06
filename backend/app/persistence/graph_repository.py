@@ -3,9 +3,9 @@ from __future__ import annotations
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import and_, bindparam, func, select, tuple_
+from sqlalchemy import and_, func, or_, select, tuple_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,7 +14,7 @@ from app.errors.exceptions import (
     stream_lock_active,
     validation_error,
 )
-from app.models.graph import Branch, Edge, ForkEvent, LtreePath, MergeEvent, Message, Thread
+from app.models.graph import Branch, Edge, ForkEvent, MergeEvent, Message, Thread
 
 
 @asynccontextmanager
@@ -36,7 +36,7 @@ class GraphRepository:
         *,
         owner_id: uuid.UUID | None = None,
     ) -> tuple[Thread, Branch]:
-        async with session.begin():
+        async with _managed_transaction(session):
             thread = Thread(owner_id=owner_id)
             session.add(thread)
             await session.flush()
@@ -56,7 +56,7 @@ class GraphRepository:
         parent_branch_id: int,
         path: str,
     ) -> Branch:
-        async with session.begin():
+        async with _managed_transaction(session):
             child_branch = Branch(
                 thread_id=thread_id, parent_branch_id=parent_branch_id, path=path
             )
@@ -76,15 +76,401 @@ class GraphRepository:
         source_branch_id: int | None,
         idempotency_key: str,
     ) -> MergeEvent:
-        async with session.begin():
-            merge_event = MergeEvent(
-                target_branch_id=target_branch_id,
-                source_branch_id=source_branch_id,
-                idempotency_key=idempotency_key,
+        event, _existing = await self.enqueue_merge_event(
+            session,
+            target_branch_id=target_branch_id,
+            source_branch_id=source_branch_id,
+            idempotency_key=idempotency_key,
+        )
+        return event
+
+    async def enqueue_merge_event(
+        self,
+        session: AsyncSession,
+        *,
+        target_branch_id: int,
+        source_branch_id: int,
+        idempotency_key: str,
+        operator_summary: str | None = None,
+    ) -> tuple[MergeEvent, bool]:
+        try:
+            async with _managed_transaction(session):
+                existing = await self._select_merge_event_by_idempotency_key(
+                    session,
+                    idempotency_key=idempotency_key,
+                )
+                if existing is not None:
+                    return existing, True
+
+                merge_event = MergeEvent(
+                    target_branch_id=target_branch_id,
+                    source_branch_id=source_branch_id,
+                    idempotency_key=idempotency_key,
+                    status="pending",
+                    attempt_count=0,
+                    next_retry_at=datetime.now(UTC),
+                    operator_summary=operator_summary,
+                )
+                session.add(merge_event)
+                await session.flush()
+                return merge_event, False
+        except IntegrityError:
+            async with _managed_transaction(session):
+                return await self._load_existing_merge_event(
+                    session,
+                    idempotency_key=idempotency_key,
+                )
+
+    async def _load_existing_merge_event(
+        self,
+        session: AsyncSession,
+        *,
+        idempotency_key: str,
+    ) -> tuple[MergeEvent, bool]:
+        existing = await self._select_merge_event_by_idempotency_key(
+            session,
+            idempotency_key=idempotency_key,
+        )
+        if existing is None:
+            raise validation_error(
+                message="Merge idempotency conflict without existing event"
             )
-            session.add(merge_event)
-            await session.flush()
-            return merge_event
+        return existing, True
+
+    async def _select_merge_event_by_idempotency_key(
+        self,
+        session: AsyncSession,
+        *,
+        idempotency_key: str,
+    ) -> MergeEvent | None:
+        stmt = select(MergeEvent).where(MergeEvent.idempotency_key == idempotency_key)
+        return (await session.execute(stmt)).scalar_one_or_none()
+
+    async def get_canonical_pending_merges_for_parent(
+        self,
+        session: AsyncSession,
+        parent_branch_id: int,
+    ) -> list[MergeEvent]:
+        stmt = (
+            select(MergeEvent)
+            .where(
+                MergeEvent.target_branch_id == parent_branch_id,
+                MergeEvent.status == "pending",
+            )
+            .order_by(MergeEvent.created_at.asc(), MergeEvent.id.asc())
+        )
+        return list((await session.execute(stmt)).scalars().all())
+
+    async def fetch_parent_branch_ids_with_due_merges(
+        self,
+        session: AsyncSession,
+        *,
+        now: datetime,
+    ) -> list[int]:
+        stmt = (
+            select(MergeEvent.target_branch_id)
+            .where(
+                MergeEvent.status == "pending",
+                or_(
+                    MergeEvent.next_retry_at.is_(None),
+                    MergeEvent.next_retry_at <= now,
+                ),
+            )
+            .distinct()
+            .order_by(MergeEvent.target_branch_id.asc())
+        )
+        return list((await session.execute(stmt)).scalars().all())
+
+    async def fetch_head_due_merge_for_parent(
+        self,
+        session: AsyncSession,
+        *,
+        parent_branch_id: int,
+        now: datetime,
+    ) -> MergeEvent | None:
+        pending = await self.get_canonical_pending_merges_for_parent(
+            session,
+            parent_branch_id,
+        )
+        if not pending:
+            return None
+        head = pending[0]
+        if head.next_retry_at is not None and head.next_retry_at > now:
+            return None
+        return head
+
+    async def merge_block_exists_for_event(
+        self,
+        session: AsyncSession,
+        *,
+        target_branch_id: int,
+        merge_event_id: int,
+    ) -> bool:
+        stmt = select(Message).where(
+            Message.branch_id == target_branch_id,
+            Message.kind == "merge_block",
+        )
+        messages = (await session.execute(stmt)).scalars().all()
+        for message in messages:
+            metadata = message.metadata_json or {}
+            if metadata.get("merge_event_id") == merge_event_id:
+                return True
+        return False
+
+    async def apply_merge_block(
+        self,
+        session: AsyncSession,
+        merge_event: MergeEvent,
+        *,
+        summary_override: str | None = None,
+    ) -> Message | None:
+        """Append structured merge_block to parent transcript; idempotent per event id."""
+        async with _managed_transaction(session):
+            if await self.merge_block_exists_for_event(
+                session,
+                target_branch_id=merge_event.target_branch_id,
+                merge_event_id=merge_event.id,
+            ):
+                return None
+
+            target_branch = await session.get(Branch, merge_event.target_branch_id)
+            if target_branch is None:
+                raise validation_error(message="Target branch not found")
+
+            source_branch_id = merge_event.source_branch_id
+            if source_branch_id is None:
+                raise validation_error(message="Merge event missing source branch")
+
+            source_branch = await session.get(Branch, source_branch_id)
+            if source_branch is None:
+                raise validation_error(message="Source branch not found")
+
+            if target_branch.is_streaming or source_branch.is_streaming:
+                locked = target_branch if target_branch.is_streaming else source_branch
+                raise stream_lock_active(locked)
+
+            merged_at = datetime.now(UTC)
+            metadata = {
+                "source_branch_id": source_branch.id,
+                "source_branch_path": str(source_branch.path),
+                "merged_at": merged_at.isoformat(),
+                "merge_event_id": merge_event.id,
+            }
+
+            effective_summary = summary_override or merge_event.operator_summary
+            if effective_summary is not None:
+                content = effective_summary
+            else:
+                source_messages = await self.load_messages_for_branches(
+                    session,
+                    [source_branch.id],
+                )
+                content = self._build_merge_summary_content(
+                    source_branch,
+                    source_messages,
+                )
+
+            return await self.create_message(
+                session,
+                branch_id=target_branch.id,
+                role="system",
+                content=content,
+                kind="merge_block",
+                metadata_json=metadata,
+            )
+
+    @staticmethod
+    def _build_merge_summary_content(
+        source_branch: Branch,
+        messages: list[Message],
+    ) -> str:
+        lines = [f"Merged insights from branch `{source_branch.path}`:"]
+        for message in messages:
+            if message.role not in ("assistant", "user") or not message.content:
+                continue
+            preview = message.content
+            if len(preview) > 240:
+                preview = f"{preview[:240]}..."
+            lines.append(f"- **{message.role}**: {preview}")
+        if len(lines) == 1:
+            lines.append("- _(no messages on source branch)_")
+        return "\n".join(lines)
+
+    async def mark_merge_succeeded(
+        self,
+        session: AsyncSession,
+        merge_event: MergeEvent,
+    ) -> None:
+        async with _managed_transaction(session):
+            merge_event.status = "succeeded"
+            merge_event.last_error = None
+            merge_event.next_retry_at = None
+
+    async def mark_merge_retry_or_dlq(
+        self,
+        session: AsyncSession,
+        merge_event: MergeEvent,
+        *,
+        error_message: str,
+        max_attempts: int,
+        retry_base_seconds: int,
+    ) -> None:
+        async with _managed_transaction(session):
+            merge_event.attempt_count += 1
+            merge_event.last_error = error_message
+            if merge_event.attempt_count >= max_attempts:
+                merge_event.status = "dlq"
+                merge_event.dlq_at = datetime.now(UTC)
+                merge_event.next_retry_at = None
+            else:
+                delay_seconds = retry_base_seconds * (
+                    2 ** (merge_event.attempt_count - 1)
+                )
+                merge_event.next_retry_at = datetime.now(UTC) + timedelta(
+                    seconds=delay_seconds
+                )
+
+    async def list_dlq_merge_events(
+        self,
+        session: AsyncSession,
+        *,
+        limit: int = 100,
+    ) -> list[MergeEvent]:
+        if limit < 1 or limit > 500:
+            raise ValueError("limit must be between 1 and 500")
+        stmt = (
+            select(MergeEvent)
+            .where(MergeEvent.status == "dlq")
+            .order_by(MergeEvent.dlq_at.desc().nullslast(), MergeEvent.id.desc())
+            .limit(limit)
+        )
+        return list((await session.execute(stmt)).scalars().all())
+
+    async def list_pending_merge_events(
+        self,
+        session: AsyncSession,
+        *,
+        limit: int = 100,
+    ) -> list[MergeEvent]:
+        if limit < 1 or limit > 500:
+            raise ValueError("limit must be between 1 and 500")
+        stmt = (
+            select(MergeEvent)
+            .where(MergeEvent.status == "pending")
+            .order_by(
+                MergeEvent.next_retry_at.asc().nullsfirst(),
+                MergeEvent.created_at.asc(),
+                MergeEvent.id.asc(),
+            )
+            .limit(limit)
+        )
+        return list((await session.execute(stmt)).scalars().all())
+
+    async def list_threads_keyset(
+        self,
+        session: AsyncSession,
+        *,
+        owner_id: uuid.UUID,
+        after_created_at: datetime | None,
+        after_id: uuid.UUID | None,
+        limit: int,
+    ) -> list[Thread]:
+        if limit > 100:
+            raise ValueError("limit must be <= 100")
+        if limit < 1:
+            raise ValueError("limit must be >= 1")
+
+        stmt = (
+            select(Thread)
+            .where(Thread.owner_id == owner_id)
+            .order_by(Thread.created_at.desc(), Thread.id.desc())
+            .limit(limit)
+        )
+
+        if after_created_at is not None or after_id is not None:
+            if after_created_at is None or after_id is None:
+                raise ValueError(
+                    "after_created_at and after_id must be provided together"
+                )
+
+            anchor_stmt = select(Thread).where(
+                and_(Thread.owner_id == owner_id, Thread.id == after_id),
+            )
+            anchor_row = (await session.execute(anchor_stmt)).scalar_one_or_none()
+            if anchor_row is None:
+                raise ValueError("thread cursor anchor not found")
+            if anchor_row.created_at != after_created_at:
+                raise ValueError("thread cursor anchor not found")
+
+            stmt = stmt.where(
+                tuple_(Thread.created_at, Thread.id)
+                < tuple_(after_created_at, after_id)
+            )
+
+        result = await session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def list_messages_keyset(
+        self,
+        session: AsyncSession,
+        *,
+        branch_id: int,
+        after_created_at: datetime | None,
+        after_id: uuid.UUID | None,
+        limit: int,
+    ) -> list[Message]:
+        if limit > 100:
+            raise ValueError("limit must be <= 100")
+        if limit < 1:
+            raise ValueError("limit must be >= 1")
+
+        stmt = (
+            select(Message)
+            .where(Message.branch_id == branch_id)
+            .order_by(Message.created_at.asc(), Message.id.asc())
+            .limit(limit)
+        )
+
+        if after_created_at is not None or after_id is not None:
+            if after_created_at is None or after_id is None:
+                raise ValueError(
+                    "after_created_at and after_id must be provided together"
+                )
+
+            anchor_stmt = select(Message).where(
+                and_(Message.branch_id == branch_id, Message.id == after_id),
+            )
+            anchor_row = (await session.execute(anchor_stmt)).scalar_one_or_none()
+            if anchor_row is None:
+                raise ValueError("message cursor anchor not found")
+            if anchor_row.created_at != after_created_at:
+                raise ValueError("message cursor anchor not found")
+
+            stmt = stmt.where(
+                tuple_(Message.created_at, Message.id)
+                > tuple_(after_created_at, after_id)
+            )
+
+        result = await session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def get_merge_event_for_owner(
+        self,
+        session: AsyncSession,
+        *,
+        merge_event_id: int,
+        owner_id: uuid.UUID,
+    ) -> MergeEvent | None:
+        stmt = (
+            select(MergeEvent)
+            .join(Branch, MergeEvent.target_branch_id == Branch.id)
+            .join(Thread, Branch.thread_id == Thread.id)
+            .where(
+                MergeEvent.id == merge_event_id,
+                Thread.owner_id == owner_id,
+            )
+        )
+        return (await session.execute(stmt)).scalar_one_or_none()
 
     async def list_branches_keyset(
         self,
@@ -103,7 +489,7 @@ class GraphRepository:
         stmt = (
             select(Branch)
             .where(Branch.thread_id == thread_id)
-            .order_by(Branch.path.asc(), Branch.id.asc())
+            .order_by(Branch.created_at.asc(), Branch.id.asc())
             .limit(limit)
         )
 
@@ -122,17 +508,9 @@ class GraphRepository:
             if anchor_row.created_at != after_created_at:
                 raise ValueError("branch cursor anchor not found")
 
-            anchor_path = bindparam(
-                "anchor_path",
-                value=anchor_row.path,
-                type_=LtreePath(),
-            )
-            anchor_branch_id = bindparam(
-                "anchor_branch_id",
-                value=anchor_row.id,
-            )
             stmt = stmt.where(
-                tuple_(Branch.path, Branch.id) > tuple_(anchor_path, anchor_branch_id)
+                tuple_(Branch.created_at, Branch.id)
+                > tuple_(after_created_at, after_id)
             )
 
         result = await session.execute(stmt)
@@ -202,6 +580,12 @@ class GraphRepository:
                 if message.role not in ("assistant", "system"):
                     raise fork_target_not_forkable()
 
+                # Lock sibling rows so concurrent forks cannot read the same child index.
+                await session.execute(
+                    select(Branch.id)
+                    .where(Branch.parent_branch_id == source_branch_id)
+                    .with_for_update()
+                )
                 child_count_stmt = (
                     select(func.count())
                     .select_from(Branch)
@@ -284,3 +668,63 @@ class GraphRepository:
             ForkEvent.client_request_id == client_request_id,
         )
         return (await session.execute(stmt)).scalar_one_or_none()
+
+    async def load_branch_ancestry_chain(
+        self,
+        session: AsyncSession,
+        branch_id: int,
+    ) -> list[Branch]:
+        """Walk parent_branch_id from branch to root; returns root → leaf order."""
+        chain: list[Branch] = []
+        current_id: int | None = branch_id
+        while current_id is not None:
+            branch = await session.get(Branch, current_id)
+            if branch is None:
+                break
+            chain.append(branch)
+            current_id = branch.parent_branch_id
+        chain.reverse()
+        return chain
+
+    async def load_messages_for_branches(
+        self,
+        session: AsyncSession,
+        branch_ids: list[int],
+    ) -> list[Message]:
+        if not branch_ids:
+            return []
+
+        stmt = select(Message).where(Message.branch_id.in_(branch_ids))
+        result = await session.execute(stmt)
+        messages = list(result.scalars().all())
+        branch_order = {branch_id: index for index, branch_id in enumerate(branch_ids)}
+        messages.sort(
+            key=lambda message: (
+                branch_order[message.branch_id],
+                message.created_at,
+                str(message.id),
+            )
+        )
+        return messages
+
+    async def create_message(
+        self,
+        session: AsyncSession,
+        *,
+        branch_id: int,
+        role: str,
+        content: str,
+        kind: str = "chat",
+        metadata_json: dict | None = None,
+    ) -> Message:
+        async with _managed_transaction(session):
+            message = Message(
+                branch_id=branch_id,
+                role=role,
+                content=content,
+                kind=kind,
+                metadata_json=metadata_json,
+            )
+            session.add(message)
+            await session.flush()
+            return message

@@ -52,36 +52,36 @@ Requirements for the private alpha. Each maps to exactly one roadmap phase via t
 
 <!-- Adaptive context inheritance + token-budget summarization + LLM streaming. -->
 
-- [ ] **CTX-01**: Backend integrates OpenAI via `langchain-openai` through `deepagents`; chat completion endpoint streams tokens to the frontend
-- [ ] **CTX-02**: Child branch context is built by hybrid adaptive inheritance (full ancestor turns until token budget; then summarization of older turns)
-- [ ] **CTX-03**: Token-budget threshold for switching to summarization is configurable (env-driven default)
-- [ ] **CTX-04**: When summarizer call fails, system falls back to last-N raw turns and surfaces a user-visible warning on the affected branch
-- [ ] **CTX-05**: Streaming uses Server-Sent Events (SSE) and is consumed by the frontend message component without blocking the canvas
-- [ ] **CTX-06**: Stream completion (success or error) is persisted before the fork lock releases
+- [x] **CTX-01**: Backend integrates OpenAI via `langchain-openai` through `deepagents`; chat completion endpoint streams tokens to the frontend
+- [x] **CTX-02**: Child branch context is built by hybrid adaptive inheritance (full ancestor turns until token budget; then summarization of older turns)
+- [x] **CTX-03**: Token-budget threshold for switching to summarization is configurable (env-driven default)
+- [x] **CTX-04**: When summarizer call fails, system falls back to last-N raw turns and surfaces a user-visible warning on the affected branch
+- [x] **CTX-05**: Streaming uses Server-Sent Events (SSE) and is consumed by the frontend message component without blocking the canvas
+- [x] **CTX-06**: Stream completion (success or error) is persisted before the fork lock releases
 
 ### Merge
 
 <!-- Append-only merge block + durable retry queue. -->
 
-- [ ] **MRG-01**: User can trigger "merge back" on a child branch; backend records a `merge_events` row and writes an append-only merge block to the parent branch
-- [ ] **MRG-02**: Merge writes go through a durable pending-merge queue with retry worker, exponential backoff, and a max-attempt DLQ
-- [ ] **MRG-03**: Merge handler is idempotent on `merge_events.idempotency_key` (replay-safe)
-- [ ] **MRG-04**: Frontend shows merge progress, success state, and failure-with-retry-countdown per the design Pass 2 state table
-- [ ] **MRG-05**: Out-of-order merge events are rejected or reordered deterministically (documented behavior, not silent drift)
+- [x] **MRG-01**: User can trigger "merge back" on a child branch; backend records a `merge_events` row and writes an append-only merge block to the parent branch
+- [x] **MRG-02**: Merge writes go through a durable pending-merge queue with retry worker, exponential backoff, and a max-attempt DLQ
+- [x] **MRG-03**: Merge handler is idempotent on `merge_events.idempotency_key` (replay-safe)
+- [x] **MRG-04**: Frontend shows merge progress, success state, and failure-with-retry-countdown per the design Pass 2 state table
+- [x] **MRG-05**: Out-of-order merge events are rejected or reordered deterministically (documented behavior, not silent drift)
 
 ### Canvas & Navigation
 
 <!-- The hero surface: virtualization, collapse, minimap, breadcrumbs, three-column shell. -->
 
-- [ ] **CAN-01**: Three-column shell renders at `≥1024px` (History rail · Canvas · Transcript) per `DESIGN.md` ASCII IA
-- [ ] **CAN-02**: At `<768px` History collapses into an overlay drawer and Transcript becomes a dismissible bottom sheet
-- [ ] **CAN-03**: Canvas renders branch nodes with parent → child edges, active branch highlighted with the teal accent focus ring
-- [ ] **CAN-04**: Viewport virtualization keeps off-screen nodes out of the React tree; depth-based collapse hides branches beyond a configurable depth
-- [ ] **CAN-05**: Minimap shows full topology at reduced scale and supports click-to-jump to any node
-- [ ] **CAN-06**: Breadcrumbs above the active transcript reflect the path from root to current branch
-- [ ] **CAN-07**: User can re-locate any active branch in ≤ 2 interactions (keyboard or mouse), measured against the success criteria
-- [ ] **CAN-08**: Composer is send-only (no attach, no emoji, no avatars per design Pass 7)
-- [ ] **CAN-09**: ARIA landmarks set: `nav` History, `main` Canvas, `complementary` Transcript; streaming uses `aria-live="polite"`; keyboard focus order matches DESIGN.md
+- [x] **CAN-01**: Three-column shell renders at `≥1024px` (History rail · Canvas · Transcript) per `DESIGN.md` ASCII IA
+- [x] **CAN-02**: At `<768px` History collapses into an overlay drawer and Transcript becomes a dismissible bottom sheet
+- [x] **CAN-03**: Canvas renders branch nodes with parent → child edges, active branch highlighted with the teal accent focus ring
+- [x] **CAN-04**: Viewport virtualization keeps off-screen nodes out of the React tree; depth-based collapse hides branches beyond a configurable depth
+- [x] **CAN-05**: Minimap shows full topology at reduced scale and supports click-to-jump to any node
+- [x] **CAN-06**: Breadcrumbs above the active transcript reflect the path from root to current branch
+- [x] **CAN-07**: User can re-locate any active branch in ≤ 2 interactions (keyboard or mouse), measured against the success criteria
+- [x] **CAN-08**: Composer is send-only (no attach, no emoji, no avatars per design Pass 7)
+- [x] **CAN-09**: ARIA landmarks set: `nav` History, `main` Canvas, `complementary` Transcript; streaming uses `aria-live="polite"`; keyboard focus order matches DESIGN.md
 
 ### Reliability & Observability
 
@@ -172,26 +172,26 @@ Each v1 requirement maps to exactly one roadmap phase. Updated by `/gsd-new-proj
 | BRAN-03 | Phase 3 | Complete |
 | BRAN-04 | Phase 3 | Complete |
 | BRAN-05 | Phase 3 | Complete |
-| CTX-01 | Phase 4 | Pending |
-| CTX-02 | Phase 4 | Pending |
-| CTX-03 | Phase 4 | Pending |
-| CTX-04 | Phase 4 | Pending |
-| CTX-05 | Phase 4 | Pending |
-| CTX-06 | Phase 4 | Pending |
-| MRG-01 | Phase 4 | Pending |
-| MRG-02 | Phase 4 | Pending |
-| MRG-03 | Phase 4 | Pending |
-| MRG-05 | Phase 4 | Pending |
-| MRG-04 | Phase 5 | Pending |
-| CAN-01 | Phase 5 | Pending |
-| CAN-02 | Phase 5 | Pending |
-| CAN-03 | Phase 5 | Pending |
-| CAN-04 | Phase 5 | Pending |
-| CAN-05 | Phase 5 | Pending |
-| CAN-06 | Phase 5 | Pending |
-| CAN-07 | Phase 5 | Pending |
-| CAN-08 | Phase 5 | Pending |
-| CAN-09 | Phase 5 | Pending |
+| CTX-01 | Phase 4 | Complete (04-02) |
+| CTX-02 | Phase 4 | Complete (04-02) |
+| CTX-03 | Phase 4 | Complete (04-01) |
+| CTX-04 | Phase 4 | Complete (04-02) |
+| CTX-05 | Phase 4 | Complete (04-02) |
+| CTX-06 | Phase 4 | Complete (04-02) |
+| MRG-01 | Phase 4 | Complete |
+| MRG-02 | Phase 4 | Complete |
+| MRG-03 | Phase 4 | Complete |
+| MRG-05 | Phase 4 | Complete |
+| MRG-04 | Phase 5 | Complete (05-05) |
+| CAN-01 | Phase 5 | Complete (05-02) |
+| CAN-02 | Phase 5 | Complete (05-02) |
+| CAN-03 | Phase 5 | Complete (05-03) |
+| CAN-04 | Phase 5 | Complete (05-03) |
+| CAN-05 | Phase 5 | Complete (05-03) |
+| CAN-06 | Phase 5 | Complete (05-04) |
+| CAN-07 | Phase 5 | Complete (05-02, 05-03) |
+| CAN-08 | Phase 5 | Complete (05-04) |
+| CAN-09 | Phase 5 | Complete (05-04) |
 | OBS-01 | Phase 6 | Pending |
 | OBS-02 | Phase 6 | Pending |
 | OBS-03 | Phase 6 | Pending |

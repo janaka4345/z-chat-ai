@@ -38,7 +38,7 @@ def validation_error(
 
 def stream_lock_active(branch: Any = None) -> AppError:
     details: dict[str, Any] = {
-        "hint": "Wait for the stream to complete before forking",
+        "hint": "Wait for the active stream to finish",
     }
     if branch is not None:
         branch_id = getattr(branch, "id", branch)
@@ -49,7 +49,7 @@ def stream_lock_active(branch: Any = None) -> AppError:
     return AppError(
         status_code=409,
         code="STREAM_LOCK_ACTIVE",
-        message="Cannot fork while stream is active",
+        message="Cannot modify branch while stream is active",
         details=details,
     )
 
@@ -59,5 +59,14 @@ def fork_target_not_forkable() -> AppError:
         status_code=422,
         code="FORK_TARGET_NOT_FORKABLE",
         message="Only assistant and system messages can be forked",
+        details=None,
+    )
+
+
+def merge_no_parent_branch() -> AppError:
+    return AppError(
+        status_code=422,
+        code="MERGE_NO_PARENT",
+        message="Cannot merge a root branch without a parent",
         details=None,
     )

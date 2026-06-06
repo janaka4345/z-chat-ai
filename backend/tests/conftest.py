@@ -1,7 +1,9 @@
+import json
 import os
 import uuid
+from collections.abc import AsyncIterator
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import pytest
 from alembic import command
@@ -110,3 +112,85 @@ async def seed_thread_with_message(
     await db_session.refresh(root_branch)
     await db_session.refresh(thread)
     return thread, root_branch, message
+
+
+async def consume_sse(response: Any) -> list[dict[str, Any]]:
+    """Parse SSE ``data: {...}\\n\\n`` payloads from an httpx streaming response."""
+    events: list[dict[str, Any]] = []
+    buffer = ""
+    async for chunk in response.aiter_text():
+        buffer += chunk
+        while "\n\n" in buffer:
+            block, buffer = buffer.split("\n\n", 1)
+            for line in block.split("\n"):
+                if line.startswith("data: "):
+                    events.append(json.loads(line[6:]))
+    return events
+
+
+class FakeLlmStream:
+    """Deterministic token stream for tests; records last prompt messages."""
+
+    def __init__(self, tokens: list[str] | None = None) -> None:
+        self.tokens = tokens or ["Hello", " ", "world"]
+        self.last_messages: list[Any] | None = None
+
+    async def stream_tokens(self, messages: list[Any]) -> AsyncIterator[str]:
+        self.last_messages = list(messages)
+        for token in self.tokens:
+            yield token
+
+
+async def seed_branch_chain(
+    db_session: AsyncSession,
+    *,
+    owner_id: uuid.UUID = OWNER_USER_ID,
+    depth: int = 2,
+) -> tuple[Thread, list[Branch], list[Message]]:
+    """Create a linear parent→child branch chain with one message per branch."""
+    if depth < 1:
+        raise ValueError("depth must be >= 1")
+
+    repo = GraphRepository()
+    thread, root_branch = await repo.create_thread_with_root_branch(
+        db_session,
+        owner_id=owner_id,
+    )
+    branches: list[Branch] = [root_branch]
+    messages: list[Message] = []
+
+    root_message = Message(
+        branch_id=root_branch.id,
+        role="assistant",
+        content="root branch message",
+    )
+    db_session.add(root_message)
+    await db_session.commit()
+    await db_session.refresh(root_message)
+    messages.append(root_message)
+
+    path_segments = ["root"]
+    parent = root_branch
+    for index in range(1, depth):
+        path_segments.append(chr(ord("a") + index - 1))
+        child = await repo.add_child_branch(
+            db_session,
+            thread_id=thread.id,
+            parent_branch_id=parent.id,
+            path=".".join(path_segments),
+        )
+        child_message = Message(
+            branch_id=child.id,
+            role="assistant",
+            content=f"branch depth {index} message",
+        )
+        db_session.add(child_message)
+        await db_session.commit()
+        await db_session.refresh(child)
+        await db_session.refresh(child_message)
+        branches.append(child)
+        messages.append(child_message)
+        parent = child
+
+    await db_session.refresh(thread)
+    return thread, branches, messages

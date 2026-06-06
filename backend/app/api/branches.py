@@ -1,22 +1,36 @@
 from __future__ import annotations
 
+import logging
 import uuid
+from collections.abc import AsyncIterator
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi.responses import StreamingResponse
 
 from app.api.deps import DbSession
 from app.auth.authorization import authorize_branch_owner, authorize_thread_owner
 from app.auth.dependencies import CurrentUser, get_current_user
-from app.errors.exceptions import validation_error
+from app.errors.exceptions import AppError, validation_error
 from app.request_context import request_id_ctx
 from app.persistence.graph_repository import GraphRepository
-from app.schemas.branches import BranchResponse, ForkRequest, ForkResponse
+from app.schemas.branches import (
+    BranchResponse,
+    ForkRequest,
+    ForkResponse,
+    MergeRequest,
+    MergeResponse,
+    MessageStreamRequest,
+)
+from app.schemas.messages import MessageResponse
 from app.services.fork_service import ForkService
+from app.services.merge_service import MergeService
+from app.services.message_pipeline_service import MessagePipelineService
 from app.services.stream_service import StreamService
 
 router = APIRouter(tags=["branches"])
+log = logging.getLogger(__name__)
 
 
 def _request_id() -> str:
@@ -57,6 +71,40 @@ async def list_thread_branches(
     return [BranchResponse.model_validate(branch) for branch in branches]
 
 
+@router.get(
+    "/branches/{branch_id}/messages",
+    response_model=list[MessageResponse],
+)
+async def list_branch_messages(
+    branch_id: int,
+    user: Annotated[CurrentUser, Depends(get_current_user)],
+    session: DbSession,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    after_created_at: Annotated[datetime | None, Query()] = None,
+    after_id: Annotated[uuid.UUID | None, Query()] = None,
+) -> list[MessageResponse]:
+    route = f"GET /api/v1/branches/{branch_id}/messages"
+    await authorize_branch_owner(
+        session,
+        branch_id,
+        user,
+        request_id=_request_id(),
+        route=route,
+    )
+    repo = GraphRepository()
+    try:
+        messages = await repo.list_messages_keyset(
+            session,
+            branch_id=branch_id,
+            after_created_at=after_created_at,
+            after_id=after_id,
+            limit=limit,
+        )
+    except ValueError as exc:
+        raise validation_error(message=str(exc)) from exc
+    return [MessageResponse.model_validate(message) for message in messages]
+
+
 @router.post(
     "/branches/{branch_id}/fork",
     response_model=ForkResponse,
@@ -86,6 +134,103 @@ async def fork_branch(
     )
     response.status_code = 200 if result.existing else 201
     return result
+
+
+@router.post(
+    "/branches/{branch_id}/merge",
+    response_model=MergeResponse,
+)
+async def merge_branch(
+    branch_id: int,
+    body: MergeRequest,
+    user: Annotated[CurrentUser, Depends(get_current_user)],
+    session: DbSession,
+    response: Response,
+) -> MergeResponse:
+    route = f"POST /api/v1/branches/{branch_id}/merge"
+    await authorize_branch_owner(
+        session,
+        branch_id,
+        user,
+        request_id=_request_id(),
+        route=route,
+    )
+    merge_service = MergeService()
+    result = await merge_service.request_merge(
+        session,
+        child_branch_id=branch_id,
+        owner_id=user.id,
+        idempotency_key=body.idempotency_key,
+        summary=body.summary,
+    )
+    response.status_code = 200 if result.existing else 201
+    return result
+
+
+@router.post("/branches/{branch_id}/messages")
+async def stream_branch_messages(
+    branch_id: int,
+    body: MessageStreamRequest,
+    user: Annotated[CurrentUser, Depends(get_current_user)],
+    request: Request,
+) -> StreamingResponse:
+    route = f"POST /api/v1/branches/{branch_id}/messages"
+    factory = request.app.state.session_factory
+
+    async with factory() as session:
+        await authorize_branch_owner(
+            session,
+            branch_id,
+            user,
+            request_id=_request_id(),
+            route=route,
+        )
+        stream_service = StreamService()
+        try:
+            await stream_service.start_stream(session, branch_id)
+            await session.commit()
+        except AppError:
+            await session.rollback()
+            raise
+        except Exception:
+            await session.rollback()
+            raise
+
+    pipeline = MessagePipelineService()
+
+    async def sse_generator() -> AsyncIterator[str]:
+        try:
+            async with factory() as session:
+                try:
+                    async for frame in pipeline.stream_sse_frames(
+                        session,
+                        branch_id,
+                        body.content,
+                        stream_lock_held=True,
+                    ):
+                        yield frame
+                    await session.commit()
+                except AppError:
+                    await session.rollback()
+                    raise
+                except Exception:
+                    await session.rollback()
+                    raise
+        finally:
+            async with factory() as cleanup_session:
+                cleanup_service = StreamService()
+                try:
+                    await cleanup_service.end_stream(cleanup_session, branch_id)
+                    await cleanup_session.commit()
+                except Exception:
+                    await cleanup_session.rollback()
+                    log.exception(
+                        "Failed to release stream lock for branch %s",
+                        branch_id,
+                    )
+                    raise
+
+    return StreamingResponse(sse_generator(), media_type="text/event-stream")
 
 
 @router.post(

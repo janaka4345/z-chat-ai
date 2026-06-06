@@ -27,6 +27,41 @@ class Settings(BaseSettings):
         validation_alias="DEV_USER_ID",
         description="Dev identity when X-User-Id header is absent",
     )
+    context_token_threshold: int = Field(
+        default=8000,
+        ge=1,
+        validation_alias="CONTEXT_TOKEN_THRESHOLD",
+        description="Token budget before adaptive context summarization kicks in",
+    )
+    context_recent_turns: int = Field(
+        default=12,
+        ge=1,
+        validation_alias="CONTEXT_RECENT_TURNS",
+        description="Recent turns kept verbatim in hybrid context assembly",
+    )
+    summarizer_fallback_turns: int = Field(
+        default=6,
+        ge=1,
+        validation_alias="SUMMARIZER_FALLBACK_TURNS",
+        description="Turns retained when summarizer fails (warning envelope path)",
+    )
+    merge_max_attempts: int = Field(
+        default=5,
+        ge=1,
+        validation_alias="MERGE_MAX_ATTEMPTS",
+        description="Max merge worker retries before DLQ",
+    )
+    merge_retry_base_seconds: int = Field(
+        default=30,
+        ge=1,
+        validation_alias="MERGE_RETRY_BASE_SECONDS",
+        description="Base backoff seconds for merge worker retries",
+    )
+    openai_model: str = Field(
+        default="gpt-4o-mini",
+        validation_alias="OPENAI_MODEL",
+        description="Default OpenAI chat model for streaming",
+    )
 
     @property
     def async_database_url(self) -> str:
