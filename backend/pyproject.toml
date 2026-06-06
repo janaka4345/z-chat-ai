@@ -9,8 +9,10 @@ dependencies = [
     "deepagents>=0.5.7",
     "fastapi[standard]>=0.136.1",
     "langchain-openai>=0.3.0",
+    "prometheus-client>=0.25.0",
     "psycopg[binary,pool]>=3.3.4",
     "pydantic-settings>=2.7.0",
+    "sentry-sdk[fastapi]>=2.59.0",
     "sqlalchemy>=2.0.49",
 ]
 

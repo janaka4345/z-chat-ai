@@ -62,6 +62,11 @@ class Settings(BaseSettings):
         validation_alias="OPENAI_MODEL",
         description="Default OpenAI chat model for streaming",
     )
+    sentry_dsn: str | None = Field(
+        default=None,
+        validation_alias="SENTRY_DSN",
+        description="Optional Sentry DSN — leave unset to disable error reporting",
+    )
 
     @property
     def async_database_url(self) -> str:
