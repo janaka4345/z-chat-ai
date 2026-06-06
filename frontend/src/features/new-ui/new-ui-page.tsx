@@ -1,3 +1,4 @@
+/** Implementation spec: ./SPEC.md — canvas chat nodes prototype for /ui-new */
 import { Link } from "@tanstack/react-router";
 
 export function NewUiPage() {
