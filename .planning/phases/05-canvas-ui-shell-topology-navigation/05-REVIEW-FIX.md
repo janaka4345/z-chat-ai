@@ -1,62 +1,64 @@
 ---
 phase: 05-canvas-ui-shell-topology-navigation
-fixed_at: 2026-06-06T15:40:00Z
+fixed_at: 2026-06-06T16:35:00Z
 review_path: .planning/phases/05-canvas-ui-shell-topology-navigation/05-REVIEW.md
-iteration: 1
-findings_in_scope: 4
-fixed: 4
+iteration: 2
+findings_in_scope: 5
+fixed: 5
 skipped: 0
 status: all_fixed
 ---
 
 # Phase 05: Code Review Fix Report
 
-**Fixed at:** 2026-06-06T15:40:00Z
+**Fixed at:** 2026-06-06T16:35:00Z
 **Source review:** `.planning/phases/05-canvas-ui-shell-topology-navigation/05-REVIEW.md`
-**Iteration:** 1
+**Iteration:** 2
 
 **Summary:**
-- Findings in scope: 4
-- Fixed: 4
+- Findings in scope: 5
+- Fixed: 5
 - Skipped: 0
 
 ## Fixed Issues
 
-### CR-01: Stream lock leaks when SSE generator aborts before `end_stream`
+### WR-04: Stale `is_streaming` cache after aborted stream
 
-**Files modified:** `backend/app/api/branches.py`, `backend/app/services/message_pipeline_service.py`
-**Commit:** `63c3221`
-**Applied fix:** Wrapped `stream_message` in `try/finally` so `end_stream` runs whenever a lock was acquired (externally or internally). Added a dedicated cleanup session in `sse_generator`'s `finally` block so lock release persists even when the pipeline session rolls back or the generator is cancelled.
+**Files modified:** `frontend/src/features/canvas/hooks/use-message-stream.ts`
+**Commit:** 6122e19
+**Applied fix:** Invalidate thread branches query when `branchId` changes so React Query refreshes `is_streaming` after mid-stream branch navigation aborts.
 
-### WR-01: Navigating branches during an active stream corrupts transcript state
+### WR-05: SSE cleanup `finally` swallows `end_stream` failures
 
-**Files modified:** `frontend/src/features/canvas/hooks/use-message-stream.ts`, `frontend/src/lib/api-client.ts`
-**Commit:** `f804e6a`
-**Applied fix:** Reset streaming UI state on `branchId` change and unmount. Added `AbortController` per send, aborting in-flight fetches on branch switch. Extended `streamBranchMessage` to accept an optional `AbortSignal`.
+**Files modified:** `backend/app/api/branches.py`
+**Commit:** 3a0ef71
+**Applied fix:** Log cleanup failures with `log.exception` and re-raise after rollback so stream lock release errors are not silently suppressed.
 
-### WR-02: DLQ merge banner tells users a retry is queued
+### IN-01: `CULL_MARGIN_PX` is exported but unused
 
-**Files modified:** `frontend/src/features/canvas/merge-dlq-banner.tsx`
-**Commit:** `7c4788a`
-**Applied fix:** Replaced misleading "queued for retry" copy with terminal-failure language: "Merge could not be completed" and "Automatic retries have stopped. Use Try again to enqueue a new merge."
+**Files modified:** `frontend/src/features/canvas/constants.ts`
+**Commit:** 727c74d
+**Applied fix:** Removed unused `CULL_MARGIN_PX` constant until viewport culling is customized.
 
-### WR-03: Branch list load failures are silently hidden
+### IN-02: Unknown SSE event types are silently dropped
 
-**Files modified:** `frontend/src/features/canvas/history-rail.tsx`
-**Commit:** `d390f80`
-**Applied fix:** `BranchList` now shows "Couldn't load branches" with a Try again button when `branchesQuery.isError`, mirroring the threads error pattern.
+**Files modified:** `frontend/src/lib/api-client.ts`
+**Commit:** 8e786e8
+**Applied fix:** Log dropped unrecognized SSE frames in development via `console.warn` when `parseStreamEvent` returns null.
 
-## Skipped Issues
+### IN-03: Unused `stream_lock_active` import
 
-None — IN-01 and IN-02 were out of scope (`fix_scope: critical_warning`).
+**Files modified:** `backend/app/api/branches.py`
+**Commit:** b3a335a
+**Applied fix:** Removed unused `stream_lock_active` import from the branches API module.
 
-## Test Results
+## Verification
 
-- **Backend:** `uv run pytest tests/test_api_stream_pipeline.py` — 6 passed
-- **Frontend:** `pnpm test` in worktree failed during `pnpm install` (network timeout). Re-run from main repo after merge.
+- Backend: `uv run pytest tests/test_api_stream_pipeline.py` — 6 passed
+- Frontend: `pnpm vitest run src/lib/api-client.stream.test.ts src/lib/api-client.test.ts` — 5 passed
 
 ---
 
-_Fixed: 2026-06-06T15:40:00Z_
+_Fixed: 2026-06-06T16:35:00Z_
 _Fixer: Claude (gsd-code-fixer)_
-_Iteration: 1_
+_Iteration: 2_
