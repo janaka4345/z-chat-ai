@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import uuid
 from collections.abc import AsyncIterator
 from datetime import datetime
@@ -29,6 +30,7 @@ from app.services.message_pipeline_service import MessagePipelineService
 from app.services.stream_service import StreamService
 
 router = APIRouter(tags=["branches"])
+log = logging.getLogger(__name__)
 
 
 def _request_id() -> str:
@@ -222,6 +224,11 @@ async def stream_branch_messages(
                     await cleanup_session.commit()
                 except Exception:
                     await cleanup_session.rollback()
+                    log.exception(
+                        "Failed to release stream lock for branch %s",
+                        branch_id,
+                    )
+                    raise
 
     return StreamingResponse(sse_generator(), media_type="text/event-stream")
 
