@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 6 context gathered
-last_updated: "2026-06-06T16:45:50.472Z"
-last_activity: 2026-06-06 -- Phase 6 planning complete
+stopped_at: Completed 06-01-PLAN.md
+last_updated: "2026-06-06T17:02:00.000Z"
+last_activity: 2026-06-06 -- Completed 06-01 observability foundation
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 21
-  completed_plans: 15
-  percent: 71
+  completed_plans: 16
+  percent: 76
 ---
 
 # Project State
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-05-10)
 
 **Core value:** A learner completes a planned `A → B → C` deep-dive across many forks without losing orientation; every detour stays first-class, re-entry takes ≤ 2 interactions.
-**Current focus:** Phase 05 — canvas-ui-shell-topology-navigation
+**Current focus:** Phase 06 — observability-eval-private-alpha-release
 
 ## Current Position
 
-Phase: 05 (canvas-ui-shell-topology-navigation) — SHIPPED
-Plan: 5 of 5 (complete)
-Status: Ready to execute
-Last activity: 2026-06-06 -- Phase 6 planning complete
+Phase: 06 (observability-eval-private-alpha-release) — EXECUTING
+Plan: 2 of 6
+Status: Ready for 06-02 (summarization eval)
+Last activity: 2026-06-06 -- Completed 06-01 observability foundation
 
-Progress: █████████░ 93%
+Progress: █████████░ 76%
 
 ## Performance Metrics
 
@@ -74,6 +74,8 @@ Recent decisions affecting current work:
 - AppShell responsive matrix: desktop ≥1024px, tablet 768–1023px with min-height 600px, else mobile drawer/sheet (05-02).
 - Branch canvas: dagre LR layout, depth-collapse depth 3, React Flow culling, minimap/breadcrumb/canvas share setActiveBranchId (05-03).
 - Merge-back UX: 2s poll, idempotent merge POST, merge_block renderer, DLQ banner, query invalidation table in 05-05-SUMMARY (05-05).
+- Observability: JSON access logs in request_id_middleware; Prometheus zchat_* counters at service boundaries; optional Sentry via SENTRY_DSN (06-01).
+- Alembic fileConfig disables unknown loggers — configure_observability_logging re-enables app loggers after migrations (06-01).
 
 ### Pending Todos
 
@@ -98,6 +100,6 @@ Items acknowledged and carried forward (see `TODOS.md` and REQUIREMENTS.md v2 se
 
 ## Session Continuity
 
-Last session: 2026-06-06T16:28:59.398Z
-Stopped at: Phase 6 context gathered
-Resume file: .planning/phases/06-observability-eval-private-alpha-release/06-CONTEXT.md
+Last session: 2026-06-06T17:02:00.000Z
+Stopped at: Completed 06-01-PLAN.md
+Resume file: None

@@ -87,9 +87,9 @@ Requirements for the private alpha. Each maps to exactly one roadmap phase via t
 
 <!-- Structured logs, counters, error alerts, eval baseline. -->
 
-- [ ] **OBS-01**: Backend emits structured JSON logs (request id, user id, route, latency, outcome) for every API call
-- [ ] **OBS-02**: Counters are emitted for: branches created, forks attempted/rejected, merges queued/succeeded/dlqed, summarizer fallbacks
-- [ ] **OBS-03**: Error alerts wired (at minimum: log-level + counter; Sentry optional via env)
+- [x] **OBS-01**: Backend emits structured JSON logs (request id, user id, route, latency, outcome) for every API call
+- [x] **OBS-02**: Counters are emitted for: branches created, forks attempted/rejected, merges queued/succeeded/dlqed, summarizer fallbacks
+- [x] **OBS-03**: Error alerts wired (at minimum: log-level + counter; Sentry optional via env)
 - [ ] **OBS-04**: Summarization quality eval suite runs against a fixed corpus and emits a pass/fail report (baseline established)
 - [ ] **OBS-05**: Golden-path contract tests exist for: create thread, fork, stream, merge-back, summarizer fallback, auth-forbidden response
 
@@ -192,9 +192,9 @@ Each v1 requirement maps to exactly one roadmap phase. Updated by `/gsd-new-proj
 | CAN-07 | Phase 5 | Complete (05-02, 05-03) |
 | CAN-08 | Phase 5 | Complete (05-04) |
 | CAN-09 | Phase 5 | Complete (05-04) |
-| OBS-01 | Phase 6 | Pending |
-| OBS-02 | Phase 6 | Pending |
-| OBS-03 | Phase 6 | Pending |
+| OBS-01 | Phase 6 | Complete (06-01) |
+| OBS-02 | Phase 6 | Complete (06-01) |
+| OBS-03 | Phase 6 | Complete (06-01) |
 | OBS-04 | Phase 6 | Pending |
 | OBS-05 | Phase 6 | Pending |
 | REL-01 | Phase 6 | Pending |
