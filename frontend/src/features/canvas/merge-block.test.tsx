@@ -40,12 +40,12 @@ describe('MergeDlqBanner', () => {
     cleanup()
   })
 
-  it('uses UI-SPEC verbatim copy', () => {
+  it('shows terminal DLQ failure copy', () => {
     render(<MergeDlqBanner onDismiss={() => {}} />)
-    expect(screen.getByText('Merge queued for retry')).toBeTruthy()
+    expect(screen.getByText('Merge could not be completed')).toBeTruthy()
     expect(
       screen.getByText(
-        "We'll keep trying in the background. You can keep working on other branches.",
+        'Automatic retries have stopped. Use Try again to enqueue a new merge, or keep working on other branches.',
       ),
     ).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Dismiss' })).toBeTruthy()
