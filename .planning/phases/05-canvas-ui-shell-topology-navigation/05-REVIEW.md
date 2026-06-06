@@ -1,6 +1,6 @@
 ---
 phase: 05-canvas-ui-shell-topology-navigation
-reviewed: 2026-06-04T22:30:00Z
+reviewed: 2026-06-06T12:00:00Z
 depth: standard
 files_reviewed: 32
 files_reviewed_list:
@@ -37,130 +37,111 @@ files_reviewed_list:
   - frontend/src/features/canvas/lib/depth-collapse.ts
   - frontend/src/features/canvas/lib/graph-layout.ts
 findings:
-  critical: 2
-  warning: 7
+  critical: 1
+  warning: 3
   info: 2
-  total: 11
+  total: 6
 status: issues_found
 ---
 
-# Phase 05: Code Review Report
+# Phase 05: Code Review Report (Re-review)
 
-**Reviewed:** 2026-06-04T22:30:00Z  
+**Reviewed:** 2026-06-06T12:00:00Z  
 **Depth:** standard  
 **Files Reviewed:** 32  
 **Status:** issues_found
 
 ## Summary
 
-Phase 05 delivers the canvas shell, topology navigation, read APIs, and merge-back UX. Authorization on thread/branch routes and owner-scoped merge-event reads are sound. Two backend correctness issues stand out: branch keyset pagination uses the wrong sort key for its cursor, and concurrent forks can allocate duplicate sibling `path` values because child indexing is not serialized. On the frontend, list endpoints are consumed without pagination (silent truncation past 50 items), and the SSE client/parser can drop or crash on malformed frames without surfacing stream `error` payloads from `done` events.
+Re-review confirms all 11 findings from the prior review (2 critical, 7 warning, 2 info) are addressed in the current code: branch keyset pagination aligns on `(created_at, id)`, fork sibling allocation is serialized with row locks plus `uq_branches_thread_path`, the API client paginates list endpoints, SSE parsing is hardened, stream lock is acquired before `StreamingResponse`, stream errors surface in the transcript, and merge poll uses an `'idle'` query key.
+
+Six new issues remain. The most serious is a stream-lock leak when the SSE generator aborts without reaching `end_stream` — the lock is committed in a separate session before streaming begins, so client disconnect or uncaught pipeline errors can leave a branch permanently locked. Frontend issues include cross-branch streaming state bleed when navigating mid-stream and misleading DLQ merge copy.
+
+## Prior Issues — Verification
+
+| ID | Status | Evidence |
+|----|--------|----------|
+| CR-01 | Fixed | `list_branches_keyset` orders and cursors on `(created_at, id)` at `graph_repository.py:489-514` |
+| CR-02 | Fixed | Sibling `FOR UPDATE` lock at `graph_repository.py:583-588`; `UniqueConstraint` on `(thread_id, path)` in `models/graph.py:54` |
+| WR-01 | Fixed | `fetchAllKeysetPages` in `api-client.ts:160-186` |
+| WR-02/03 | Fixed | `parseSseDataLines` try/catch + trailing buffer parse in `api-client.ts:286-334` |
+| WR-04 | Fixed | `formatStreamError` + `streamError` state in `use-message-stream.ts:33-35,79-82,122-128` |
+| WR-05 | Fixed | `start_stream` + commit before `StreamingResponse` at `branches.py:178-217` |
+| WR-06 | Fixed | `send()` try/catch with toast in `use-message-stream.ts:97-108` |
+| WR-07 | Fixed | Branch invalidation on stream start/end in `use-message-stream.ts:68-72,90-94,104-116` |
+| IN-01 | Fixed | `queryKeys.mergeEvent(mergeEventId ?? 'idle')` in `use-merge-poll.ts:25` |
+| IN-02 | Fixed | `MergeEventResponse` in `merge_events.py:18` |
 
 ## Critical Issues
 
-### CR-01: Branch list keyset cursor does not match sort order
+### CR-01: Stream lock leaks when SSE generator aborts before `end_stream`
 
-**File:** `backend/app/persistence/graph_repository.py:475-525`  
-**Issue:** `list_branches_keyset` orders by `(Branch.path, Branch.id)` ascending, but pagination anchors validate `after_created_at` against `anchor_row.created_at` and advance the cursor with `(path, id)` only when the timestamp matches. Clients passing the documented `after_created_at` + `after_id` pair (from `BranchResponse`) get wrong pages, spurious `"branch cursor anchor not found"` errors, or skipped/duplicate branches. Thread and message keyset helpers use the same tuple for order and cursor; branches do not.  
-**Fix:** Align order and cursor on one tuple. Either order by `(created_at, id)` like other list endpoints, or change query params to `after_path` + `after_id` and validate `anchor_row.path` instead of `created_at`:
-
-```python
-# Option A: match threads/messages pattern
-.order_by(Branch.created_at.asc(), Branch.id.asc())
-# cursor: tuple_(Branch.created_at, Branch.id) > tuple_(after_created_at, after_id)
-
-# Option B: keep path sort, fix API contract
-# Query: after_path + after_id; validate anchor_row.path == after_path
-```
-
-Also update `backend/app/api/branches.py` query parameter names/docs if choosing option B.
-
-### CR-02: Concurrent forks can create duplicate sibling paths
-
-**File:** `backend/app/persistence/graph_repository.py:591-597`  
-**Issue:** Child path suffix uses `count(children) + 1` without locking the parent row for the count (only `source_branch` is `SELECT … FOR UPDATE`). Two concurrent fork requests with different `client_request_id` values can both read the same count, insert the same `path` (e.g. `root.child2`), and both succeed—there is no `UniqueConstraint` on `(thread_id, path)`. That breaks ltree topology, collapse, and breadcrumbs.  
-**Fix:** Derive the next child index under the same lock as the parent update, or enforce uniqueness:
+**File:** `backend/app/api/branches.py:178-215`, `backend/app/services/message_pipeline_service.py:33-98`  
+**Issue:** `stream_branch_messages` commits `is_streaming=true` in session 1, then runs the pipeline in session 2. `end_stream` is only called at the normal end of `stream_message`. If the generator is cancelled (client disconnect), raises an uncaught `Exception`/`BaseException` (e.g. DB error during `create_message`), or the worker dies between sessions, session 2 rolls back but session 1's lock persists. Subsequent POSTs hit `stream_lock_active` in session 1; fork/merge are also blocked. There is no UI path to call `/stream/end`, so the branch can remain unusable until manual intervention.  
+**Fix:** Guarantee lock release on all exit paths. Wrap pipeline execution in `try/finally`:
 
 ```python
-# Under the existing with_for_update on source_branch:
-child_count_stmt = (
-    select(func.count())
-    .select_from(Branch)
-    .where(Branch.parent_branch_id == source_branch_id)
-)
-# ... use child_count + 1
-
-# Plus DB safety net:
-# UniqueConstraint("thread_id", "path", name="uq_branches_thread_path")
+# message_pipeline_service.py — stream_message
+lock_acquired_externally = stream_lock_held
+try:
+    if not stream_lock_held:
+        await self._stream_service.start_stream(session, branch_id)
+        lock_acquired_externally = True
+    # ... existing pipeline body ...
+finally:
+    if lock_acquired_externally:
+        await self._stream_service.end_stream(session, branch_id)
 ```
+
+Alternatively, keep the entire stream (lock + pipeline + unlock) in one DB session, or add a `finally` in `sse_generator` that opens a cleanup session and calls `end_stream` when the generator is closed or cancelled.
 
 ## Warnings
 
-### WR-01: UI loads at most 50 branches/messages/threads with no pagination
+### WR-01: Navigating branches during an active stream corrupts transcript state
 
-**File:** `frontend/src/lib/api-client.ts:142-164`  
-**Issue:** `listThreads`, `listThreadBranches`, and `listBranchMessages` never pass keyset cursors. Backend caps `limit` at 100 (default 50). Threads with more than 50 branches or messages will show an incomplete map and transcript with no user-visible warning—orientation loss at scale (phase goal).  
-**Fix:** Loop keyset pages until exhausted, or fetch until `len(page) < limit`, and surface a banner when truncated.
-
-### WR-02: SSE parser throws on malformed `data:` JSON
-
-**File:** `frontend/src/lib/api-client.ts:261-264`  
-**Issue:** `readSseJson` calls `JSON.parse` without try/catch. A truncated or non-JSON SSE frame aborts the async generator and leaves `useMessageStream` to clear streaming state in `finally` without invalidating messages or showing an error.  
-**Fix:**
+**File:** `frontend/src/features/canvas/hooks/use-message-stream.ts:37-120`  
+**Issue:** `isStreaming` and `streamingText` are component-local state with no reset when `branchId` changes. If the user selects another branch while a stream is in flight, the old async iterator continues updating `streamingText`, which renders on the newly selected branch's transcript (`transcript-panel.tsx:171-188`). `isStreaming` stays true and disables the new branch's composer until the old stream finishes.  
+**Fix:** Reset stream UI state when the branch changes and optionally abort the in-flight fetch:
 
 ```typescript
-try {
-  yield JSON.parse(line.slice(6)) as Record<string, unknown>
-} catch {
-  continue // or yield { type: 'error', ... } and handle in streamBranchMessage
-}
+useEffect(() => {
+  setIsStreaming(false)
+  setStreamingText('')
+  setStreamWarning(null)
+  setStreamError(null)
+}, [branchId])
 ```
 
-### WR-03: Trailing SSE frame may be dropped when stream ends
+Consider storing an `AbortController` ref per send and aborting on branch change/unmount.
 
-**File:** `frontend/src/lib/api-client.ts:251-267`  
-**Issue:** The parser only emits complete blocks split on `\n\n`. After `reader.read()` returns `done`, any remaining `buffer` (final partial event) is discarded.  
-**Fix:** After the loop, if `buffer.trim()` contains a `data:` line, parse and yield it once.
+### WR-02: DLQ merge banner tells users a retry is queued
 
-### WR-04: Stream `done.error` is ignored in the client
+**File:** `frontend/src/features/canvas/merge-dlq-banner.tsx:23-28`, `frontend/src/features/canvas/transcript-panel.tsx:76-77`  
+**Issue:** `MergeDlqBanner` is shown when `pollData.status === 'dlq'`, but the copy reads "Merge queued for retry" and "We'll keep trying in the background." DLQ status means max attempts were exhausted and the worker stopped retrying — the opposite of what the banner states. Users may dismiss the banner believing the merge will complete automatically.  
+**Fix:** Replace copy with terminal-failure language, e.g. "Merge could not be completed" and "Automatic retries have stopped. Use Try again to enqueue a new merge," matching the semantics of `mark_merge_retry_or_dlq` setting `status="dlq"`.
 
-**File:** `frontend/src/features/canvas/hooks/use-message-stream.ts:54-71`  
-**Issue:** `SseDoneEvent` includes optional `error` (see `message_pipeline_service.py` on LLM failure), but `useMessageStream` only handles `warning`. Interrupted streams can finish with empty assistant text and no user feedback.  
-**Fix:** On `event.type === 'done'`, if `event.error` is present, set an error/warning string and avoid treating the turn as successful (or refetch messages to show partial assistant row).
+### WR-03: Branch list load failures are silently hidden
 
-### WR-05: Optimistic stream lock check races before SSE starts
-
-**File:** `backend/app/api/branches.py:179-213`  
-**Issue:** `stream_branch_messages` reads `is_streaming` in one session, commits, then runs the pipeline in another. Two concurrent POSTs can both pass the pre-check; the second should fail in `start_stream` (`FOR UPDATE`), but that raises inside the generator after `200`/`text/event-stream` headers may already be sent—clients see a broken SSE body instead of `409 STREAM_LOCK_ACTIVE`.  
-**Fix:** Acquire the stream lock in the same request before returning `StreamingResponse`, or map `stream_lock_active` to an HTTP error response before streaming starts.
-
-### WR-06: `send()` errors are not surfaced in the composer
-
-**File:** `frontend/src/features/canvas/composer.tsx:23-34`, `frontend/src/features/canvas/hooks/use-message-stream.ts:39-76`  
-**Issue:** `Composer.submit` awaits `onSend` but `useMessageStream.send` has no `catch`; failures (network, 409, parse) propagate as unhandled promise rejections with no toast.  
-**Fix:** Wrap `send` in try/catch, toast on `ApiClientError`, and reset `isStreaming` on failure paths inside `catch`.
-
-### WR-07: Stale `is_streaming` on branch list can unlock fork/merge briefly
-
-**File:** `frontend/src/features/canvas/app-shell.tsx:223-227`, `frontend/src/features/canvas/fork-button.tsx:78`  
-**Issue:** `streamLocked` ORs local `stream.isStreaming` with `activeBranch?.is_streaming` from a branches query invalidated only after stream completes. Another tab or a prior crash can leave `is_streaming=true` on the server while the UI enables actions until refetch completes.  
-**Fix:** Refetch branches on stream start/end, or poll branch header while `is_streaming` is true; treat 409 from fork/merge as authoritative (partially done in `ForkButton`).
+**File:** `frontend/src/features/canvas/history-rail.tsx:214-216`  
+**Issue:** When the branches query for the active thread fails, `BranchList` returns `null` with no error message or retry affordance. The user sees the selected thread with no branch list and no explanation — orientation loss for the history rail.  
+**Fix:** Mirror the threads error pattern (`history-rail.tsx:95-110`): show "Couldn't load branches" with a retry button when `branchesQuery.isError`.
 
 ## Info
 
-### IN-01: Disabled merge poll uses query key `merge-events/0`
+### IN-01: `CULL_MARGIN_PX` is exported but unused
 
-**File:** `frontend/src/features/canvas/hooks/use-merge-poll.ts:24-27`  
-**Issue:** When `mergeEventId` is `null`, the query key is `['merge-events', 0]` with `enabled: false`. Low risk due to deduplication, but can confuse cache inspection.  
-**Fix:** Use a sentinel key segment (`'idle'`) or `skipToken` from TanStack Query v5.
+**File:** `frontend/src/features/canvas/constants.ts:2`  
+**Issue:** Constant is defined for viewport culling but not referenced in `branch-canvas.tsx` or layout code. React Flow's `onlyRenderVisibleElements` uses library defaults.  
+**Fix:** Wire into React Flow viewport/culling config when implementing custom culling, or remove until needed.
 
-### IN-02: `MergeEventAdminItem` schema name on user-facing GET route
+### IN-02: Unknown SSE event types are silently dropped
 
-**File:** `backend/app/api/merge_events.py:18-33`  
-**Issue:** Response model name suggests admin-only surface; route is correctly owner-scoped. Naming only—no security defect.  
-**Fix:** Rename to `MergeEventResponse` in schemas for clarity.
+**File:** `frontend/src/lib/api-client.ts:242-260`, `frontend/src/features/canvas/hooks/use-message-stream.ts:75-96`  
+**Issue:** `parseStreamEvent` returns `null` for unrecognized frames; the consumer skips them with no logging or user feedback. Future protocol additions could be ignored without diagnosis.  
+**Fix:** Log dropped frames in development or surface a generic stream warning when unrecognized events arrive after streaming starts.
 
 ---
 
-_Reviewed: 2026-06-04T22:30:00Z_  
+_Reviewed: 2026-06-06T12:00:00Z_  
 _Reviewer: Claude (gsd-code-reviewer)_  
 _Depth: standard_
