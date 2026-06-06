@@ -31,29 +31,35 @@ def parse_prometheus_counter(metrics_text: str, name: str) -> float:
 @pytest.mark.asyncio
 async def test_access_log_emits_json_on_healthz(
     api_client: AsyncClient,
-    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    caplog.set_level(logging.INFO, logger="access")
+    from app.observability.logging import access_log
 
-    response = await api_client.get("/healthz")
+    captured: list[logging.LogRecord] = []
 
-    assert response.status_code == 200
-    access_records = [
-        record
-        for record in caplog.records
-        if record.name == "access" and record.levelno == logging.INFO
-    ]
-    assert access_records, "expected one access log line for /healthz"
+    class _ListHandler(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            captured.append(record)
 
-    payload = json.loads(access_records[-1].getMessage())
-    assert payload["request_id"]
-    assert payload["route"] == "/healthz"
-    assert payload["method"] == "GET"
-    assert payload["status_code"] == 200
-    assert isinstance(payload["latency_ms"], (int, float))
-    assert payload["latency_ms"] >= 0
-    assert payload["outcome"] == "success"
-    assert payload["timestamp"]
+    handler = _ListHandler()
+    access_log.addHandler(handler)
+
+    try:
+        response = await api_client.get("/healthz")
+
+        assert response.status_code == 200
+        assert captured, "expected one access log line for /healthz"
+
+        payload = json.loads(captured[-1].getMessage())
+        assert payload["request_id"]
+        assert payload["route"] == "/healthz"
+        assert payload["method"] == "GET"
+        assert payload["status_code"] == 200
+        assert isinstance(payload["latency_ms"], (int, float))
+        assert payload["latency_ms"] >= 0
+        assert payload["outcome"] == "success"
+        assert payload["timestamp"]
+    finally:
+        access_log.removeHandler(handler)
 
 
 @pytest.mark.asyncio
@@ -63,7 +69,7 @@ async def test_metrics_branches_created_delta(
 ) -> None:
     del db_session  # ensures Postgres is available via fixture side effects
 
-    before = await api_client.get("/metrics")
+    before = await api_client.get("/metrics/")
     assert before.status_code == 200
     before_value = parse_prometheus_counter(
         before.text,
@@ -76,7 +82,7 @@ async def test_metrics_branches_created_delta(
     )
     assert create_response.status_code == 201
 
-    after = await api_client.get("/metrics")
+    after = await api_client.get("/metrics/")
     assert after.status_code == 200
     after_value = parse_prometheus_counter(
         after.text,
@@ -89,9 +95,18 @@ async def test_metrics_branches_created_delta(
 @pytest.mark.asyncio
 async def test_unhandled_exception_logs_and_increments_counter(
     api_client: AsyncClient,
-    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    caplog.set_level(logging.ERROR)
+    from app.main import log as main_log
+
+    captured: list[logging.LogRecord] = []
+
+    class _ListHandler(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            captured.append(record)
+
+    handler = _ListHandler()
+    handler.setLevel(logging.ERROR)
+    main_log.addHandler(handler)
 
     async def _crash() -> None:
         raise RuntimeError("observability unhandled test")
@@ -100,7 +115,7 @@ async def test_unhandled_exception_logs_and_increments_counter(
     app.add_api_route(route_path, _crash, methods=["GET"])
 
     try:
-        before = await api_client.get("/metrics")
+        before = await api_client.get("/metrics/")
         before_value = parse_prometheus_counter(
             before.text,
             "zchat_unhandled_exceptions_total",
@@ -114,20 +129,16 @@ async def test_unhandled_exception_logs_and_increments_counter(
         assert body["details"] is None
         assert "observability unhandled test" not in body["message"]
 
-        error_records = [
-            record
-            for record in caplog.records
-            if record.levelno >= logging.ERROR
-        ]
-        assert error_records
+        assert any(record.levelno >= logging.ERROR for record in captured)
 
-        after = await api_client.get("/metrics")
+        after = await api_client.get("/metrics/")
         after_value = parse_prometheus_counter(
             after.text,
             "zchat_unhandled_exceptions_total",
         )
         assert after_value - before_value >= 1
     finally:
+        main_log.removeHandler(handler)
         app.router.routes = [
             route
             for route in app.router.routes

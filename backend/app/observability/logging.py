@@ -34,19 +34,20 @@ def outcome_from_status_code(status_code: int) -> str:
 
 def configure_observability_logging() -> None:
     """Wire stdout handlers for access lines and JSON ERROR formatting."""
-    stdout_handler = logging.StreamHandler(sys.stdout)
-    stdout_handler.setFormatter(JsonFormatter())
+    _enable_application_loggers()
+    access_handler = logging.StreamHandler(sys.stdout)
+    access_handler.setFormatter(logging.Formatter("%(message)s"))
 
     access_logger = logging.getLogger("access")
     access_logger.handlers.clear()
-    access_logger.addHandler(stdout_handler)
+    access_logger.addHandler(access_handler)
     access_logger.propagate = False
     access_logger.setLevel(logging.INFO)
 
     root = logging.getLogger()
     if not any(
         isinstance(handler, logging.StreamHandler)
-        and getattr(handler.stream, "name", None) == "<stdout>"
+        and handler.formatter.__class__ is JsonFormatter
         for handler in root.handlers
     ):
         error_handler = logging.StreamHandler(sys.stdout)
@@ -56,3 +57,12 @@ def configure_observability_logging() -> None:
 
 
 access_log = logging.getLogger("access")
+
+_APPLICATION_LOGGERS = ("app", "app.main", "access", "authz.audit")
+
+
+def _enable_application_loggers() -> None:
+    """Alembic fileConfig disables unknown loggers — re-enable app loggers."""
+    for logger_name in _APPLICATION_LOGGERS:
+        app_logger = logging.getLogger(logger_name)
+        app_logger.disabled = False

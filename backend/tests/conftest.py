@@ -16,6 +16,7 @@ import asyncio
 
 from app.main import app
 from app.models.graph import Branch, Message, Thread
+from app.observability.logging import configure_observability_logging
 from app.persistence.graph_repository import GraphRepository
 from app.persistence.session import dispose_async_engine, get_async_engine, get_session_factory
 from app.settings import get_settings
@@ -31,6 +32,11 @@ def _test_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "postgresql+psycopg://zchat:zchat_dev_password@127.0.0.1:5432/zchat?connect_timeout=3",
     )
     monkeypatch.setenv("APP_SECRET", "0123456789abcdef0123456789abcdef")
+
+
+@pytest.fixture(autouse=True)
+def _restore_observability_logging() -> None:
+    configure_observability_logging()
 
 
 def _alembic_config() -> Config:
@@ -55,6 +61,7 @@ async def db_session() -> AsyncSession:
         pytest.skip(f"Database unavailable for integration tests: {exc}")
 
     command.upgrade(_alembic_config(), "head")
+    configure_observability_logging()
 
     async with session_factory() as session:
         async with session.begin():
@@ -84,7 +91,7 @@ def clear_settings_cache() -> None:
 async def api_client(clear_settings_cache) -> AsyncClient:
     app.state.async_engine = get_async_engine()
     app.state.session_factory = get_session_factory()
-    transport = ASGITransport(app=app)
+    transport = ASGITransport(app=app, raise_app_exceptions=False)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         yield client
     await dispose_async_engine()

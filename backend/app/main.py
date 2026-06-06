@@ -1,20 +1,27 @@
 from __future__ import annotations
 
+import json
 import logging
 import os
+import time
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from typing import Annotated
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from prometheus_client import make_asgi_app
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.api.router import api_router
 from app.auth.dependencies import CurrentUser, get_current_user
 from app.errors.exceptions import AppError
+from app.observability.logging import access_log, configure_observability_logging, outcome_from_status_code
+from app.observability.metrics import inc_unhandled_exceptions
+from app.observability.sentry import init_sentry
 from app.persistence.session import (
     dispose_async_engine,
     get_async_engine,
@@ -24,6 +31,7 @@ from app.request_context import request_id_ctx
 from app.services.merge_worker import MergeQueueWorker
 from app.settings import get_settings
 
+configure_observability_logging()
 log = logging.getLogger(__name__)
 
 
@@ -42,6 +50,8 @@ async def _ping_database(engine: AsyncEngine) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = get_settings()
+    init_sentry(settings.sentry_dsn)
+    configure_observability_logging()
     async_engine = get_async_engine()
     app.state.async_engine = async_engine
     app.state.session_factory = get_session_factory()
@@ -73,18 +83,44 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 
 app.include_router(api_router)
+app.mount("/metrics", make_asgi_app())
 
 
 @app.middleware("http")
 async def request_id_middleware(request: Request, call_next):
     request_id = str(uuid4())
     token = request_id_ctx.set(request_id)
+    start = time.perf_counter()
+    status_code = 500
     try:
         response = await call_next(request)
+        status_code = response.status_code
         response.headers["X-Request-Id"] = request_id
         return response
     finally:
         request_id_ctx.reset(token)
+        latency_ms = round((time.perf_counter() - start) * 1000, 2)
+        user_id: str | None = None
+        user_id_header = request.headers.get("X-User-Id")
+        if user_id_header:
+            try:
+                user_id = str(UUID(user_id_header))
+            except ValueError:
+                user_id = None
+        access_log.info(
+            json.dumps(
+                {
+                    "request_id": request_id,
+                    "user_id": user_id,
+                    "route": request.url.path,
+                    "method": request.method,
+                    "status_code": status_code,
+                    "latency_ms": latency_ms,
+                    "outcome": outcome_from_status_code(status_code),
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                }
+            )
+        )
 
 
 @app.exception_handler(AppError)
@@ -109,6 +145,27 @@ async def request_validation_error_handler(
             "code": "VALIDATION_ERROR",
             "message": "Validation error",
             "details": {"errors": exc.errors()},
+        },
+    )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(
+    _request: Request, exc: Exception
+) -> JSONResponse:
+    request_id = request_id_ctx.get() or ""
+    log.exception(
+        "unhandled exception request_id=%s",
+        request_id,
+        exc_info=exc,
+    )
+    inc_unhandled_exceptions()
+    return JSONResponse(
+        status_code=500,
+        content={
+            "code": "INTERNAL_ERROR",
+            "message": "Internal server error",
+            "details": None,
         },
     )
 

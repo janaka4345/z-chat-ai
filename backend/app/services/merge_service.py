@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.errors.exceptions import merge_no_parent_branch, validation_error
 from app.models.graph import Branch
+from app.observability.metrics import inc_merges_queued
 from app.persistence.graph_repository import GraphRepository
 from app.schemas.branches import MergeResponse
 
@@ -39,6 +40,8 @@ class MergeService:
             idempotency_key=idempotency_key,
             operator_summary=summary,
         )
+        if not existing:
+            inc_merges_queued()
         return MergeResponse(
             merge_event_id=merge_event.id,
             existing=existing,

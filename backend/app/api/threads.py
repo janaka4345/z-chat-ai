@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, Query
 
 from app.auth.dependencies import CurrentUser, get_current_user
 from app.errors.exceptions import validation_error
+from app.observability.metrics import inc_branches_created
 from app.persistence.graph_repository import GraphRepository
 from app.schemas.branches import BranchResponse
 from app.schemas.threads import CreateThreadResponse, ThreadResponse
@@ -48,6 +49,7 @@ async def create_thread(
         session,
         owner_id=user.id,
     )
+    inc_branches_created()
     return CreateThreadResponse(
         thread=ThreadResponse.model_validate(thread),
         root_branch=BranchResponse.model_validate(root_branch),

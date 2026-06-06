@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.errors.exceptions import AppError
 from app.models.graph import MergeEvent
+from app.observability.metrics import inc_merges_dlq, inc_merges_succeeded
 from app.persistence.graph_repository import GraphRepository
 from app.settings import Settings, get_settings
 
@@ -95,6 +96,7 @@ class MergeQueueWorker:
             else:
                 await self._repository.apply_merge_block(session, event)
             await self._repository.mark_merge_succeeded(session, event)
+            inc_merges_succeeded()
         except AppError as exc:
             await self._repository.mark_merge_retry_or_dlq(
                 session,
@@ -103,6 +105,8 @@ class MergeQueueWorker:
                 max_attempts=self._settings.merge_max_attempts,
                 retry_base_seconds=self._settings.merge_retry_base_seconds,
             )
+            if event.status == "dlq":
+                inc_merges_dlq()
         except Exception as exc:
             await self._repository.mark_merge_retry_or_dlq(
                 session,
@@ -111,3 +115,5 @@ class MergeQueueWorker:
                 max_attempts=self._settings.merge_max_attempts,
                 retry_base_seconds=self._settings.merge_retry_base_seconds,
             )
+            if event.status == "dlq":
+                inc_merges_dlq()
