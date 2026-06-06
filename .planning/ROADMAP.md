@@ -176,7 +176,7 @@ Plans:
 - [x] **Wave 1** *(observability foundation)*
   - [x] 06-01: Structured JSON access logs, Prometheus /metrics, Sentry + exception handler, service counters — OBS-01, OBS-02, OBS-03
 - [ ] **Wave 2** *(eval + golden-path — parallel after Wave 1 for 06-03)*
-  - [ ] 06-02: Summarization eval corpus + offline CLI + baseline report — OBS-04
+  - [x] 06-02: Summarization eval corpus + offline CLI + baseline report — OBS-04
   - [ ] 06-03: Golden-path contract tests with log/metrics assertions — OBS-05 (depends 06-01)
 - [ ] **Wave 3** *(feature gate + prod Docker — parallel)*
   - [ ] 06-04: FF_PRIVATE_ALPHA router gate + frontend gate page — REL-01 (depends 06-01)
@@ -196,4 +196,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 3. Identity, Ownership & Branch/Fork API | 3/3 | Complete    | 2026-05-30 |
 | 4. AI Streaming, Context & Merge Pipeline | 3/3 | Complete    | 2026-06-03 |
 | 5. Canvas UI — Shell, Topology, Navigation | 5/5 | Complete   | 2026-06-04 |
-| 6. Observability, Eval & Private Alpha Release | 1/6 | In progress | - |
+| 6. Observability, Eval & Private Alpha Release | 2/6 | In progress | - |

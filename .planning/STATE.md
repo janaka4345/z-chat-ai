@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 06-01-PLAN.md
-last_updated: "2026-06-06T17:02:00.000Z"
-last_activity: 2026-06-06 -- Completed 06-01 observability foundation
+stopped_at: Completed 06-02-PLAN.md
+last_updated: "2026-06-06T17:35:00.000Z"
+last_activity: 2026-06-06 -- Completed 06-02 summarization eval suite
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 21
-  completed_plans: 16
-  percent: 76
+  completed_plans: 17
+  percent: 81
 ---
 
 # Project State
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-05-10)
 ## Current Position
 
 Phase: 06 (observability-eval-private-alpha-release) — EXECUTING
-Plan: 2 of 6
-Status: Ready for 06-02 (summarization eval)
-Last activity: 2026-06-06 -- Completed 06-01 observability foundation
+Plan: 3 of 6
+Status: Ready for 06-03 (golden-path contract tests)
+Last activity: 2026-06-06 -- Completed 06-02 summarization eval suite
 
-Progress: █████████░ 76%
+Progress: ████████░░ 81%
 
 ## Performance Metrics
 
@@ -76,6 +76,7 @@ Recent decisions affecting current work:
 - Merge-back UX: 2s poll, idempotent merge POST, merge_block renderer, DLQ banner, query invalidation table in 05-05-SUMMARY (05-05).
 - Observability: JSON access logs in request_id_middleware; Prometheus zchat_* counters at service boundaries; optional Sentry via SENTRY_DSN (06-01).
 - Alembic fileConfig disables unknown loggers — configure_observability_logging re-enables app loggers after migrations (06-01).
+- Summarization eval: offline `uv run python -m eval.summarization` against ContextService with stub summarize_fn; baseline at eval/reports/summarization-baseline.json (06-02).
 
 ### Pending Todos
 
@@ -100,6 +101,6 @@ Items acknowledged and carried forward (see `TODOS.md` and REQUIREMENTS.md v2 se
 
 ## Session Continuity
 
-Last session: 2026-06-06T17:02:00.000Z
-Stopped at: Completed 06-01-PLAN.md
+Last session: 2026-06-06T17:35:00.000Z
+Stopped at: Completed 06-02-PLAN.md
 Resume file: None
