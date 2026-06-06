@@ -1,0 +1,18 @@
+{
+  "id": "history-roman-republic",
+  "domain_tag": "history",
+  "turns": [
+    {"role": "user", "content": "What political institutions defined the Roman Republic?"},
+    {"role": "assistant", "content": "The Senate advised magistrates while popular assemblies passed laws. RETAIN: Roman Senate"},
+    {"role": "user", "content": "How did consuls differ from tribunes?"},
+    {"role": "assistant", "content": "Two consuls held imperium for military command; tribunes protected plebeian rights. RETAIN: plebeian tribunes"},
+    {"role": "user", "content": "What crisis ended the republic?"},
+    {"role": "assistant", "content": "Civil wars and concentration of power under triumvirates eroded republican norms. RETAIN: civil wars"},
+    {"role": "user", "content": "Give me a recap of republican governance."},
+    {"role": "assistant", "content": "Shared magistracies, senatorial counsel, and assembly legislation framed republican Rome."}
+  ],
+  "must_retain": ["Roman Senate", "plebeian tribunes", "civil wars"],
+  "must_not_contain": ["HALLUCINATION", "regex:Emperor\\s+Napoleon"],
+  "max_summary_chars": 800,
+  "min_summary_chars": 40
+}

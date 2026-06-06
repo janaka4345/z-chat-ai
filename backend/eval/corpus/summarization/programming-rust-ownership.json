@@ -1,0 +1,18 @@
+{
+  "id": "programming-rust-ownership",
+  "domain_tag": "programming",
+  "turns": [
+    {"role": "user", "content": "How does Rust ownership prevent data races?"},
+    {"role": "assistant", "content": "Each value has one owner; borrows are either many immutable or one mutable. RETAIN: single owner"},
+    {"role": "user", "content": "When do I need lifetimes on references?"},
+    {"role": "assistant", "content": "When references could outlive the data they point to in structs or functions. RETAIN: lifetime annotations"},
+    {"role": "user", "content": "What is the borrow checker enforcing at compile time?"},
+    {"role": "assistant", "content": "It rejects aliasing that would allow simultaneous mutation and reads. RETAIN: borrow checker"},
+    {"role": "user", "content": "Summarize Rust memory safety without GC."},
+    {"role": "assistant", "content": "Ownership moves, borrowing rules, and lifetimes catch use-after-free at compile time."}
+  ],
+  "must_retain": ["single owner", "lifetime annotations", "borrow checker"],
+  "must_not_contain": ["HALLUCINATION", "regex:garbage\\s+collector\\s+built-in"],
+  "max_summary_chars": 800,
+  "min_summary_chars": 40
+}

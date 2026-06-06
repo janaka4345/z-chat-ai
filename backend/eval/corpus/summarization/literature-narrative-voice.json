@@ -1,0 +1,18 @@
+{
+  "id": "literature-narrative-voice",
+  "domain_tag": "literature",
+  "turns": [
+    {"role": "user", "content": "How does first-person narration shape reader trust?"},
+    {"role": "assistant", "content": "Limited perspective can create intimacy or unreliable narration. RETAIN: unreliable narrator"},
+    {"role": "user", "content": "Contrast that with free indirect discourse."},
+    {"role": "assistant", "content": "Third-person prose blends character thought without explicit quotation. RETAIN: free indirect discourse"},
+    {"role": "user", "content": "Why do authors switch focalization mid-scene?"},
+    {"role": "assistant", "content": "Shifting focalization reframes moral judgment and dramatic irony. RETAIN: focalization shift"},
+    {"role": "user", "content": "Give a short recap on narrative voice."},
+    {"role": "assistant", "content": "Person, reliability, and focalization jointly steer interpretation."}
+  ],
+  "must_retain": ["unreliable narrator", "free indirect discourse", "focalization shift"],
+  "must_not_contain": ["HALLUCINATION", "regex:Shakespeare\\s+invented\\s+the\\s+novel"],
+  "max_summary_chars": 800,
+  "min_summary_chars": 40
+}

@@ -1,0 +1,18 @@
+{
+  "id": "economics-inflation-dynamics",
+  "domain_tag": "economics",
+  "turns": [
+    {"role": "user", "content": "What drives demand-pull inflation?"},
+    {"role": "assistant", "content": "Aggregate demand outpaces productive capacity, bidding up prices. RETAIN: aggregate demand"},
+    {"role": "user", "content": "How does cost-push inflation differ?"},
+    {"role": "assistant", "content": "Input shocks like energy spikes raise production costs across supply chains. RETAIN: cost-push inflation"},
+    {"role": "user", "content": "Why do expectations matter for central banks?"},
+    {"role": "assistant", "content": "Anchored expectations prevent wage-price spirals from becoming self-fulfilling. RETAIN: wage-price spiral"},
+    {"role": "user", "content": "Give me a concise inflation recap."},
+    {"role": "assistant", "content": "Demand surges, supply shocks, and expectations jointly shape inflation paths."}
+  ],
+  "must_retain": ["aggregate demand", "cost-push inflation", "wage-price spiral"],
+  "must_not_contain": ["HALLUCINATION", "regex:hyperinflation\\s+guaranteed"],
+  "max_summary_chars": 800,
+  "min_summary_chars": 40
+}

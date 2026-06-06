@@ -1,0 +1,18 @@
+{
+  "id": "biology-photosynthesis",
+  "domain_tag": "biology",
+  "turns": [
+    {"role": "user", "content": "Explain the light-dependent reactions in chloroplasts."},
+    {"role": "assistant", "content": "Photosystem II splits water, releasing oxygen and energizing electrons. RETAIN: Photosystem II"},
+    {"role": "user", "content": "What happens in the Calvin cycle?"},
+    {"role": "assistant", "content": "Rubisco fixes CO2 into 3-phosphoglycerate using ATP and NADPH. RETAIN: Calvin cycle"},
+    {"role": "user", "content": "How do C4 plants reduce photorespiration?"},
+    {"role": "assistant", "content": "They concentrate CO2 in bundle sheath cells before Rubisco runs. RETAIN: bundle sheath cells"},
+    {"role": "user", "content": "Recap the photosynthesis pipeline."},
+    {"role": "assistant", "content": "Light reactions generate reducing power; carbon fixation builds sugars in the stroma."}
+  ],
+  "must_retain": ["Photosystem II", "Calvin cycle", "bundle sheath cells"],
+  "must_not_contain": ["HALLUCINATION", "regex:chlorophyll\\s+Z"],
+  "max_summary_chars": 800,
+  "min_summary_chars": 40
+}
