@@ -1,0 +1,146 @@
+{
+  "fixtures": [
+    {
+      "checks": {
+        "length_bounds": true,
+        "must_not_contain": true,
+        "must_retain": true,
+        "non_empty": true
+      },
+      "domain_tag": "biology",
+      "id": "biology-photosynthesis",
+      "pass": true,
+      "reasons": {},
+      "summary_length": 323,
+      "warning": null
+    },
+    {
+      "checks": {
+        "length_bounds": true,
+        "must_not_contain": true,
+        "must_retain": true,
+        "non_empty": true
+      },
+      "domain_tag": "chemistry",
+      "id": "chemistry-acid-base",
+      "pass": true,
+      "reasons": {},
+      "summary_length": 313,
+      "warning": null
+    },
+    {
+      "checks": {
+        "length_bounds": true,
+        "must_not_contain": true,
+        "must_retain": true,
+        "non_empty": true
+      },
+      "domain_tag": "devops",
+      "id": "devops-container-networking",
+      "pass": true,
+      "reasons": {},
+      "summary_length": 335,
+      "warning": null
+    },
+    {
+      "checks": {
+        "length_bounds": true,
+        "must_not_contain": true,
+        "must_retain": true,
+        "non_empty": true
+      },
+      "domain_tag": "economics",
+      "id": "economics-inflation-dynamics",
+      "pass": true,
+      "reasons": {},
+      "summary_length": 317,
+      "warning": null
+    },
+    {
+      "checks": {
+        "length_bounds": true,
+        "must_not_contain": true,
+        "must_retain": true,
+        "non_empty": true
+      },
+      "domain_tag": "history",
+      "id": "history-roman-republic",
+      "pass": true,
+      "reasons": {},
+      "summary_length": 312,
+      "warning": null
+    },
+    {
+      "checks": {
+        "length_bounds": true,
+        "must_not_contain": true,
+        "must_retain": true,
+        "non_empty": true
+      },
+      "domain_tag": "literature",
+      "id": "literature-narrative-voice",
+      "pass": true,
+      "reasons": {},
+      "summary_length": 349,
+      "warning": null
+    },
+    {
+      "checks": {
+        "length_bounds": true,
+        "must_not_contain": true,
+        "must_retain": true,
+        "non_empty": true
+      },
+      "domain_tag": "machine-learning",
+      "id": "ml-backprop-basics",
+      "pass": true,
+      "reasons": {},
+      "summary_length": 329,
+      "warning": null
+    },
+    {
+      "checks": {
+        "length_bounds": true,
+        "must_not_contain": true,
+        "must_retain": true,
+        "non_empty": true
+      },
+      "domain_tag": "philosophy",
+      "id": "philosophy-epistemology",
+      "pass": true,
+      "reasons": {},
+      "summary_length": 312,
+      "warning": null
+    },
+    {
+      "checks": {
+        "length_bounds": true,
+        "must_not_contain": true,
+        "must_retain": true,
+        "non_empty": true
+      },
+      "domain_tag": "physics",
+      "id": "physics-relativity-intro",
+      "pass": true,
+      "reasons": {},
+      "summary_length": 307,
+      "warning": null
+    },
+    {
+      "checks": {
+        "length_bounds": true,
+        "must_not_contain": true,
+        "must_retain": true,
+        "non_empty": true
+      },
+      "domain_tag": "programming",
+      "id": "programming-rust-ownership",
+      "pass": true,
+      "reasons": {},
+      "summary_length": 331,
+      "warning": null
+    }
+  ],
+  "overall_pass": true,
+  "timestamp": "2026-06-06T17:06:19.194552+00:00"
+}

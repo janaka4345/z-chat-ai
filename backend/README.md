@@ -29,6 +29,18 @@ uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 uv run pytest
 ```
 
+## Summarization eval (OBS-04)
+
+Offline quality baseline against the real `ContextService` summarizer path with a
+deterministic stub (no network):
+
+```bash
+uv run python -m eval.summarization
+```
+
+Writes `eval/reports/summarization-baseline.json` and exits **1** when any corpus
+fixture fails rule checks.
+
 ## Migrations
 
 From `backend/`:
