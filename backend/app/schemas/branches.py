@@ -50,7 +50,7 @@ class MergeBlockMetadata(BaseModel):
     merge_event_id: int
 
 
-class MergeEventAdminItem(BaseModel):
+class MergeEventResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
@@ -62,6 +62,10 @@ class MergeEventAdminItem(BaseModel):
     next_retry_at: datetime | None
     dlq_at: datetime | None
     created_at: datetime
+
+
+# Admin routes reuse the same payload shape.
+MergeEventAdminItem = MergeEventResponse
 
 
 class MessageStreamRequest(BaseModel):

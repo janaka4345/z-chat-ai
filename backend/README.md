@@ -77,8 +77,11 @@ All graph routes are under the **`/api/v1`** prefix. Send **`X-User-Id`** (UUID)
 
 | Method | Path | Success | Notes |
 |--------|------|---------|-------|
+| `GET` | `/api/v1/threads` | **200** | Owner-scoped thread list for History rail; keyset on `(created_at, id)` desc |
 | `POST` | `/api/v1/threads` | **201** | Creates thread + root branch; empty transcript (zero messages) |
 | `GET` | `/api/v1/threads/{thread_id}/branches` | **200** | Keyset branch listing for an owned thread |
+| `GET` | `/api/v1/branches/{branch_id}/messages` | **200** | Cursor-paginated messages including `merge_block` rows |
+| `GET` | `/api/v1/merge-events/{merge_event_id}` | **200** | Owner-checked merge status for client polling |
 | `POST` | `/api/v1/branches/{branch_id}/fork` | **201** / **200** | Fork from assistant/system message; **200** + `existing: true` on idempotent replay |
 | `POST` | `/api/v1/branches/{branch_id}/stream/start` | **200** | Stub stream lock — sets `is_streaming` |
 | `POST` | `/api/v1/branches/{branch_id}/stream/end` | **200** | Clears stream lock |

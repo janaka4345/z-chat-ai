@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: Phase 4 shipped — PR #6
-stopped_at: Phase 04 shipped — PR #6
-last_updated: "2026-06-03T12:00:00.000Z"
-last_activity: 2026-06-03
+status: Phase 05 shipped — PR pending
+stopped_at: Completed 05-05-PLAN.md
+last_updated: "2026-06-06T12:00:00.000Z"
+last_activity: 2026-06-06 -- Phase 5 ship
 progress:
   total_phases: 6
   completed_phases: 4
-  total_plans: 10
-  completed_plans: 10
-  percent: 67
+  total_plans: 15
+  completed_plans: 14
+  percent: 93
 ---
 
 # Project State
@@ -21,22 +21,22 @@ progress:
 See: .planning/PROJECT.md (updated 2026-05-10)
 
 **Core value:** A learner completes a planned `A → B → C` deep-dive across many forks without losing orientation; every detour stays first-class, re-entry takes ≤ 2 interactions.
-**Current focus:** Phase 05 — Canvas UI (shell, topology, navigation)
+**Current focus:** Phase 05 — canvas-ui-shell-topology-navigation
 
 ## Current Position
 
-Phase: 5
-Plan: Not started
-Status: Ready to plan (/gsd-plan-phase 5) — Phase 4 shipped PR #6
-Last activity: 2026-06-03
+Phase: 05 (canvas-ui-shell-topology-navigation) — SHIPPED
+Plan: 5 of 5 (complete)
+Status: Phase 05 shipped — PR pending merge
+Last activity: 2026-06-06 -- Phase 5 ship
 
-Progress: ██████████ 100%
+Progress: █████████░ 93%
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 16
+- Total plans completed: 17
 - Average duration: —
 - Total execution time: —
 
@@ -52,7 +52,7 @@ Progress: ██████████ 100%
 
 **Recent Trend:**
 
-- Last 5 plans: 04-01, 04-02, 04-03
+- Last 5 plans: 04-03, 05-01, 05-02, 05-03
 - Trend: —
 
 *Updated after each plan completion.*
@@ -70,6 +70,10 @@ Recent decisions affecting current work:
 - Repository mutations use `_managed_transaction` for nested-safe sessions in integration tests (04-02).
 - SSE POST /messages persists assistant outcome before `end_stream` unlock (CTX-06, 04-02).
 - Merge worker applies canonical head per parent; DLQ at max attempts with admin list (04-03).
+- URL search params hold `thread` + `branch` as navigation single source of truth (D-05, 05-02).
+- AppShell responsive matrix: desktop ≥1024px, tablet 768–1023px with min-height 600px, else mobile drawer/sheet (05-02).
+- Branch canvas: dagre LR layout, depth-collapse depth 3, React Flow culling, minimap/breadcrumb/canvas share setActiveBranchId (05-03).
+- Merge-back UX: 2s poll, idempotent merge POST, merge_block renderer, DLQ banner, query invalidation table in 05-05-SUMMARY (05-05).
 
 ### Pending Todos
 
@@ -94,6 +98,6 @@ Items acknowledged and carried forward (see `TODOS.md` and REQUIREMENTS.md v2 se
 
 ## Session Continuity
 
-Last session: 2026-06-03
-Stopped at: Phase 04 UAT complete
+Last session: 2026-06-04
+Stopped at: Completed 05-05-PLAN.md
 Resume file: None

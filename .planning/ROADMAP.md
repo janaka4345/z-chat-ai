@@ -17,7 +17,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 2: Persistence Layer (Graph Schema)** (2026-05-10) - SQLAlchemy models, Alembic baseline migration, transactional DAO layer, cursor pagination contract
 - [x] **Phase 3: Identity, Ownership & Branch/Fork API** - Stub identity middleware, per-request ownership checks, thread/branch/fork endpoints with streaming lock and idempotent concurrent forks (completed 2026-05-30)
 - [x] **Phase 4: AI Streaming, Context & Merge Pipeline** - OpenAI via deepagents, SSE streaming, hybrid adaptive context with summarizer + last-N fallback, append-only merge with durable retry queue and DLQ (completed 2026-06-01)
-- [ ] **Phase 5: Canvas UI — Shell, Topology, Navigation** - Three-column responsive shell, infinite canvas with virtualization + depth-collapse, minimap + breadcrumbs, send-only composer, merge state UX, ARIA + keyboard order
+- [x] **Phase 5: Canvas UI — Shell, Topology, Navigation** - Three-column responsive shell, infinite canvas with virtualization + depth-collapse, minimap + breadcrumbs, send-only composer, merge state UX, ARIA + keyboard order (completed 2026-06-04)
 - [ ] **Phase 6: Observability, Eval & Private Alpha Release** - Structured logs + counters + error alerts, summarization eval suite, golden-path contract tests, feature flag gate, Dockerfiles + prod compose, deploy runbook
 
 ## Phase Details
@@ -139,11 +139,20 @@ Plans:
   5. Streaming responses surface in the transcript with `aria-live="polite"`; landmarks are set (`nav` History, `main` Canvas, `complementary` Transcript); keyboard focus order matches DESIGN.md (History → Canvas active node → Transcript scroll → Composer)
   6. Merge-back UX shows progress, success, and failure-with-retry-countdown states matching the Pass 2 state table; failed merges that hit DLQ surface a clear "queued for retry" banner
 
-**Plans**: TBD
+**Plans**: 5 plans, 5 waves (read API + scaffolds → shell → canvas → transcript/stream → merge UX)
 
 Plans:
 
-- [ ] 05-01: TBD
+- [ ] **Wave 0** *(read APIs + deps + test scaffolds — blocks all UI)*
+  - [x] 05-01: Backend GET threads/messages/merge-events, pytest, @xyflow/react + dagre + shadcn, Vitest scaffolds — CAN-01/02/06, MRG-04 (read surface)
+- [x] **Wave 1** *(blocked on Wave 0)*
+  - [x] 05-02: Responsive AppShell, URL activeBranchId, History rail + TanStack Query — CAN-01, CAN-02, CAN-07, CAN-09
+- [x] **Wave 2** *(blocked on Wave 1)*
+  - [x] 05-03: React Flow canvas, dagre layout, depth-collapse, minimap, navigation — CAN-03, CAN-04, CAN-05, CAN-07
+- [x] **Wave 3** *(blocked on Wave 2)*
+  - [x] 05-04: Transcript SSE streaming, breadcrumbs in header, composer, fork + stream-lock UX — CAN-06, CAN-08, CAN-09
+- [x] **Wave 4** *(blocked on Wave 3)*
+  - [x] 05-05: Merge-back progress/success/failure/DLQ banner + poll — MRG-04
 
 ### Phase 6: Observability, Eval & Private Alpha Release
 
@@ -177,5 +186,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 2. Persistence Layer (Graph Schema) | 2/2 | Complete | 2026-05-10 |
 | 3. Identity, Ownership & Branch/Fork API | 3/3 | Complete    | 2026-05-30 |
 | 4. AI Streaming, Context & Merge Pipeline | 3/3 | Complete    | 2026-06-03 |
-| 5. Canvas UI — Shell, Topology, Navigation | 0/TBD | Not started | - |
+| 5. Canvas UI — Shell, Topology, Navigation | 5/5 | Complete   | 2026-06-04 |
 | 6. Observability, Eval & Private Alpha Release | 0/TBD | Not started | - |

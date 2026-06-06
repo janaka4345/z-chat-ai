@@ -50,6 +50,9 @@ class Thread(Base):
 
 class Branch(Base):
     __tablename__ = "branches"
+    __table_args__ = (
+        UniqueConstraint("thread_id", "path", name="uq_branches_thread_path"),
+    )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     thread_id: Mapped[uuid.UUID] = mapped_column(

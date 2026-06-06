@@ -66,22 +66,22 @@ Requirements for the private alpha. Each maps to exactly one roadmap phase via t
 - [x] **MRG-01**: User can trigger "merge back" on a child branch; backend records a `merge_events` row and writes an append-only merge block to the parent branch
 - [x] **MRG-02**: Merge writes go through a durable pending-merge queue with retry worker, exponential backoff, and a max-attempt DLQ
 - [x] **MRG-03**: Merge handler is idempotent on `merge_events.idempotency_key` (replay-safe)
-- [ ] **MRG-04**: Frontend shows merge progress, success state, and failure-with-retry-countdown per the design Pass 2 state table
+- [x] **MRG-04**: Frontend shows merge progress, success state, and failure-with-retry-countdown per the design Pass 2 state table
 - [x] **MRG-05**: Out-of-order merge events are rejected or reordered deterministically (documented behavior, not silent drift)
 
 ### Canvas & Navigation
 
 <!-- The hero surface: virtualization, collapse, minimap, breadcrumbs, three-column shell. -->
 
-- [ ] **CAN-01**: Three-column shell renders at `≥1024px` (History rail · Canvas · Transcript) per `DESIGN.md` ASCII IA
-- [ ] **CAN-02**: At `<768px` History collapses into an overlay drawer and Transcript becomes a dismissible bottom sheet
-- [ ] **CAN-03**: Canvas renders branch nodes with parent → child edges, active branch highlighted with the teal accent focus ring
-- [ ] **CAN-04**: Viewport virtualization keeps off-screen nodes out of the React tree; depth-based collapse hides branches beyond a configurable depth
-- [ ] **CAN-05**: Minimap shows full topology at reduced scale and supports click-to-jump to any node
-- [ ] **CAN-06**: Breadcrumbs above the active transcript reflect the path from root to current branch
-- [ ] **CAN-07**: User can re-locate any active branch in ≤ 2 interactions (keyboard or mouse), measured against the success criteria
-- [ ] **CAN-08**: Composer is send-only (no attach, no emoji, no avatars per design Pass 7)
-- [ ] **CAN-09**: ARIA landmarks set: `nav` History, `main` Canvas, `complementary` Transcript; streaming uses `aria-live="polite"`; keyboard focus order matches DESIGN.md
+- [x] **CAN-01**: Three-column shell renders at `≥1024px` (History rail · Canvas · Transcript) per `DESIGN.md` ASCII IA
+- [x] **CAN-02**: At `<768px` History collapses into an overlay drawer and Transcript becomes a dismissible bottom sheet
+- [x] **CAN-03**: Canvas renders branch nodes with parent → child edges, active branch highlighted with the teal accent focus ring
+- [x] **CAN-04**: Viewport virtualization keeps off-screen nodes out of the React tree; depth-based collapse hides branches beyond a configurable depth
+- [x] **CAN-05**: Minimap shows full topology at reduced scale and supports click-to-jump to any node
+- [x] **CAN-06**: Breadcrumbs above the active transcript reflect the path from root to current branch
+- [x] **CAN-07**: User can re-locate any active branch in ≤ 2 interactions (keyboard or mouse), measured against the success criteria
+- [x] **CAN-08**: Composer is send-only (no attach, no emoji, no avatars per design Pass 7)
+- [x] **CAN-09**: ARIA landmarks set: `nav` History, `main` Canvas, `complementary` Transcript; streaming uses `aria-live="polite"`; keyboard focus order matches DESIGN.md
 
 ### Reliability & Observability
 
@@ -182,16 +182,16 @@ Each v1 requirement maps to exactly one roadmap phase. Updated by `/gsd-new-proj
 | MRG-02 | Phase 4 | Complete |
 | MRG-03 | Phase 4 | Complete |
 | MRG-05 | Phase 4 | Complete |
-| MRG-04 | Phase 5 | Pending |
-| CAN-01 | Phase 5 | Pending |
-| CAN-02 | Phase 5 | Pending |
-| CAN-03 | Phase 5 | Pending |
-| CAN-04 | Phase 5 | Pending |
-| CAN-05 | Phase 5 | Pending |
-| CAN-06 | Phase 5 | Pending |
-| CAN-07 | Phase 5 | Pending |
-| CAN-08 | Phase 5 | Pending |
-| CAN-09 | Phase 5 | Pending |
+| MRG-04 | Phase 5 | Complete (05-05) |
+| CAN-01 | Phase 5 | Complete (05-02) |
+| CAN-02 | Phase 5 | Complete (05-02) |
+| CAN-03 | Phase 5 | Complete (05-03) |
+| CAN-04 | Phase 5 | Complete (05-03) |
+| CAN-05 | Phase 5 | Complete (05-03) |
+| CAN-06 | Phase 5 | Complete (05-04) |
+| CAN-07 | Phase 5 | Complete (05-02, 05-03) |
+| CAN-08 | Phase 5 | Complete (05-04) |
+| CAN-09 | Phase 5 | Complete (05-04) |
 | OBS-01 | Phase 6 | Pending |
 | OBS-02 | Phase 6 | Pending |
 | OBS-03 | Phase 6 | Pending |
