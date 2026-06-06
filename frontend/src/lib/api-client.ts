@@ -264,11 +264,13 @@ function parseStreamEvent(raw: Record<string, unknown>): StreamEvent | null {
 export async function* streamBranchMessage(
   branchId: number,
   content: string,
+  options: { signal?: AbortSignal } = {},
 ): AsyncGenerator<StreamEvent> {
   const response = await apiFetch(`/api/v1/branches/${branchId}/messages`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ content }),
+    signal: options.signal,
   })
 
   if (!response.ok) {

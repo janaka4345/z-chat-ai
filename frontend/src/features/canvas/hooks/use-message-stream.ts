@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import {
@@ -43,6 +43,22 @@ export function useMessageStream(
   const [isStreaming, setIsStreaming] = useState(false)
   const [streamWarning, setStreamWarning] = useState<string | null>(null)
   const [streamError, setStreamError] = useState<string | null>(null)
+  const abortControllerRef = useRef<AbortController | null>(null)
+
+  useEffect(() => {
+    abortControllerRef.current?.abort()
+    abortControllerRef.current = null
+    setIsStreaming(false)
+    setStreamingText('')
+    setStreamWarning(null)
+    setStreamError(null)
+  }, [branchId])
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort()
+    }
+  }, [])
 
   const messagesQuery = useQuery({
     queryKey: queryKeys.messages(branchId ?? 0),
@@ -60,6 +76,10 @@ export function useMessageStream(
         return
       }
 
+      abortControllerRef.current?.abort()
+      const abortController = new AbortController()
+      abortControllerRef.current = abortController
+
       setIsStreaming(true)
       setStreamingText('')
       setStreamWarning(null)
@@ -72,7 +92,9 @@ export function useMessageStream(
       }
 
       try {
-        for await (const event of streamBranchMessage(branchId, trimmed)) {
+        for await (const event of streamBranchMessage(branchId, trimmed, {
+          signal: abortController.signal,
+        })) {
           if (event.type === 'token') {
             setStreamingText((prev) => prev + event.delta)
           } else if (event.type === 'done') {
@@ -95,6 +117,9 @@ export function useMessageStream(
           }
         }
       } catch (error) {
+        if (abortController.signal.aborted) {
+          return
+        }
         const message =
           error instanceof ApiClientError
             ? error.message
@@ -107,12 +132,17 @@ export function useMessageStream(
           })
         }
       } finally {
-        setIsStreaming(false)
-        setStreamingText('')
-        if (threadId !== undefined) {
-          void queryClient.invalidateQueries({
-            queryKey: queryKeys.branches(threadId),
-          })
+        if (abortControllerRef.current === abortController) {
+          abortControllerRef.current = null
+        }
+        if (!abortController.signal.aborted) {
+          setIsStreaming(false)
+          setStreamingText('')
+          if (threadId !== undefined) {
+            void queryClient.invalidateQueries({
+              queryKey: queryKeys.branches(threadId),
+            })
+          }
         }
       }
     },
