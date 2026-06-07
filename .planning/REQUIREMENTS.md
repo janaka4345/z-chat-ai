@@ -98,9 +98,9 @@ Requirements for the private alpha. Each maps to exactly one roadmap phase via t
 <!-- Feature flag, Dockerized self-hosted deployment to a small VPS. -->
 
 - [ ] **REL-01**: Backend supports a feature-flag env (`FF_PRIVATE_ALPHA`) that gates all branch/merge endpoints behind a 404 when off
-- [ ] **REL-02**: `Dockerfile` for backend (Python 3.13 + uv + uvicorn) builds and runs locally
-- [ ] **REL-03**: `Dockerfile` for frontend (build SSR bundle, serve via TanStack Start production server) builds and runs locally
-- [ ] **REL-04**: Production `docker-compose.yml` (or split file) wires app + db + reverse proxy for VPS deploy
+- [x] **REL-02**: `Dockerfile` for backend (Python 3.13 + uv + uvicorn) builds and runs locally
+- [x] **REL-03**: `Dockerfile` for frontend (build SSR bundle, serve via TanStack Start production server) builds and runs locally
+- [x] **REL-04**: Production `docker-compose.yml` (or split file) wires app + db + reverse proxy for VPS deploy
 - [ ] **REL-05**: Deployment runbook in `README.md` covers first-time VPS bring-up, env file location, migration command, and rollback
 
 ## v2 Requirements
@@ -198,9 +198,9 @@ Each v1 requirement maps to exactly one roadmap phase. Updated by `/gsd-new-proj
 | OBS-04 | Phase 6 | Complete (06-02) |
 | OBS-05 | Phase 6 | Pending |
 | REL-01 | Phase 6 | Pending |
-| REL-02 | Phase 6 | Pending |
-| REL-03 | Phase 6 | Pending |
-| REL-04 | Phase 6 | Pending |
+| REL-02 | Phase 6 | Complete |
+| REL-03 | Phase 6 | Complete |
+| REL-04 | Phase 6 | Complete |
 | REL-05 | Phase 6 | Pending |
 
 **Coverage:**

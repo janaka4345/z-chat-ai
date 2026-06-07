@@ -180,7 +180,7 @@ Plans:
   - [ ] 06-03: Golden-path contract tests with log/metrics assertions — OBS-05 (depends 06-01)
 - [ ] **Wave 3** *(feature gate + prod Docker — parallel)*
   - [ ] 06-04: FF_PRIVATE_ALPHA router gate + frontend gate page — REL-01 (depends 06-01)
-  - [ ] 06-05: Backend/frontend Dockerfiles, docker-compose.prod.yml, Caddy — REL-02, REL-03, REL-04
+  - [x] 06-05: Backend/frontend Dockerfiles, docker-compose.prod.yml, Caddy — REL-02, REL-03, REL-04
 - [ ] **Wave 4** *(runbook)*
   - [ ] 06-06: docs/deploy.md + README production section — REL-05 (depends 06-05)
 
@@ -196,4 +196,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 3. Identity, Ownership & Branch/Fork API | 3/3 | Complete    | 2026-05-30 |
 | 4. AI Streaming, Context & Merge Pipeline | 3/3 | Complete    | 2026-06-03 |
 | 5. Canvas UI — Shell, Topology, Navigation | 5/5 | Complete   | 2026-06-04 |
-| 6. Observability, Eval & Private Alpha Release | 2/6 | In progress | - |
+| 6. Observability, Eval & Private Alpha Release | 3/6 | In Progress|  |
