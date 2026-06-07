@@ -26,6 +26,12 @@ export function HistoryRail({
   const threadsQuery = useQuery({
     queryKey: queryKeys.threads,
     queryFn: listThreads,
+    retry: (_failureCount, error) => {
+      if (error instanceof ApiClientError && (error.status === 403 || error.status === 404)) {
+        return false
+      }
+      return false
+    },
   })
 
   const branchesQuery = useQuery({
@@ -82,7 +88,7 @@ export function HistoryRail({
     if (!(threadsQuery.error instanceof ApiClientError)) {
       return
     }
-    if (threadsQuery.error.status === 403 || threadsQuery.error.status === 404) {
+    if (threadsQuery.error.status === 403) {
       setThreadId(undefined)
       setActiveBranchId(undefined)
     }
@@ -93,19 +99,32 @@ export function HistoryRail({
   }
 
   if (threadsQuery.isError) {
+    if (
+      threadsQuery.error instanceof ApiClientError &&
+      threadsQuery.error.status === 404
+    ) {
+      return null
+    }
+
+    const isForbidden =
+      threadsQuery.error instanceof ApiClientError &&
+      threadsQuery.error.status === 403
+
     return (
       <div className="flex flex-col gap-3">
         <p className="text-[15px] font-semibold text-[#0F1419]">
-          Couldn&apos;t load threads
+          {isForbidden ? 'Access denied' : "Couldn't load threads"}
         </p>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => void threadsQuery.refetch()}
-        >
-          Try again
-        </Button>
+        {!isForbidden && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void threadsQuery.refetch()}
+          >
+            Try again
+          </Button>
+        )}
       </div>
     )
   }
