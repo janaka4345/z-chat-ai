@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 06-02-PLAN.md
-last_updated: "2026-06-06T17:35:00.000Z"
-last_activity: 2026-06-06 -- Completed 06-02 summarization eval suite
+stopped_at: Completed 06-03-PLAN.md
+last_updated: "2026-06-07T00:20:00.000Z"
+last_activity: 2026-06-07 -- Completed 06-03 golden-path contract tests
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 21
-  completed_plans: 17
-  percent: 81
+  completed_plans: 18
+  percent: 86
 ---
 
 # Project State
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-05-10)
 ## Current Position
 
 Phase: 06 (observability-eval-private-alpha-release) — EXECUTING
-Plan: 3 of 6
-Status: Ready for 06-03 (golden-path contract tests)
-Last activity: 2026-06-06 -- Completed 06-02 summarization eval suite
+Plan: 4 of 6
+Status: Ready for 06-04 (FF_PRIVATE_ALPHA gate)
+Last activity: 2026-06-07 -- Completed 06-03 golden-path contract tests
 
-Progress: ████████░░ 81%
+Progress: ████████░░ 86%
 
 ## Performance Metrics
 
@@ -77,6 +77,8 @@ Recent decisions affecting current work:
 - Observability: JSON access logs in request_id_middleware; Prometheus zchat_* counters at service boundaries; optional Sentry via SENTRY_DSN (06-01).
 - Alembic fileConfig disables unknown loggers — configure_observability_logging re-enables app loggers after migrations (06-01).
 - Summarization eval: offline `uv run python -m eval.summarization` against ContextService with stub summarize_fn; baseline at eval/reports/summarization-baseline.json (06-02).
+- Golden-path tests: four OBS-05 scenarios in test_golden_path.py with stub AgentRuntime; scrape_metric + access_log_records helpers in conftest (06-03).
+- Golden-path merge uses manual MergeQueueWorker.run_once under pytest (worker disabled in lifespan).
 
 ### Pending Todos
 
@@ -101,6 +103,6 @@ Items acknowledged and carried forward (see `TODOS.md` and REQUIREMENTS.md v2 se
 
 ## Session Continuity
 
-Last session: 2026-06-06T17:35:00.000Z
-Stopped at: Completed 06-02-PLAN.md
+Last session: 2026-06-07T00:20:00.000Z
+Stopped at: Completed 06-03-PLAN.md
 Resume file: None
