@@ -29,6 +29,55 @@ uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 uv run pytest
 ```
 
+Golden-path integration suite (Postgres required):
+
+```bash
+uv run pytest tests/test_golden_path.py
+```
+
+## Observability (OBS-01, OBS-02, OBS-03)
+
+### Structured access logs
+
+Each request emits one JSON line on stdout (`access` logger):
+
+| Field | Description |
+|-------|-------------|
+| `request_id` | Matches `X-Request-Id` on the response |
+| `user_id` | From `X-User-Id` when valid; else `null` |
+| `route` | Request path |
+| `method` | HTTP method |
+| `status_code` | Response status |
+| `latency_ms` | Request latency |
+| `outcome` | `success`, `client_error`, or `server_error` |
+| `timestamp` | UTC ISO-8601 |
+
+ERROR-level logs use single-line JSON with `level`, `message`, `timestamp`, `logger`, and optional `exception`.
+
+### Prometheus metrics
+
+`GET /metrics/` exposes counters:
+
+| Counter | Meaning |
+|---------|---------|
+| `zchat_branches_created_total` | Threads created with root branch |
+| `zchat_forks_attempted_total` | Fork operations attempted |
+| `zchat_forks_rejected_stream_lock_total` | Forks blocked by stream lock |
+| `zchat_merges_queued_total` | New merge events enqueued |
+| `zchat_merges_succeeded_total` | Merge worker successes |
+| `zchat_merges_dlq_total` | Merge events in DLQ |
+| `zchat_summarizer_fallbacks_total` | Summarizer fallback path |
+| `zchat_unhandled_exceptions_total` | Unhandled exceptions |
+
+### Settings
+
+| Env var | Purpose |
+|---------|---------|
+| `FF_PRIVATE_ALPHA` | `1` enables gated alpha routes; `0` returns 404 on gated paths |
+| `SENTRY_DSN` | Optional Sentry DSN; unset disables error reporting |
+
+Production env template: `.env.prod.example` at repo root. Deploy runbook: [docs/deploy.md](../docs/deploy.md).
+
 ## Summarization eval (OBS-04)
 
 Offline quality baseline against the real `ContextService` summarizer path with a

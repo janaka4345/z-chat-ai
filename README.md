@@ -53,3 +53,19 @@ Uses `postgres:16` with defaults documented in `.env.example`.
 1. Start Postgres (`docker compose up -d postgres` from the repo root).
 2. Configure `backend/.env` and run the API (`uv run uvicorn …` above).
 3. In another terminal, run `pnpm dev` from `frontend/`.
+
+## Production deployment
+
+Full VPS runbook: **[docs/deploy.md](docs/deploy.md)** (first-time bring-up, migrations, health checks, observability, rollback).
+
+Production smoke from the repository root:
+
+```bash
+docker compose -f docker-compose.prod.yml up --build -d
+```
+
+Local development Postgres stays on the dev compose file only:
+
+```bash
+docker compose up -d postgres
+```
