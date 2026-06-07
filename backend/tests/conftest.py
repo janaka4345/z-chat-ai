@@ -27,12 +27,16 @@ if sys.platform.startswith("win"):
 
 
 @pytest.fixture(autouse=True)
-def _test_env(monkeypatch: pytest.MonkeyPatch) -> None:
+def _test_env(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest) -> None:
     monkeypatch.setenv(
         "DATABASE_URL",
         "postgresql+psycopg://zchat:zchat_dev_password@127.0.0.1:5432/zchat?connect_timeout=3",
     )
     monkeypatch.setenv("APP_SECRET", "0123456789abcdef0123456789abcdef")
+    # Default alpha on for integration suites; test_feature_flag.py controls its own toggle.
+    if request.module.__name__ != "tests.test_feature_flag":
+        monkeypatch.setenv("FF_PRIVATE_ALPHA", "1")
+        get_settings.cache_clear()
 
 
 @pytest.fixture(autouse=True)
