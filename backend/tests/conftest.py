@@ -1,7 +1,8 @@
 import json
+import logging
 import os
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 from typing import Any, Literal
 
@@ -119,6 +120,47 @@ async def seed_thread_with_message(
     await db_session.refresh(root_branch)
     await db_session.refresh(thread)
     return thread, root_branch, message
+
+
+def parse_prometheus_counter(text: str, name: str) -> float:
+    """Return the latest sample value for a Prometheus counter (0.0 if absent)."""
+    for line in text.splitlines():
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split()
+        if len(parts) >= 2 and parts[0] == name:
+            return float(parts[1])
+    return 0.0
+
+
+async def scrape_metric(api_client: AsyncClient, name: str) -> float:
+    """Scrape GET /metrics/ and return the current value for a zchat_* counter."""
+    response = await api_client.get("/metrics/")
+    assert response.status_code == 200
+    return parse_prometheus_counter(response.text, name)
+
+
+@pytest.fixture
+def access_log_records() -> Iterator[list[dict[str, Any]]]:
+    """Capture structured JSON access log lines emitted during a test.
+
+    Assert deltas via before/after lengths or filter by route/outcome — not
+    absolute counter values (see scrape_metric for metrics deltas).
+    """
+    from app.observability.logging import access_log
+
+    records: list[dict[str, Any]] = []
+
+    class _AccessCapture(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            records.append(json.loads(record.getMessage()))
+
+    handler = _AccessCapture()
+    access_log.addHandler(handler)
+    try:
+        yield records
+    finally:
+        access_log.removeHandler(handler)
 
 
 async def consume_sse(response: Any) -> list[dict[str, Any]]:

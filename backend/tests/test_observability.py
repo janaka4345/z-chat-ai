@@ -10,22 +10,11 @@ import pytest
 from httpx import AsyncClient
 
 from app.main import app
-from tests.conftest import OWNER_USER_ID
+from tests.conftest import OWNER_USER_ID, parse_prometheus_counter
 
 
 def _owner_headers() -> dict[str, str]:
     return {"X-User-Id": str(OWNER_USER_ID)}
-
-
-def parse_prometheus_counter(metrics_text: str, name: str) -> float:
-    """Return the latest sample value for a counter name (0.0 if absent)."""
-    for line in metrics_text.splitlines():
-        if not line or line.startswith("#"):
-            continue
-        parts = line.split()
-        if len(parts) >= 2 and parts[0] == name:
-            return float(parts[1])
-    return 0.0
 
 
 @pytest.mark.asyncio
