@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 06-03-PLAN.md
-last_updated: "2026-06-07T00:20:00.000Z"
-last_activity: 2026-06-07 -- Completed 06-03 golden-path contract tests
+stopped_at: Completed 06-04-PLAN.md
+last_updated: "2026-06-07T08:52:00.000Z"
+last_activity: 2026-06-07 -- Completed 06-04 FF_PRIVATE_ALPHA gate
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 21
-  completed_plans: 18
-  percent: 86
+  completed_plans: 19
+  percent: 90
 ---
 
 # Project State
@@ -26,17 +26,17 @@ See: .planning/PROJECT.md (updated 2026-05-10)
 ## Current Position
 
 Phase: 06 (observability-eval-private-alpha-release) — EXECUTING
-Plan: 4 of 6
-Status: Ready for 06-04 (FF_PRIVATE_ALPHA gate)
-Last activity: 2026-06-07 -- Completed 06-03 golden-path contract tests
+Plan: 5 of 6
+Status: Ready for 06-06 (deploy runbook)
+Last activity: 2026-06-07 -- Completed 06-04 FF_PRIVATE_ALPHA gate
 
-Progress: ████████░░ 86%
+Progress: █████████░ 90%
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 17
+- Total plans completed: 19
 - Average duration: —
 - Total execution time: —
 
@@ -52,7 +52,7 @@ Progress: ████████░░ 86%
 
 **Recent Trend:**
 
-- Last 5 plans: 04-03, 05-01, 05-02, 05-03
+- Last 5 plans: 06-02, 06-03, 06-04, 06-05, 05-05
 - Trend: —
 
 *Updated after each plan completion.*
@@ -79,6 +79,8 @@ Recent decisions affecting current work:
 - Summarization eval: offline `uv run python -m eval.summarization` against ContextService with stub summarize_fn; baseline at eval/reports/summarization-baseline.json (06-02).
 - Golden-path tests: four OBS-05 scenarios in test_golden_path.py with stub AgentRuntime; scrape_metric + access_log_records helpers in conftest (06-03).
 - Golden-path merge uses manual MergeQueueWorker.run_once under pytest (worker disabled in lifespan).
+- FF_PRIVATE_ALPHA: router-level require_private_alpha returns generic 404; GET /threads gated for D-20 bootstrap; conftest defaults alpha-on (06-04).
+- Frontend CanvasHome bootstrap renders PrivateAlphaGate on thread-list 404 before AppShell (06-04).
 
 ### Pending Todos
 
@@ -103,6 +105,6 @@ Items acknowledged and carried forward (see `TODOS.md` and REQUIREMENTS.md v2 se
 
 ## Session Continuity
 
-Last session: 2026-06-07T00:20:00.000Z
-Stopped at: Completed 06-03-PLAN.md
+Last session: 2026-06-07T08:52:00.000Z
+Stopped at: Completed 06-04-PLAN.md
 Resume file: None
