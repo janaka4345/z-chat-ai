@@ -18,7 +18,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 3: Identity, Ownership & Branch/Fork API** - Stub identity middleware, per-request ownership checks, thread/branch/fork endpoints with streaming lock and idempotent concurrent forks (completed 2026-05-30)
 - [x] **Phase 4: AI Streaming, Context & Merge Pipeline** - OpenAI via deepagents, SSE streaming, hybrid adaptive context with summarizer + last-N fallback, append-only merge with durable retry queue and DLQ (completed 2026-06-01)
 - [x] **Phase 5: Canvas UI — Shell, Topology, Navigation** - Three-column responsive shell, infinite canvas with virtualization + depth-collapse, minimap + breadcrumbs, send-only composer, merge state UX, ARIA + keyboard order (completed 2026-06-04)
-- [ ] **Phase 6: Observability, Eval & Private Alpha Release** - Structured logs + counters + error alerts, summarization eval suite, golden-path contract tests, feature flag gate, Dockerfiles + prod compose, deploy runbook
+- [x] **Phase 6: Observability, Eval & Private Alpha Release** (2026-06-07) - Structured logs + counters + error alerts, summarization eval suite, golden-path contract tests, feature flag gate, Dockerfiles + prod compose, deploy runbook
 
 ## Phase Details
 
@@ -182,7 +182,7 @@ Plans:
   - [x] 06-04: FF_PRIVATE_ALPHA router gate + frontend gate page — REL-01 (depends 06-01)
   - [x] 06-05: Backend/frontend Dockerfiles, docker-compose.prod.yml, Caddy — REL-02, REL-03, REL-04
 - [ ] **Wave 4** *(runbook)*
-  - [ ] 06-06: docs/deploy.md + README production section — REL-05 (depends 06-05)
+  - [x] 06-06: docs/deploy.md + README production section — REL-05 (depends 06-05)
 
 ## Progress
 
@@ -196,4 +196,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 3. Identity, Ownership & Branch/Fork API | 3/3 | Complete    | 2026-05-30 |
 | 4. AI Streaming, Context & Merge Pipeline | 3/3 | Complete    | 2026-06-03 |
 | 5. Canvas UI — Shell, Topology, Navigation | 5/5 | Complete   | 2026-06-04 |
-| 6. Observability, Eval & Private Alpha Release | 5/6 | In Progress|  |
+| 6. Observability, Eval & Private Alpha Release | 6/6 | Complete   | 2026-06-07 |

@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 06-04-PLAN.md
-last_updated: "2026-06-07T08:52:00.000Z"
-last_activity: 2026-06-07 -- Completed 06-04 FF_PRIVATE_ALPHA gate
+stopped_at: Completed 06-06-PLAN.md
+last_updated: "2026-06-07T12:00:00.000Z"
+last_activity: 2026-06-07 -- Completed 06-06 deploy runbook (REL-05)
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 21
-  completed_plans: 19
-  percent: 90
+  completed_plans: 20
+  percent: 95
 ---
 
 # Project State
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-05-10)
 ## Current Position
 
 Phase: 06 (observability-eval-private-alpha-release) — EXECUTING
-Plan: 5 of 6
-Status: Ready for 06-06 (deploy runbook)
-Last activity: 2026-06-07 -- Completed 06-04 FF_PRIVATE_ALPHA gate
+Plan: 6 of 6
+Status: Phase 6 plans complete — ready for verification
+Last activity: 2026-06-07 -- Completed 06-06 deploy runbook (REL-05)
 
-Progress: █████████░ 90%
+Progress: █████████░ 95%
 
 ## Performance Metrics
 
@@ -81,6 +81,7 @@ Recent decisions affecting current work:
 - Golden-path merge uses manual MergeQueueWorker.run_once under pytest (worker disabled in lifespan).
 - FF_PRIVATE_ALPHA: router-level require_private_alpha returns generic 404; GET /threads gated for D-20 bootstrap; conftest defaults alpha-on (06-04).
 - Frontend CanvasHome bootstrap renders PrivateAlphaGate on thread-list 404 before AppShell (06-04).
+- Production deploy runbook: docs/deploy.md with VPS bring-up, srvx frontend, Caddy metrics route, rollback; README production section (06-06).
 
 ### Pending Todos
 
@@ -105,6 +106,6 @@ Items acknowledged and carried forward (see `TODOS.md` and REQUIREMENTS.md v2 se
 
 ## Session Continuity
 
-Last session: 2026-06-07T08:52:00.000Z
-Stopped at: Completed 06-04-PLAN.md
+Last session: 2026-06-07T12:00:00.000Z
+Stopped at: Completed 06-06-PLAN.md
 Resume file: None
