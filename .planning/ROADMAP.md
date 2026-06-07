@@ -196,4 +196,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 3. Identity, Ownership & Branch/Fork API | 3/3 | Complete    | 2026-05-30 |
 | 4. AI Streaming, Context & Merge Pipeline | 3/3 | Complete    | 2026-06-03 |
 | 5. Canvas UI — Shell, Topology, Navigation | 5/5 | Complete   | 2026-06-04 |
-| 6. Observability, Eval & Private Alpha Release | 6/6 | Complete   | 2026-06-07 |
+| 6. Observability, Eval & Private Alpha Release | 6/6 | Complete    | 2026-06-07 |
