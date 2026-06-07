@@ -8,7 +8,7 @@
 		reverse_proxy backend:8000
 	}
 
-	handle /metrics {
+	handle /metrics* {
 		reverse_proxy backend:8000
 	}
 

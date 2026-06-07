@@ -2,9 +2,9 @@
 services:
   postgres:
     image: pgvector/pgvector:pg18
+    env_file: .env.prod
     environment:
       POSTGRES_USER: zchat
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-zchat_prod_password}
       POSTGRES_DB: zchat
     volumes:
       - zchat_prod_pg18_data:/var/lib/postgresql
