@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: canvas-chat-node-integration
-status: Phase 5b active — UI pivot planning complete
-stopped_at: Planning refresh after PRD + new-ui prototype
-last_updated: "2026-06-13T00:00:00.000Z"
+status: Phase 5b context gathered — ready for plan
+stopped_at: Phase 5b context gathered
+last_updated: "2026-06-13T12:00:00.000Z"
 last_activity: 2026-06-13
 progress:
   total_phases: 7
@@ -27,7 +27,7 @@ See: .planning/PROJECT.md (updated 2026-06-13)
 
 Phase: 5b
 Plan: Not started (Wave 0 — API lineage)
-Status: Planning artifacts refreshed; ready for discuss/plan
+Status: Context gathered; ready for `/gsd-plan-phase 5b`
 Last activity: 2026-06-13
 
 Progress: ███████░░░ 75% (v1.0 shipped; 5b in progress)
@@ -57,6 +57,7 @@ Progress: ███████░░░ 75% (v1.0 shipped; 5b in progress)
 - Mobile active node = ~100vw − padding (PRD Q29).
 - Delete `/ui-new` sandbox on ship (PRD Q28).
 - Phase 5 three-column + compact node locks superseded — CEO/design re-open noted.
+- **Discuss-phase (2026-06-13):** Hybrid message prefetch (ancestor chain eager, others lazy on activation); auto-activate root + overview fitView; center-target fitView on navigation; smart SSE scroll (100px threshold); staged dev waves with atomic user-facing cutover.
 
 ### Prior decisions (still valid)
 
@@ -78,6 +79,6 @@ Unchanged from v1.0 — see REQUIREMENTS.md v2 section and `TODOS.md`.
 ## Session Continuity
 
 Last session: 2026-06-13
-Stopped at: Planning refresh (`/gsd-new-project` + PRD)
-Resume file: None
-Next: `/gsd-discuss-phase 5b` or `/gsd-ui-phase 5b` then `/gsd-plan-phase 5b`
+Stopped at: Phase 5b context gathered (`/gsd-discuss-phase 5b`)
+Resume file: `.planning/phases/05b-canvas-chat-node-integration/05b-CONTEXT.md`
+Next: `/gsd-plan-phase 5b`
