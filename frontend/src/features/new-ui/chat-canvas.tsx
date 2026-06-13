@@ -17,6 +17,10 @@ import { FIT_VIEW_DURATION_MS } from "#/features/new-ui/constants.ts";
 import { useMockChatStore } from "#/features/new-ui/hooks/use-mock-chat-store.ts";
 import { useNewUiBranch } from "#/features/new-ui/hooks/use-new-ui-branch.ts";
 import {
+  buildBranchDisplaySegments,
+  getChildrenByForkMessage,
+} from "#/features/new-ui/lib/branch-display.ts";
+import {
   CHAT_BRANCH_NODE_TYPE,
   layoutMockBranchGraph,
   type ChatBranchNodeData,
@@ -36,9 +40,14 @@ function prefersReducedMotion(): boolean {
 function ChatCanvasViewport() {
   const { activeBranchId, setActiveBranchId, hasExplicitBranchParam } =
     useNewUiBranch();
-  const { branches, getMessagesForBranch, sendMessage } = useMockChatStore();
+  const { branches, messages, sendMessage } = useMockChatStore();
   const { fitView } = useReactFlow();
   const hasFitOverview = useRef(false);
+
+  const childrenByForkMessage = useMemo(
+    () => getChildrenByForkMessage(branches),
+    [branches],
+  );
 
   const { nodes, edges } = useMemo(
     () => layoutMockBranchGraph(branches),
@@ -61,13 +70,27 @@ function ChatCanvasViewport() {
       <ChatBranchNode
         {...props}
         isActive={props.data.branchId === activeBranchId}
-        messages={getMessagesForBranch(props.data.branchId)}
+        segments={buildBranchDisplaySegments(
+          props.data.branchId,
+          branches,
+          messages,
+        )}
+        childrenByForkMessage={childrenByForkMessage}
+        branches={branches}
         onSend={(content) => sendMessage(props.data.branchId, content)}
+        onNavigateToChild={setActiveBranchId}
       />
     );
     ChatBranchNodeWithHandlers.displayName = "ChatBranchNodeWithHandlers";
     return { [CHAT_BRANCH_NODE_TYPE]: ChatBranchNodeWithHandlers };
-  }, [activeBranchId, getMessagesForBranch, sendMessage]);
+  }, [
+    activeBranchId,
+    branches,
+    childrenByForkMessage,
+    messages,
+    sendMessage,
+    setActiveBranchId,
+  ]);
 
   useEffect(() => {
     if (nodes.length === 0) {

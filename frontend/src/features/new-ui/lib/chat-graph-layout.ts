@@ -1,6 +1,7 @@
 import { Graph, layout } from "@dagrejs/dagre";
 import { Position, type Edge, type Node } from "@xyflow/react";
 
+import { forkHandleId } from "#/features/new-ui/lib/branch-display.ts";
 import { CHAT_NODE_H, CHAT_NODE_W } from "#/features/new-ui/constants.ts";
 import type { MockBranch } from "#/features/new-ui/mock-data.ts";
 
@@ -32,15 +33,23 @@ export function buildChatFlowElements(branches: readonly MockBranch[]): {
 
   for (const branch of branches) {
     const parentId = branch.parentBranchId;
-    if (parentId !== null && visibleIds.has(parentId)) {
-      edges.push({
-        id: `${parentId}-${branch.id}`,
-        source: String(parentId),
-        target: String(branch.id),
-        type: "smoothstep",
-        style: { stroke: "#94A3B8", strokeWidth: 2 },
-      });
+    if (
+      parentId === null ||
+      branch.forkSourceMessageId === null ||
+      !visibleIds.has(parentId)
+    ) {
+      continue;
     }
+
+    edges.push({
+      id: `${parentId}-${branch.id}-${branch.forkSourceMessageId}`,
+      source: String(parentId),
+      sourceHandle: forkHandleId(branch.forkSourceMessageId),
+      target: String(branch.id),
+      targetHandle: "target",
+      type: "smoothstep",
+      style: { stroke: "#94A3B8", strokeWidth: 2 },
+    });
   }
 
   return { nodes, edges };

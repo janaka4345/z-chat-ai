@@ -2,6 +2,8 @@ export type MockBranch = {
   id: number;
   path: string;
   parentBranchId: number | null;
+  /** Assistant message id in the parent branch where this fork originated. */
+  forkSourceMessageId: string | null;
   title: string;
 };
 
@@ -13,11 +15,41 @@ export type MockMessage = {
 };
 
 export const MOCK_BRANCHES: readonly MockBranch[] = [
-  { id: 1, path: "root", parentBranchId: null, title: "Root" },
-  { id: 2, path: "root.a", parentBranchId: 1, title: "Fork A" },
-  { id: 3, path: "root.b", parentBranchId: 1, title: "Fork B" },
-  { id: 4, path: "root.a.1", parentBranchId: 2, title: "Fork A.1" },
-  { id: 5, path: "root.c", parentBranchId: 1, title: "Fork C" },
+  {
+    id: 1,
+    path: "root",
+    parentBranchId: null,
+    forkSourceMessageId: null,
+    title: "Root",
+  },
+  {
+    id: 2,
+    path: "root.a",
+    parentBranchId: 1,
+    forkSourceMessageId: "1-2",
+    title: "Fork A",
+  },
+  {
+    id: 3,
+    path: "root.b",
+    parentBranchId: 1,
+    forkSourceMessageId: "1-2",
+    title: "Fork B",
+  },
+  {
+    id: 4,
+    path: "root.a.1",
+    parentBranchId: 2,
+    forkSourceMessageId: "2-2",
+    title: "Fork A.1",
+  },
+  {
+    id: 5,
+    path: "root.c",
+    parentBranchId: 1,
+    forkSourceMessageId: "1-4",
+    title: "Fork C",
+  },
 ] as const;
 
 const longThreadMessages: MockMessage[] = [
@@ -110,6 +142,13 @@ export const SEED_MESSAGES: readonly MockMessage[] = [
     content: "Thank you :)",
   },
   {
+    id: "1-4",
+    branchId: 1,
+    role: "assistant",
+    content:
+      "Happy to help! You can fork any assistant reply into a new branch thread when you want to explore a tangent.",
+  },
+  {
     id: "2-1",
     branchId: 2,
     role: "user",
@@ -146,7 +185,7 @@ export const SEED_MESSAGES: readonly MockMessage[] = [
     branchId: 5,
     role: "assistant",
     content:
-      "Fork A, Fork B, and Fork C branch from root — Fork A.1 nests one level deeper.",
+      "Fork A and Fork B share the same root reply; Fork C branches from a later assistant message.",
   },
   ...longThreadMessages,
 ] as const;
