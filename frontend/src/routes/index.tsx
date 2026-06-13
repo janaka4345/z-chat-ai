@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 
-import { AppShell } from '#/features/canvas/app-shell.tsx'
+import { CanvasHome } from '#/features/canvas/canvas-home.tsx'
 
 const homeSearchSchema = z.object({
   thread: z.string().uuid().optional(),
@@ -10,5 +10,5 @@ const homeSearchSchema = z.object({
 
 export const Route = createFileRoute('/')({
   validateSearch: homeSearchSchema,
-  component: AppShell,
+  component: CanvasHome,
 })

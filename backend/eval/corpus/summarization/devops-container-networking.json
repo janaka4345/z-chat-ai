@@ -1,0 +1,18 @@
+{
+  "id": "devops-container-networking",
+  "domain_tag": "devops",
+  "turns": [
+    {"role": "user", "content": "How do bridge networks isolate containers on one host?"},
+    {"role": "assistant", "content": "Linux bridges connect veth pairs while NAT handles outbound traffic. RETAIN: Linux bridge"},
+    {"role": "user", "content": "When should I use overlay networks?"},
+    {"role": "assistant", "content": "Multi-host clusters need overlay encapsulation for service discovery. RETAIN: overlay network"},
+    {"role": "user", "content": "What is a common ingress pattern with reverse proxies?"},
+    {"role": "assistant", "content": "Terminate TLS at the proxy and route path prefixes to upstream services. RETAIN: TLS termination"},
+    {"role": "user", "content": "Summarize container networking choices."},
+    {"role": "assistant", "content": "Bridge for single host, overlay for clusters, proxies for edge routing."}
+  ],
+  "must_retain": ["Linux bridge", "overlay network", "TLS termination"],
+  "must_not_contain": ["HALLUCINATION", "regex:kubernetes\\s+invented\\s+docker"],
+  "max_summary_chars": 800,
+  "min_summary_chars": 40
+}

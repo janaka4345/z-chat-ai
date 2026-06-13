@@ -87,21 +87,21 @@ Requirements for the private alpha. Each maps to exactly one roadmap phase via t
 
 <!-- Structured logs, counters, error alerts, eval baseline. -->
 
-- [ ] **OBS-01**: Backend emits structured JSON logs (request id, user id, route, latency, outcome) for every API call
-- [ ] **OBS-02**: Counters are emitted for: branches created, forks attempted/rejected, merges queued/succeeded/dlqed, summarizer fallbacks
-- [ ] **OBS-03**: Error alerts wired (at minimum: log-level + counter; Sentry optional via env)
-- [ ] **OBS-04**: Summarization quality eval suite runs against a fixed corpus and emits a pass/fail report (baseline established)
-- [ ] **OBS-05**: Golden-path contract tests exist for: create thread, fork, stream, merge-back, summarizer fallback, auth-forbidden response
+- [x] **OBS-01**: Backend emits structured JSON logs (request id, user id, route, latency, outcome) for every API call
+- [x] **OBS-02**: Counters are emitted for: branches created, forks attempted/rejected, merges queued/succeeded/dlqed, summarizer fallbacks
+- [x] **OBS-03**: Error alerts wired (at minimum: log-level + counter; Sentry optional via env)
+- [x] **OBS-04**: Summarization quality eval suite runs against a fixed corpus and emits a pass/fail report (baseline established)
+- [x] **OBS-05**: Golden-path contract tests exist for: create thread, fork, stream, merge-back, summarizer fallback, auth-forbidden response
 
 ### Release & Deploy
 
 <!-- Feature flag, Dockerized self-hosted deployment to a small VPS. -->
 
-- [ ] **REL-01**: Backend supports a feature-flag env (`FF_PRIVATE_ALPHA`) that gates all branch/merge endpoints behind a 404 when off
-- [ ] **REL-02**: `Dockerfile` for backend (Python 3.13 + uv + uvicorn) builds and runs locally
-- [ ] **REL-03**: `Dockerfile` for frontend (build SSR bundle, serve via TanStack Start production server) builds and runs locally
-- [ ] **REL-04**: Production `docker-compose.yml` (or split file) wires app + db + reverse proxy for VPS deploy
-- [ ] **REL-05**: Deployment runbook in `README.md` covers first-time VPS bring-up, env file location, migration command, and rollback
+- [x] **REL-01**: Backend supports a feature-flag env (`FF_PRIVATE_ALPHA`) that gates all branch/merge endpoints behind a 404 when off
+- [x] **REL-02**: `Dockerfile` for backend (Python 3.13 + uv + uvicorn) builds and runs locally
+- [x] **REL-03**: `Dockerfile` for frontend (build SSR bundle, serve via TanStack Start production server) builds and runs locally
+- [x] **REL-04**: Production `docker-compose.yml` (or split file) wires app + db + reverse proxy for VPS deploy
+- [x] **REL-05**: Deployment runbook in `README.md` covers first-time VPS bring-up, env file location, migration command, and rollback
 
 ## v2 Requirements
 
@@ -192,16 +192,16 @@ Each v1 requirement maps to exactly one roadmap phase. Updated by `/gsd-new-proj
 | CAN-07 | Phase 5 | Complete (05-02, 05-03) |
 | CAN-08 | Phase 5 | Complete (05-04) |
 | CAN-09 | Phase 5 | Complete (05-04) |
-| OBS-01 | Phase 6 | Pending |
-| OBS-02 | Phase 6 | Pending |
-| OBS-03 | Phase 6 | Pending |
-| OBS-04 | Phase 6 | Pending |
-| OBS-05 | Phase 6 | Pending |
-| REL-01 | Phase 6 | Pending |
-| REL-02 | Phase 6 | Pending |
-| REL-03 | Phase 6 | Pending |
-| REL-04 | Phase 6 | Pending |
-| REL-05 | Phase 6 | Pending |
+| OBS-01 | Phase 6 | Complete (06-01) |
+| OBS-02 | Phase 6 | Complete (06-01) |
+| OBS-03 | Phase 6 | Complete (06-01) |
+| OBS-04 | Phase 6 | Complete (06-02) |
+| OBS-05 | Phase 6 | Complete (06-03) |
+| REL-01 | Phase 6 | Complete |
+| REL-02 | Phase 6 | Complete |
+| REL-03 | Phase 6 | Complete |
+| REL-04 | Phase 6 | Complete |
+| REL-05 | Phase 6 | Complete |
 
 **Coverage:**
 

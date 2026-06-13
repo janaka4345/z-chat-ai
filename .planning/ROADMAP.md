@@ -18,7 +18,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 3: Identity, Ownership & Branch/Fork API** - Stub identity middleware, per-request ownership checks, thread/branch/fork endpoints with streaming lock and idempotent concurrent forks (completed 2026-05-30)
 - [x] **Phase 4: AI Streaming, Context & Merge Pipeline** - OpenAI via deepagents, SSE streaming, hybrid adaptive context with summarizer + last-N fallback, append-only merge with durable retry queue and DLQ (completed 2026-06-01)
 - [x] **Phase 5: Canvas UI — Shell, Topology, Navigation** - Three-column responsive shell, infinite canvas with virtualization + depth-collapse, minimap + breadcrumbs, send-only composer, merge state UX, ARIA + keyboard order (completed 2026-06-04)
-- [ ] **Phase 6: Observability, Eval & Private Alpha Release** - Structured logs + counters + error alerts, summarization eval suite, golden-path contract tests, feature flag gate, Dockerfiles + prod compose, deploy runbook
+- [x] **Phase 6: Observability, Eval & Private Alpha Release** (2026-06-07) - Structured logs + counters + error alerts, summarization eval suite, golden-path contract tests, feature flag gate, Dockerfiles + prod compose, deploy runbook
 
 ## Phase Details
 
@@ -169,11 +169,20 @@ Plans:
   6. With `FF_PRIVATE_ALPHA=0` all branch/merge endpoints return `404`; with `FF_PRIVATE_ALPHA=1` they work normally (toggle test passes)
   7. `docker compose -f docker-compose.prod.yml up --build` builds and runs both Dockerfiles + Postgres + reverse proxy locally; `README.md` documents first-time VPS bring-up, env file location, `alembic upgrade head` migration command, and rollback steps
 
-**Plans**: TBD
+**Plans**: 6 plans, 4 waves
 
 Plans:
 
-- [ ] 06-01: TBD
+- [x] **Wave 1** *(observability foundation)*
+  - [x] 06-01: Structured JSON access logs, Prometheus /metrics, Sentry + exception handler, service counters — OBS-01, OBS-02, OBS-03
+- [ ] **Wave 2** *(eval + golden-path — parallel after Wave 1 for 06-03)*
+  - [x] 06-02: Summarization eval corpus + offline CLI + baseline report — OBS-04
+  - [x] 06-03: Golden-path contract tests with log/metrics assertions — OBS-05 (depends 06-01)
+- [ ] **Wave 3** *(feature gate + prod Docker — parallel)*
+  - [x] 06-04: FF_PRIVATE_ALPHA router gate + frontend gate page — REL-01 (depends 06-01)
+  - [x] 06-05: Backend/frontend Dockerfiles, docker-compose.prod.yml, Caddy — REL-02, REL-03, REL-04
+- [ ] **Wave 4** *(runbook)*
+  - [x] 06-06: docs/deploy.md + README production section — REL-05 (depends 06-05)
 
 ## Progress
 
@@ -187,4 +196,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 3. Identity, Ownership & Branch/Fork API | 3/3 | Complete    | 2026-05-30 |
 | 4. AI Streaming, Context & Merge Pipeline | 3/3 | Complete    | 2026-06-03 |
 | 5. Canvas UI — Shell, Topology, Navigation | 5/5 | Complete   | 2026-06-04 |
-| 6. Observability, Eval & Private Alpha Release | 0/TBD | Not started | - |
+| 6. Observability, Eval & Private Alpha Release | 6/6 | Complete    | 2026-06-07 |

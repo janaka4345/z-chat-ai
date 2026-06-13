@@ -6,6 +6,7 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.observability.metrics import inc_summarizer_fallback
 from app.persistence.graph_repository import GraphRepository
 from app.settings import Settings, get_settings
 
@@ -83,6 +84,7 @@ class ContextService:
                 len(prefix),
             )
             fallback_prefix = prefix[-fallback_count:] if fallback_count else []
+            inc_summarizer_fallback()
             return ContextBuildResult(
                 messages=[*fallback_prefix, *recent],
                 warning={"kind": "summarizer_fallback"},

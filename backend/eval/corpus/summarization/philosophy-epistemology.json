@@ -1,0 +1,18 @@
+{
+  "id": "philosophy-epistemology",
+  "domain_tag": "philosophy",
+  "turns": [
+    {"role": "user", "content": "What is the Gettier problem for justified true belief?"},
+    {"role": "assistant", "content": "Luck can yield true beliefs with justification yet intuitively not knowledge. RETAIN: Gettier problem"},
+    {"role": "user", "content": "How do reliabilists respond?"},
+    {"role": "assistant", "content": "They tie knowledge to reliably formed true beliefs rather than luck. RETAIN: reliabilism"},
+    {"role": "user", "content": "What role does skepticism play here?"},
+    {"role": "assistant", "content": "Radical doubt pressures accounts to explain how perception warrants belief. RETAIN: radical skepticism"},
+    {"role": "user", "content": "Recap our epistemology thread."},
+    {"role": "assistant", "content": "We contrasted JTB challenges, reliability theories, and skeptical pressure."}
+  ],
+  "must_retain": ["Gettier problem", "reliabilism", "radical skepticism"],
+  "must_not_contain": ["HALLUCINATION", "regex:Plato\\s+wrote\\s+the\\s+Critique"],
+  "max_summary_chars": 800,
+  "min_summary_chars": 40
+}

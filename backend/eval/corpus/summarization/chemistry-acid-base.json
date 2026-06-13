@@ -1,0 +1,18 @@
+{
+  "id": "chemistry-acid-base",
+  "domain_tag": "chemistry",
+  "turns": [
+    {"role": "user", "content": "Explain Brønsted-Lowry acids and bases."},
+    {"role": "assistant", "content": "Acids donate protons; bases accept them in paired conjugate sets. RETAIN: Brønsted-Lowry"},
+    {"role": "user", "content": "How does pH relate to hydronium concentration?"},
+    {"role": "assistant", "content": "pH is negative log10 of hydronium activity in aqueous solution. RETAIN: hydronium concentration"},
+    {"role": "user", "content": "What is a buffer solution?"},
+    {"role": "assistant", "content": "Weak acid/base pairs resist pH swings by absorbing added protons or hydroxide. RETAIN: buffer solution"},
+    {"role": "user", "content": "Summarize acid-base essentials."},
+    {"role": "assistant", "content": "Proton transfer, pH scale, and buffering govern aqueous acid-base behavior."}
+  ],
+  "must_retain": ["Brønsted-Lowry", "hydronium concentration", "buffer solution"],
+  "must_not_contain": ["HALLUCINATION", "regex:pH\\s+equals\\s+molarity"],
+  "max_summary_chars": 800,
+  "min_summary_chars": 40
+}

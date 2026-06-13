@@ -1,7 +1,8 @@
 import json
+import logging
 import os
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 from typing import Any, Literal
 
@@ -16,6 +17,7 @@ import asyncio
 
 from app.main import app
 from app.models.graph import Branch, Message, Thread
+from app.observability.logging import configure_observability_logging
 from app.persistence.graph_repository import GraphRepository
 from app.persistence.session import dispose_async_engine, get_async_engine, get_session_factory
 from app.settings import get_settings
@@ -25,12 +27,21 @@ if sys.platform.startswith("win"):
 
 
 @pytest.fixture(autouse=True)
-def _test_env(monkeypatch: pytest.MonkeyPatch) -> None:
+def _test_env(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest) -> None:
     monkeypatch.setenv(
         "DATABASE_URL",
         "postgresql+psycopg://zchat:zchat_dev_password@127.0.0.1:5432/zchat?connect_timeout=3",
     )
     monkeypatch.setenv("APP_SECRET", "0123456789abcdef0123456789abcdef")
+    # Default alpha on for integration suites; test_feature_flag.py controls its own toggle.
+    if request.module.__name__ != "tests.test_feature_flag":
+        monkeypatch.setenv("FF_PRIVATE_ALPHA", "1")
+        get_settings.cache_clear()
+
+
+@pytest.fixture(autouse=True)
+def _restore_observability_logging() -> None:
+    configure_observability_logging()
 
 
 def _alembic_config() -> Config:
@@ -55,6 +66,7 @@ async def db_session() -> AsyncSession:
         pytest.skip(f"Database unavailable for integration tests: {exc}")
 
     command.upgrade(_alembic_config(), "head")
+    configure_observability_logging()
 
     async with session_factory() as session:
         async with session.begin():
@@ -84,7 +96,7 @@ def clear_settings_cache() -> None:
 async def api_client(clear_settings_cache) -> AsyncClient:
     app.state.async_engine = get_async_engine()
     app.state.session_factory = get_session_factory()
-    transport = ASGITransport(app=app)
+    transport = ASGITransport(app=app, raise_app_exceptions=False)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         yield client
     await dispose_async_engine()
@@ -112,6 +124,47 @@ async def seed_thread_with_message(
     await db_session.refresh(root_branch)
     await db_session.refresh(thread)
     return thread, root_branch, message
+
+
+def parse_prometheus_counter(text: str, name: str) -> float:
+    """Return the latest sample value for a Prometheus counter (0.0 if absent)."""
+    for line in text.splitlines():
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split()
+        if len(parts) >= 2 and parts[0] == name:
+            return float(parts[1])
+    return 0.0
+
+
+async def scrape_metric(api_client: AsyncClient, name: str) -> float:
+    """Scrape GET /metrics/ and return the current value for a zchat_* counter."""
+    response = await api_client.get("/metrics/")
+    assert response.status_code == 200
+    return parse_prometheus_counter(response.text, name)
+
+
+@pytest.fixture
+def access_log_records() -> Iterator[list[dict[str, Any]]]:
+    """Capture structured JSON access log lines emitted during a test.
+
+    Assert deltas via before/after lengths or filter by route/outcome — not
+    absolute counter values (see scrape_metric for metrics deltas).
+    """
+    from app.observability.logging import access_log
+
+    records: list[dict[str, Any]] = []
+
+    class _AccessCapture(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            records.append(json.loads(record.getMessage()))
+
+    handler = _AccessCapture()
+    access_log.addHandler(handler)
+    try:
+        yield records
+    finally:
+        access_log.removeHandler(handler)
 
 
 async def consume_sse(response: Any) -> list[dict[str, Any]]:

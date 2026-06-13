@@ -1,0 +1,18 @@
+{
+  "id": "physics-relativity-intro",
+  "domain_tag": "physics",
+  "turns": [
+    {"role": "user", "content": "State the two postulates of special relativity."},
+    {"role": "assistant", "content": "Physical laws are invariant in inertial frames; light speed is constant in vacuum. RETAIN: invariant laws"},
+    {"role": "user", "content": "What is time dilation?"},
+    {"role": "assistant", "content": "Moving clocks tick slower relative to an inertial observer. RETAIN: time dilation"},
+    {"role": "user", "content": "How does spacetime interval stay invariant?"},
+    {"role": "assistant", "content": "The Minkowski interval combines space and time into a frame-independent quantity. RETAIN: Minkowski interval"},
+    {"role": "user", "content": "Recap special relativity basics."},
+    {"role": "assistant", "content": "Postulates, dilation, and invariant intervals replace absolute simultaneity."}
+  ],
+  "must_retain": ["invariant laws", "time dilation", "Minkowski interval"],
+  "must_not_contain": ["HALLUCINATION", "regex:faster\\s+than\\s+light\\s+routine"],
+  "max_summary_chars": 800,
+  "min_summary_chars": 40
+}

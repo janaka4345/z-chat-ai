@@ -62,6 +62,16 @@ class Settings(BaseSettings):
         validation_alias="OPENAI_MODEL",
         description="Default OpenAI chat model for streaming",
     )
+    sentry_dsn: str | None = Field(
+        default=None,
+        validation_alias="SENTRY_DSN",
+        description="Optional Sentry DSN — leave unset to disable error reporting",
+    )
+    ff_private_alpha: bool = Field(
+        default=False,
+        validation_alias="FF_PRIVATE_ALPHA",
+        description="When false, gated branch/merge/thread routes return 404",
+    )
 
     @property
     def async_database_url(self) -> str:

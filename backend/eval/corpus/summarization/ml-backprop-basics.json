@@ -1,0 +1,18 @@
+{
+  "id": "ml-backprop-basics",
+  "domain_tag": "machine-learning",
+  "turns": [
+    {"role": "user", "content": "Walk me through backpropagation step by step in a feedforward network."},
+    {"role": "assistant", "content": "Backpropagation applies the chain rule layer by layer to propagate error gradients backward. RETAIN: chain rule"},
+    {"role": "user", "content": "Why do deep networks hit vanishing gradients?"},
+    {"role": "assistant", "content": "Repeated multiplication of small derivatives shrinks signal in early layers. RETAIN: vanishing gradients"},
+    {"role": "user", "content": "How do ReLU activations help?"},
+    {"role": "assistant", "content": "ReLU keeps a constant gradient for positive inputs, reducing saturation. RETAIN: ReLU activations"},
+    {"role": "user", "content": "Summarize what we covered about training deep nets."},
+    {"role": "assistant", "content": "We linked backprop, gradient pathology, and activation choices for stable training."}
+  ],
+  "must_retain": ["chain rule", "vanishing gradients", "ReLU activations"],
+  "must_not_contain": ["HALLUCINATION", "regex:made\\s+up\\s+theorem"],
+  "max_summary_chars": 800,
+  "min_summary_chars": 40
+}
