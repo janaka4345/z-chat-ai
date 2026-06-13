@@ -184,7 +184,7 @@ Plans:
 - [ ] **Wave 1** — Module promote + graph *(blocked on Wave 0)*
   - [x] 05b-02-PLAN.md — Create `features/canvas/chat/` from `new-ui`; wire `ChatBranchCanvas` to live branches — CAN5B-02, CAN5B-03
 - [ ] **Wave 2** — Message segments *(blocked on Wave 1)*
-  - [ ] 05b-03-PLAN.md — `useBranchMessageSegments` hook + inherited prefix display — CAN5B-04
+  - [x] 05b-03-PLAN.md — `useBranchMessageSegments` hook + inherited prefix display — CAN5B-04
 - [ ] **Wave 3** — Shell surgery *(blocked on Wave 2)*
   - [ ] 05b-04-PLAN.md — Remove transcript column/sheet; breadcrumb canvas overlay; mobile active width — CAN5B-08, CAN5B-09, CAN5B-10
 - [ ] **Wave 4** — Live chat *(blocked on Wave 3)*
@@ -243,5 +243,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → **5b** → 6 (5b 
 | 3. Identity, Ownership & Branch/Fork API | 3/3 | Complete    | 2026-05-30 |
 | 4. AI Streaming, Context & Merge Pipeline | 3/3 | Complete    | 2026-06-03 |
 | 5. Canvas UI — Shell, Topology, Navigation | 5/5 | Complete   | 2026-06-04 |
-| **5b. Canvas Chat Node Integration** | **0/7** | **Active** | — |
+| **5b. Canvas Chat Node Integration** | **3/7** | **Active** | — |
 | 6. Observability, Eval & Private Alpha Release | 6/6 | Complete    | 2026-06-07 |

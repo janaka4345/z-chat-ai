@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: milestone
 status: executing
-stopped_at: Completed 05b-02-PLAN.md
-last_updated: "2026-06-13T23:25:00.000Z"
-last_activity: 2026-06-13 -- Completed 05b-02 chat canvas module plan
+stopped_at: Completed 05b-03-PLAN.md
+last_updated: "2026-06-13T23:34:00.000Z"
+last_activity: 2026-06-13 -- Completed 05b-03 inherited message segments plan
 progress:
   total_phases: 7
   completed_phases: 6
   total_plans: 28
-  completed_plans: 22
-  percent: 79
+  completed_plans: 23
+  percent: 82
 ---
 
 # Project State
@@ -26,25 +26,25 @@ See: .planning/PROJECT.md (updated 2026-06-13)
 ## Current Position
 
 Phase: 05b (Canvas Chat Node Integration) — EXECUTING
-Plan: 2 of 7
+Plan: 3 of 7
 Status: Executing Phase 05b
-Last activity: 2026-06-13 -- Completed 05b-02 chat canvas module plan
+Last activity: 2026-06-13 -- Completed 05b-03 inherited message segments plan
 
-Progress: ████████░░ 79% (v1.0 shipped; 5b in progress)
+Progress: ████████░░ 82% (v1.0 shipped; 5b in progress)
 
 ## Performance Metrics
 
 **Velocity:**
 
 - Total plans completed: 21 (v1.0)
-- Phase 5b plans: 2/7
+- Phase 5b plans: 3/7
 
 **By Phase:**
 
 | Phase | Plans | Status |
 |-------|-------|--------|
 | 1–6 | 21/21 | Complete |
-| 5b | 2/7 | Active |
+| 5b | 3/7 | Active |
 
 ## Accumulated Context
 
@@ -59,6 +59,7 @@ Progress: ████████░░ 79% (v1.0 shipped; 5b in progress)
 - Phase 5 three-column + compact node locks superseded — CEO/design re-open noted.
 - **Discuss-phase (2026-06-13):** Hybrid message prefetch (ancestor chain eager, others lazy on activation); auto-activate root + overview fitView; center-target fitView on navigation; smart SSE scroll (100px threshold); staged dev waves with atomic user-facing cutover.
 - **05b-02 (2026-06-13):** Promoted `features/canvas/chat/` with live branch query; overview fitView keyed by threadId; segments placeholder until 05b-03.
+- **05b-03 (2026-06-13):** `useBranchMessageSegments` with D-01 ancestor prefetch + D-02 viewport mount fetch; inherited prefix + divider live in chat nodes.
 
 ### Prior decisions (still valid)
 
@@ -79,6 +80,6 @@ Unchanged from v1.0 — see REQUIREMENTS.md v2 section and `TODOS.md`.
 ## Session Continuity
 
 Last session: 2026-06-13
-Stopped at: Completed 05b-02-PLAN.md
+Stopped at: Completed 05b-03-PLAN.md
 Resume file: None
-Next: Execute 05b-03 (useBranchMessageSegments + inherited prefix)
+Next: Execute 05b-04 (shell surgery — remove transcript column)
