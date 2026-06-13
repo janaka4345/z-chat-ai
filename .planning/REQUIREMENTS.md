@@ -79,11 +79,11 @@ Requirements for the private alpha. Each maps to exactly one roadmap phase via t
 - [x] **CAN5B-04**: Child nodes display inherited message prefix through fork source, "Continued from fork" divider, then branch-local messages (`useBranchMessageSegments` + client composition)
 - [x] **CAN5B-05**: SSE streaming + send-only composer run only on the active branch node; `StreamLockStrip` disables fork/send while streaming
 - [x] **CAN5B-06**: Fork from assistant message in active node → API → re-layout → activate child; `ForkButton` on hover/focus; port + branch-point after children exist
-- [ ] **CAN5B-07**: Merge-back control, poll, and DLQ banner in active child node header; `merge_block` messages render in segment list
+- [x] **CAN5B-07**: Merge-back control, poll, and DLQ banner in active child node header; `merge_block` messages render in segment list
 - [x] **CAN5B-08**: Two-column shell (History rail · Canvas only); transcript column, `TranscriptSlot`, and mobile transcript bottom sheet removed
 - [x] **CAN5B-09**: Breadcrumb strip overlays canvas panel (not transcript header); all navigation paths (node click, minimap, breadcrumbs, history, fork port) sync `?thread=&branch=` and `fitView`
 - [x] **CAN5B-10**: Mobile active node expands to ~100vw − padding width; inactive nodes remain 360×480; height cap ~480px
-- [ ] **CAN5B-11**: `/ui-new` route and `features/new-ui/` deleted after promotion to `features/canvas/chat/`
+- [x] **CAN5B-11**: `/ui-new` route and `features/new-ui/` deleted after promotion to `features/canvas/chat/`
 - [ ] **CAN5B-12**: Golden-path test covers thread → send → fork → send on child → merge back on canvas-primary `/`
 
 ### Canvas & Navigation (Phase 5 — superseded items)
@@ -218,11 +218,11 @@ Each v1 requirement maps to exactly one roadmap phase. Updated by `/gsd-new-proj
 | CAN5B-04 | Phase 5b | Complete |
 | CAN5B-05 | Phase 5b | Complete |
 | CAN5B-06 | Phase 5b | Complete |
-| CAN5B-07 | Phase 5b | Pending |
+| CAN5B-07 | Phase 5b | Complete |
 | CAN5B-08 | Phase 5b | Complete |
 | CAN5B-09 | Phase 5b | Complete |
 | CAN5B-10 | Phase 5b | Complete |
-| CAN5B-11 | Phase 5b | Pending |
+| CAN5B-11 | Phase 5b | Complete |
 | CAN5B-12 | Phase 5b | Pending |
 | OBS-01 | Phase 6 | Complete (06-01) |
 | OBS-02 | Phase 6 | Complete (06-01) |

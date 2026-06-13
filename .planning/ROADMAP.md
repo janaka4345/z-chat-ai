@@ -190,7 +190,7 @@ Plans:
 - [ ] **Wave 4** — Live chat *(blocked on Wave 3)*
   - [x] 05b-05-PLAN.md — SSE + composer in active node; ForkButton; stream lock; `useUpdateNodeInternals`; D-14 cutover — CAN5B-05, CAN5B-06, CAN5B-08
 - [ ] **Wave 5** — Merge + cleanup *(blocked on Wave 4)*
-  - [ ] 05b-06-PLAN.md — Merge-back in child node header; depth-collapse on chat nodes; delete `/ui-new` — CAN5B-07, CAN5B-11
+  - [x] 05b-06-PLAN.md — Merge-back in child node header; depth-collapse on chat nodes; delete `/ui-new` — CAN5B-07, CAN5B-11
 - [ ] **Wave 6** — Verification *(blocked on Wave 5)*
   - [ ] 05b-07-PLAN.md — Vitest golden-path + full suite + manual QA checklist — CAN5B-12
 
@@ -243,5 +243,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → **5b** → 6 (5b 
 | 3. Identity, Ownership & Branch/Fork API | 3/3 | Complete    | 2026-05-30 |
 | 4. AI Streaming, Context & Merge Pipeline | 3/3 | Complete    | 2026-06-03 |
 | 5. Canvas UI — Shell, Topology, Navigation | 5/5 | Complete   | 2026-06-04 |
-| **5b. Canvas Chat Node Integration** | **4/7** | **Active** | — |
+| **5b. Canvas Chat Node Integration** | **6/7** | **Active** | — |
 | 6. Observability, Eval & Private Alpha Release | 6/6 | Complete    | 2026-06-07 |
