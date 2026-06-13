@@ -4,10 +4,12 @@ import {
   Background,
   ReactFlow,
   ReactFlowProvider,
+  useReactFlow,
   type Node,
   type NodeTypes,
 } from '@xyflow/react'
-import { useCallback, useMemo } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { ChatBranchNode } from '#/features/canvas/chat/chat-branch-node.tsx'
 import { getChildrenByForkMessage } from '#/features/canvas/chat/lib/branch-display.ts'
@@ -17,7 +19,10 @@ import {
   type ChatBranchNodeData,
 } from '#/features/canvas/chat/lib/chat-graph-layout.ts'
 import { CanvasMinimap } from '#/features/canvas/canvas-minimap.tsx'
-import type { BranchSummary } from '#/lib/api-client.ts'
+import { FIT_VIEW_DURATION_MS } from '#/features/canvas/constants.ts'
+import { filterBranchesForCollapse } from '#/features/canvas/lib/depth-collapse.ts'
+import { listThreadBranches, type BranchSummary } from '#/lib/api-client.ts'
+import { queryKeys } from '#/lib/query-keys.ts'
 import { cn } from '#/lib/utils.ts'
 
 export type ChatBranchCanvasProps = {
@@ -28,25 +33,64 @@ export type ChatBranchCanvasProps = {
   className?: string
 }
 
+function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false
+  }
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+function topologyKey(
+  branches: readonly BranchSummary[],
+  expandedBranchIds: ReadonlySet<number>,
+): string {
+  const ids = branches.map((branch) => branch.id).sort((a, b) => a - b).join(',')
+  const expanded = [...expandedBranchIds].sort((a, b) => a - b).join(',')
+  return `${ids}|${expanded}`
+}
+
 function ChatBranchCanvasViewport({
+  threadId,
   activeBranchId,
   onActiveBranchChange,
-  branches,
-  expandedBranchIds: _expandedBranchIds,
+  branchesOverride,
+  expandedBranchIds,
+  onToggleExpand: _onToggleExpand,
 }: ChatBranchCanvasProps & {
-  branches: readonly BranchSummary[]
   expandedBranchIds: ReadonlySet<number>
+  onToggleExpand: (branchId: number) => void
 }) {
+  const branchesQuery = useQuery({
+    queryKey: queryKeys.branches(threadId ?? ''),
+    queryFn: () => listThreadBranches(threadId!),
+    enabled: threadId !== undefined && branchesOverride === undefined,
+  })
+
+  const allBranches = branchesOverride ?? branchesQuery.data ?? []
+
+  const layoutKey = useMemo(
+    () => topologyKey(allBranches, expandedBranchIds),
+    [allBranches, expandedBranchIds],
+  )
+
+  const visibleBranches = useMemo(
+    () => filterBranchesForCollapse(allBranches, expandedBranchIds),
+    [allBranches, expandedBranchIds],
+  )
+
   const { nodes, edges } = useMemo(() => {
-    if (branches.length === 0) {
+    if (visibleBranches.length === 0) {
       return { nodes: [], edges: [] }
     }
-    return layoutVisibleChatBranchGraph(branches)
-  }, [branches])
+    return layoutVisibleChatBranchGraph(visibleBranches)
+  }, [layoutKey, visibleBranches])
+
+  const { fitView } = useReactFlow()
+  const overviewFitThreadRef = useRef<string | undefined>(undefined)
 
   const childrenByForkMessage = useMemo(
-    () => getChildrenByForkMessage(branches),
-    [branches],
+    () => getChildrenByForkMessage(allBranches),
+    [allBranches],
   )
 
   const displayNodes = useMemo(
@@ -67,13 +111,47 @@ function ChatBranchCanvasViewport({
         isActive={props.data.branchId === activeBranchId}
         segments={[]}
         childrenByForkMessage={childrenByForkMessage}
-        branches={branches}
+        branches={allBranches}
         onNavigateToChild={onActiveBranchChange}
       />
     )
     ChatBranchNodeWithHandlers.displayName = 'ChatBranchNodeWithHandlers'
     return { [CHAT_BRANCH_NODE_TYPE]: ChatBranchNodeWithHandlers }
-  }, [activeBranchId, branches, childrenByForkMessage, onActiveBranchChange])
+  }, [
+    activeBranchId,
+    allBranches,
+    childrenByForkMessage,
+    onActiveBranchChange,
+  ])
+
+  useEffect(() => {
+    if (nodes.length === 0 || threadId === undefined) {
+      return
+    }
+
+    const duration = prefersReducedMotion() ? 0 : FIT_VIEW_DURATION_MS
+
+    if (overviewFitThreadRef.current !== threadId) {
+      overviewFitThreadRef.current = threadId
+      void fitView({ padding: 0.2, duration })
+      return
+    }
+
+    if (activeBranchId === undefined) {
+      return
+    }
+
+    const nodeId = String(activeBranchId)
+    if (!nodes.some((node) => node.id === nodeId)) {
+      return
+    }
+
+    void fitView({
+      nodes: [{ id: nodeId }],
+      padding: 0.25,
+      duration,
+    })
+  }, [activeBranchId, fitView, nodes, threadId])
 
   const handleNodeClick = useCallback(
     (_event: React.MouseEvent, node: Node<ChatBranchNodeData>) => {
@@ -88,6 +166,31 @@ function ChatBranchCanvasViewport({
     },
     [onActiveBranchChange],
   )
+
+  if (branchesOverride === undefined && branchesQuery.isLoading) {
+    return (
+      <p className="text-[15px] font-normal leading-[1.5] text-[#5C6B7A]">
+        Loading branch map…
+      </p>
+    )
+  }
+
+  if (branchesOverride === undefined && branchesQuery.isError) {
+    return (
+      <div className="flex flex-col gap-2">
+        <p className="text-[15px] font-normal leading-[1.5] text-[#5C6B7A]">
+          Couldn&apos;t load branch map
+        </p>
+        <button
+          type="button"
+          className="w-fit text-[15px] font-semibold text-[#0D9488] underline-offset-2 hover:underline"
+          onClick={() => void branchesQuery.refetch()}
+        >
+          Try again
+        </button>
+      </div>
+    )
+  }
 
   if (displayNodes.length === 0) {
     return (
@@ -123,7 +226,21 @@ function ChatBranchCanvasViewport({
 }
 
 export function ChatBranchCanvas(props: ChatBranchCanvasProps) {
-  const branches = props.branchesOverride ?? []
+  const [expandedBranchIds, setExpandedBranchIds] = useState<Set<number>>(
+    () => new Set(),
+  )
+
+  const onToggleExpand = useCallback((branchId: number) => {
+    setExpandedBranchIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(branchId)) {
+        next.delete(branchId)
+      } else {
+        next.add(branchId)
+      }
+      return next
+    })
+  }, [])
 
   return (
     <div
@@ -133,8 +250,8 @@ export function ChatBranchCanvas(props: ChatBranchCanvasProps) {
       <ReactFlowProvider>
         <ChatBranchCanvasViewport
           {...props}
-          branches={branches}
-          expandedBranchIds={new Set()}
+          expandedBranchIds={expandedBranchIds}
+          onToggleExpand={onToggleExpand}
         />
       </ReactFlowProvider>
     </div>
