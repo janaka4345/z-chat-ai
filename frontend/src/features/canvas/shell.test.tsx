@@ -33,7 +33,6 @@ function renderDesktopShell() {
       <AppShellLayout
         history={<span>History slot</span>}
         canvas={<span>Canvas slot</span>}
-        transcript={<span>Transcript slot</span>}
       />
     </QueryClientProvider>,
   )
@@ -48,13 +47,12 @@ describe('AppShell layout', () => {
     vi.restoreAllMocks()
   })
 
-  it('exposes History, main canvas, and Transcript landmarks at desktop width', () => {
+  it('exposes History and main canvas landmarks at desktop width', () => {
     renderDesktopShell()
 
     expect(screen.getByRole('navigation', { name: /history/i })).toBeTruthy()
     expect(screen.getByRole('main')).toBeTruthy()
-    expect(screen.getByRole('complementary', { name: /transcript/i })).toBeTruthy()
     expect(screen.getByText('Canvas slot')).toBeTruthy()
-    expect(screen.getByText('Transcript slot')).toBeTruthy()
+    expect(screen.queryByRole('complementary', { name: /transcript/i })).toBeNull()
   })
 })
