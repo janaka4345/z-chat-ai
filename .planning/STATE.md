@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: milestone
 status: executing
-stopped_at: Completed 05b-06-PLAN.md
-last_updated: "2026-06-14T00:02:00.000Z"
-last_activity: 2026-06-13 -- Completed 05b-06 merge-back, depth-collapse, and cleanup plan
+stopped_at: Completed 05b-07 automated tasks; manual QA checkpoint pending
+last_updated: "2026-06-14T00:16:00.000Z"
+last_activity: 2026-06-14 -- Completed 05b-07 golden-path Vitest + manual QA checklist (awaiting sign-off)
 progress:
   total_phases: 7
   completed_phases: 6
@@ -26,9 +26,9 @@ See: .planning/PROJECT.md (updated 2026-06-13)
 ## Current Position
 
 Phase: 05b (Canvas Chat Node Integration) — EXECUTING
-Plan: 6 of 7
-Status: Executing Phase 05b
-Last activity: 2026-06-13 -- Completed 05b-06 merge-back, depth-collapse, and cleanup plan
+Plan: 7 of 7
+Status: Manual QA checkpoint (05b-07 Task 3)
+Last activity: 2026-06-14 -- Golden-path Vitest + MANUAL-QA checklist; awaiting human sign-off
 
 Progress: █████████░ 93% (v1.0 shipped; 5b in progress)
 
@@ -37,7 +37,7 @@ Progress: █████████░ 93% (v1.0 shipped; 5b in progress)
 **Velocity:**
 
 - Total plans completed: 21 (v1.0)
-- Phase 5b plans: 6/7
+- Phase 5b plans: 6/7 (05b-07 automated complete; manual QA pending)
 
 **By Phase:**
 
@@ -63,6 +63,7 @@ Progress: █████████░ 93% (v1.0 shipped; 5b in progress)
 - **05b-04 (2026-06-13):** SHELL_LAYOUT two-column tokens prepared (three-column still active); CanvasBreadcrumbOverlay + navigateToBranch fitView registry; mobile active node dagre re-layout.
 - **05b-05 (2026-06-13):** Live SSE/composer in active node; ForkButton + fitView; useUpdateNodeInternals; D-14 cutover to two-column ChatBranchCanvas on `/`.
 - **05b-06 (2026-06-13):** Merge-back in child node header with MRG-04 parity; depth-collapse chevron on chat nodes; deleted `/ui-new` sandbox and legacy compact canvas/transcript modules.
+- **05b-07 (2026-06-14):** CAN5B-12 golden-path Vitest (8 cases) + full suite green; `05b-MANUAL-QA.md` for fitView/handle drift/mobile — human sign-off pending.
 
 ### Prior decisions (still valid)
 
@@ -74,7 +75,7 @@ None yet.
 
 ### Blockers/Concerns
 
-None — handle drift mitigated via `useUpdateNodeInternals` in 05b-05.
+- **05b-07 manual QA:** Human sign-off on `05b-MANUAL-QA.md` required before Phase 5b close-out.
 
 ## Deferred Items
 

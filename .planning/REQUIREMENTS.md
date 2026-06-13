@@ -84,7 +84,7 @@ Requirements for the private alpha. Each maps to exactly one roadmap phase via t
 - [x] **CAN5B-09**: Breadcrumb strip overlays canvas panel (not transcript header); all navigation paths (node click, minimap, breadcrumbs, history, fork port) sync `?thread=&branch=` and `fitView`
 - [x] **CAN5B-10**: Mobile active node expands to ~100vw − padding width; inactive nodes remain 360×480; height cap ~480px
 - [x] **CAN5B-11**: `/ui-new` route and `features/new-ui/` deleted after promotion to `features/canvas/chat/`
-- [ ] **CAN5B-12**: Golden-path test covers thread → send → fork → send on child → merge back on canvas-primary `/`
+- [x] **CAN5B-12**: Golden-path test covers thread → send → fork → send on child → merge back on canvas-primary `/`
 
 ### Canvas & Navigation (Phase 5 — superseded items)
 
@@ -223,7 +223,7 @@ Each v1 requirement maps to exactly one roadmap phase. Updated by `/gsd-new-proj
 | CAN5B-09 | Phase 5b | Complete |
 | CAN5B-10 | Phase 5b | Complete |
 | CAN5B-11 | Phase 5b | Complete |
-| CAN5B-12 | Phase 5b | Pending |
+| CAN5B-12 | Phase 5b | Complete (automated); manual QA pending |
 | OBS-01 | Phase 6 | Complete (06-01) |
 | OBS-02 | Phase 6 | Complete (06-01) |
 | OBS-03 | Phase 6 | Complete (06-01) |
