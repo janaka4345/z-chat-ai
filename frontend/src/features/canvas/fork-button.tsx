@@ -25,6 +25,7 @@ type ForkButtonProps = {
   sourceMessageId: string
   isStreaming: boolean
   setActiveBranchId: ReturnType<typeof useActiveBranch>['setActiveBranchId']
+  onSuccess?: (childBranchId: number) => void
 }
 
 export function ForkButton({
@@ -33,6 +34,7 @@ export function ForkButton({
   sourceMessageId,
   isStreaming,
   setActiveBranchId,
+  onSuccess,
 }: ForkButtonProps) {
   const queryClient = useQueryClient()
 
@@ -42,7 +44,11 @@ export function ForkButton({
       await queryClient.invalidateQueries({
         queryKey: queryKeys.branches(threadId),
       })
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.messages(branchId),
+      })
       setActiveBranchId(result.branch.id)
+      onSuccess?.(result.branch.id)
     },
     onError: (error: Error) => {
       if (!(error instanceof ApiClientError) || error.status !== 409) {
