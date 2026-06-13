@@ -9,18 +9,24 @@ import {
   type MouseEvent,
 } from 'react'
 
+import { MessageResponse } from '#/components/ai-elements/message.tsx'
 import {
   forkHandleId,
+  FORK_DIVIDER_LABEL,
   getBranchTitle,
   type DisplaySegment,
 } from '#/features/canvas/chat/lib/branch-display.ts'
 import type { ChatBranchNodeData } from '#/features/canvas/chat/lib/chat-graph-layout.ts'
+import { MergeBlockMessage } from '#/features/canvas/merge-block.tsx'
 import type { BranchSummary, MessageSummary } from '#/lib/api-client.ts'
 import { cn } from '#/lib/utils.ts'
 
 export type ChatBranchNodeExtraProps = {
   isActive?: boolean
   segments?: readonly DisplaySegment[]
+  isLoadingMessages?: boolean
+  isMessagesError?: boolean
+  onRetryMessages?: () => void
   childrenByForkMessage?: ReadonlyMap<string, readonly number[]>
   branches?: readonly BranchSummary[]
   onSend?: (content: string) => void
@@ -73,17 +79,27 @@ function ChatMessageBubble({
   childBranchIds,
   branches,
   onNavigateToChild,
+  readOnly = false,
 }: {
   message: MessageSummary
   isForkSource: boolean
   childBranchIds: readonly number[]
   branches: readonly BranchSummary[]
   onNavigateToChild?: (childBranchId: number) => void
+  readOnly?: boolean
 }) {
   const [pickerOpen, setPickerOpen] = useState(false)
   const isUser = message.role === 'user'
+
+  if (message.kind === 'merge_block') {
+    return <MergeBlockMessage message={message} />
+  }
+
   const showForkPort =
-    isForkSource && message.role === 'assistant' && childBranchIds.length > 0
+    !readOnly &&
+    isForkSource &&
+    message.role === 'assistant' &&
+    childBranchIds.length > 0
 
   const handleForkNavigate = (event: MouseEvent<HTMLElement>) => {
     event.stopPropagation()
@@ -114,7 +130,11 @@ function ChatMessageBubble({
             'border-[#0D9488] border-l-[3px] border-l-[#0D9488] pb-5',
         )}
       >
-        {message.content}
+        {isUser ? (
+          <p className="whitespace-pre-wrap">{message.content}</p>
+        ) : (
+          <MessageResponse>{message.content ?? ''}</MessageResponse>
+        )}
         {showForkPort ? (
           <>
             <span className="pointer-events-none absolute bottom-1 right-2 font-mono text-[9px] font-semibold uppercase tracking-wide text-[#0D9488]">
@@ -149,6 +169,22 @@ function ChatMessageBubble({
   )
 }
 
+function MessageListSkeleton() {
+  return (
+    <div className="space-y-3" aria-hidden>
+      {Array.from({ length: 3 }, (_, index) => (
+        <div
+          key={index}
+          className={cn(
+            'h-12 animate-pulse rounded-[8px] bg-[#E2E5EA]',
+            index % 2 === 0 ? 'ml-0 w-[75%]' : 'ml-auto w-[65%]',
+          )}
+        />
+      ))}
+    </div>
+  )
+}
+
 function ForkDivider() {
   return (
     <div
@@ -157,7 +193,7 @@ function ForkDivider() {
     >
       <div className="h-px flex-1 bg-[#E2E5EA]" />
       <span className="shrink-0 font-mono text-[10px] font-semibold uppercase tracking-wide text-[#5C6B7A]">
-        Continued from fork
+        {FORK_DIVIDER_LABEL}
       </span>
       <div className="h-px flex-1 bg-[#E2E5EA]" />
     </div>
@@ -168,6 +204,9 @@ function ChatBranchNodeComponent({
   data,
   isActive = false,
   segments = [],
+  isLoadingMessages = false,
+  isMessagesError = false,
+  onRetryMessages,
   childrenByForkMessage = new Map(),
   branches = [],
   onSend,
@@ -175,12 +214,21 @@ function ChatBranchNodeComponent({
 }: NodeProps & { data: ChatBranchNodeData } & ChatBranchNodeExtraProps) {
   const [draft, setDraft] = useState('')
   const scrollRef = useRef<HTMLDivElement>(null)
+  const prevActiveRef = useRef(isActive)
 
   useEffect(() => {
     if (!isActive || scrollRef.current === null) {
+      prevActiveRef.current = isActive
       return
     }
-    scrollRef.current.scrollTop = scrollRef.current.scrollHeight
+
+    if (!prevActiveRef.current && isActive) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight
+    } else if (isActive) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight
+    }
+
+    prevActiveRef.current = isActive
   }, [isActive, segments])
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -232,7 +280,33 @@ function ChatBranchNodeComponent({
             isActive && 'nowheel',
           )}
         >
-          {segments.map((segment, index) => {
+          {isLoadingMessages ? (
+            <div className="space-y-2">
+              <p className="text-[15px] font-normal leading-[1.5] text-[#5C6B7A]">
+                Loading messages…
+              </p>
+              <MessageListSkeleton />
+            </div>
+          ) : null}
+          {!isLoadingMessages && isMessagesError ? (
+            <div className="flex flex-col gap-2 py-2">
+              <p className="text-[15px] font-normal leading-[1.5] text-[#5C6B7A]">
+                Couldn&apos;t load messages
+              </p>
+              <button
+                type="button"
+                className="nodrag nopan w-fit text-[15px] font-semibold text-[#0D9488] underline-offset-2 hover:underline"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onRetryMessages?.()
+                }}
+              >
+                Try again
+              </button>
+            </div>
+          ) : null}
+          {!isLoadingMessages && !isMessagesError
+            ? segments.map((segment, index) => {
             if (segment.kind === 'fork-divider') {
               return <ForkDivider key={`divider-${index}`} />
             }
@@ -258,10 +332,12 @@ function ChatBranchNodeComponent({
                   childBranchIds={childBranchIds}
                   branches={branches}
                   onNavigateToChild={onNavigateToChild}
+                  readOnly={segment.inherited}
                 />
               </div>
             )
-          })}
+          })
+            : null}
         </div>
 
         <form

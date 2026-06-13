@@ -6,6 +6,7 @@ import {
   ReactFlowProvider,
   useReactFlow,
   type Node,
+  type NodeProps,
   type NodeTypes,
 } from '@xyflow/react'
 import { useQuery } from '@tanstack/react-query'
@@ -20,6 +21,10 @@ import {
 } from '#/features/canvas/chat/lib/chat-graph-layout.ts'
 import { CanvasMinimap } from '#/features/canvas/canvas-minimap.tsx'
 import { FIT_VIEW_DURATION_MS } from '#/features/canvas/constants.ts'
+import {
+  useActiveBranchAncestorPrefetch,
+  useBranchMessageSegments,
+} from '#/features/canvas/hooks/use-branch-message-segments.ts'
 import { filterBranchesForCollapse } from '#/features/canvas/lib/depth-collapse.ts'
 import { listThreadBranches, type BranchSummary } from '#/lib/api-client.ts'
 import { queryKeys } from '#/lib/query-keys.ts'
@@ -39,6 +44,47 @@ function prefersReducedMotion(): boolean {
   }
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
+
+type ChatBranchNodeWithSegmentsProps = NodeProps & {
+  data: ChatBranchNodeData
+  threadId?: string
+  activeBranchId?: number
+  branches: readonly BranchSummary[]
+  childrenByForkMessage: Map<string, number[]>
+  onNavigateToChild: (branchId: number) => void
+}
+
+function ChatBranchNodeWithSegments({
+  threadId,
+  activeBranchId,
+  branches,
+  childrenByForkMessage,
+  onNavigateToChild,
+  ...props
+}: ChatBranchNodeWithSegmentsProps) {
+  const { segments, isLoading, isError, refetch } = useBranchMessageSegments({
+    threadId,
+    branchId: props.data.branchId,
+    branches,
+    activeBranchId,
+    enabled: true,
+  })
+
+  return (
+    <ChatBranchNode
+      {...props}
+      isActive={props.data.branchId === activeBranchId}
+      segments={segments}
+      isLoadingMessages={isLoading}
+      isMessagesError={isError}
+      onRetryMessages={refetch}
+      childrenByForkMessage={childrenByForkMessage}
+      branches={branches}
+      onNavigateToChild={onNavigateToChild}
+    />
+  )
+}
+ChatBranchNodeWithSegments.displayName = 'ChatBranchNodeWithSegments'
 
 function topologyKey(
   branches: readonly BranchSummary[],
@@ -93,6 +139,8 @@ function ChatBranchCanvasViewport({
     [allBranches],
   )
 
+  useActiveBranchAncestorPrefetch(activeBranchId, allBranches)
+
   const displayNodes = useMemo(
     () =>
       nodes.map((node) => ({
@@ -104,14 +152,14 @@ function ChatBranchCanvasViewport({
 
   const nodeTypes = useMemo<NodeTypes>(() => {
     const ChatBranchNodeWithHandlers = (
-      props: Parameters<typeof ChatBranchNode>[0],
+      props: NodeProps & { data: ChatBranchNodeData },
     ) => (
-      <ChatBranchNode
+      <ChatBranchNodeWithSegments
         {...props}
-        isActive={props.data.branchId === activeBranchId}
-        segments={[]}
-        childrenByForkMessage={childrenByForkMessage}
+        threadId={threadId}
+        activeBranchId={activeBranchId}
         branches={allBranches}
+        childrenByForkMessage={childrenByForkMessage}
         onNavigateToChild={onActiveBranchChange}
       />
     )
@@ -122,6 +170,7 @@ function ChatBranchCanvasViewport({
     allBranches,
     childrenByForkMessage,
     onActiveBranchChange,
+    threadId,
   ])
 
   useEffect(() => {

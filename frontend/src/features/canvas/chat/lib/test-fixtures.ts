@@ -1,5 +1,3 @@
-import { describe, expect, it } from 'vitest'
-
 import type { BranchSummary, MessageSummary } from '#/lib/api-client.ts'
 
 const FIXTURE_THREAD_ID = '00000000-0000-4000-8000-000000000099'
