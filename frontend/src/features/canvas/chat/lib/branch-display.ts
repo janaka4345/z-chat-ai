@@ -1,5 +1,7 @@
 import type { BranchSummary, MessageSummary } from '#/lib/api-client.ts'
 
+export const FORK_DIVIDER_LABEL = 'Continued from fork'
+
 export type DisplaySegment =
   | { kind: 'message'; message: MessageSummary; inherited: boolean }
   | { kind: 'fork-divider' }
