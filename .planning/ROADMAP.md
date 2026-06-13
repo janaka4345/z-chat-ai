@@ -188,7 +188,7 @@ Plans:
 - [ ] **Wave 3** — Shell surgery *(blocked on Wave 2)*
   - [x] 05b-04-PLAN.md — Shell layout prep (two-column tokens); breadcrumb overlay; mobile active width — CAN5B-09, CAN5B-10
 - [ ] **Wave 4** — Live chat *(blocked on Wave 3)*
-  - [ ] 05b-05-PLAN.md — SSE + composer in active node; ForkButton; stream lock; `useUpdateNodeInternals` — CAN5B-05, CAN5B-06
+  - [x] 05b-05-PLAN.md — SSE + composer in active node; ForkButton; stream lock; `useUpdateNodeInternals`; D-14 cutover — CAN5B-05, CAN5B-06, CAN5B-08
 - [ ] **Wave 5** — Merge + cleanup *(blocked on Wave 4)*
   - [ ] 05b-06-PLAN.md — Merge-back in child node header; depth-collapse on chat nodes; delete `/ui-new` — CAN5B-07, CAN5B-11
 - [ ] **Wave 6** — Verification *(blocked on Wave 5)*

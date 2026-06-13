@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: milestone
 status: executing
-stopped_at: Completed 05b-04-PLAN.md
-last_updated: "2026-06-13T23:36:00.000Z"
-last_activity: 2026-06-13 -- Completed 05b-04 shell prep breadcrumb mobile layout plan
+stopped_at: Completed 05b-05-PLAN.md
+last_updated: "2026-06-13T23:50:00.000Z"
+last_activity: 2026-06-13 -- Completed 05b-05 live chat and D-14 cutover plan
 progress:
   total_phases: 7
   completed_phases: 6
   total_plans: 28
-  completed_plans: 24
-  percent: 86
+  completed_plans: 25
+  percent: 89
 ---
 
 # Project State
@@ -26,25 +26,25 @@ See: .planning/PROJECT.md (updated 2026-06-13)
 ## Current Position
 
 Phase: 05b (Canvas Chat Node Integration) — EXECUTING
-Plan: 4 of 7
+Plan: 5 of 7
 Status: Executing Phase 05b
-Last activity: 2026-06-13 -- Completed 05b-04 shell prep breadcrumb mobile layout plan
+Last activity: 2026-06-13 -- Completed 05b-05 live chat and D-14 cutover plan
 
-Progress: ████████░░ 86% (v1.0 shipped; 5b in progress)
+Progress: ████████░░ 89% (v1.0 shipped; 5b in progress)
 
 ## Performance Metrics
 
 **Velocity:**
 
 - Total plans completed: 21 (v1.0)
-- Phase 5b plans: 4/7
+- Phase 5b plans: 5/7
 
 **By Phase:**
 
 | Phase | Plans | Status |
 |-------|-------|--------|
 | 1–6 | 21/21 | Complete |
-| 5b | 4/7 | Active |
+| 5b | 5/7 | Active |
 
 ## Accumulated Context
 
@@ -61,6 +61,7 @@ Progress: ████████░░ 86% (v1.0 shipped; 5b in progress)
 - **05b-02 (2026-06-13):** Promoted `features/canvas/chat/` with live branch query; overview fitView keyed by threadId; segments placeholder until 05b-03.
 - **05b-03 (2026-06-13):** `useBranchMessageSegments` with D-01 ancestor prefetch + D-02 viewport mount fetch; inherited prefix + divider live in chat nodes.
 - **05b-04 (2026-06-13):** SHELL_LAYOUT two-column tokens prepared (three-column still active); CanvasBreadcrumbOverlay + navigateToBranch fitView registry; mobile active node dagre re-layout.
+- **05b-05 (2026-06-13):** Live SSE/composer in active node; ForkButton + fitView; useUpdateNodeInternals; D-14 cutover to two-column ChatBranchCanvas on `/`.
 
 ### Prior decisions (still valid)
 
@@ -72,7 +73,7 @@ None yet.
 
 ### Blockers/Concerns
 
-- React Flow handle drift on scroll — mitigate with `useUpdateNodeInternals` (PRD risk table).
+None — handle drift mitigated via `useUpdateNodeInternals` in 05b-05.
 
 ## Deferred Items
 
@@ -81,6 +82,6 @@ Unchanged from v1.0 — see REQUIREMENTS.md v2 section and `TODOS.md`.
 ## Session Continuity
 
 Last session: 2026-06-13
-Stopped at: Completed 05b-04-PLAN.md
+Stopped at: Completed 05b-05-PLAN.md
 Resume file: None
-Next: Execute 05b-05 (atomic cutover + live SSE/fork in active node)
+Next: Execute 05b-06 (merge-back in node header + delete /ui-new)
