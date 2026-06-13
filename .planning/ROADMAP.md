@@ -186,7 +186,7 @@ Plans:
 - [ ] **Wave 2** — Message segments *(blocked on Wave 1)*
   - [x] 05b-03-PLAN.md — `useBranchMessageSegments` hook + inherited prefix display — CAN5B-04
 - [ ] **Wave 3** — Shell surgery *(blocked on Wave 2)*
-  - [ ] 05b-04-PLAN.md — Remove transcript column/sheet; breadcrumb canvas overlay; mobile active width — CAN5B-08, CAN5B-09, CAN5B-10
+  - [x] 05b-04-PLAN.md — Shell layout prep (two-column tokens); breadcrumb overlay; mobile active width — CAN5B-09, CAN5B-10
 - [ ] **Wave 4** — Live chat *(blocked on Wave 3)*
   - [ ] 05b-05-PLAN.md — SSE + composer in active node; ForkButton; stream lock; `useUpdateNodeInternals` — CAN5B-05, CAN5B-06
 - [ ] **Wave 5** — Merge + cleanup *(blocked on Wave 4)*
@@ -243,5 +243,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → **5b** → 6 (5b 
 | 3. Identity, Ownership & Branch/Fork API | 3/3 | Complete    | 2026-05-30 |
 | 4. AI Streaming, Context & Merge Pipeline | 3/3 | Complete    | 2026-06-03 |
 | 5. Canvas UI — Shell, Topology, Navigation | 5/5 | Complete   | 2026-06-04 |
-| **5b. Canvas Chat Node Integration** | **3/7** | **Active** | — |
+| **5b. Canvas Chat Node Integration** | **4/7** | **Active** | — |
 | 6. Observability, Eval & Private Alpha Release | 6/6 | Complete    | 2026-06-07 |
