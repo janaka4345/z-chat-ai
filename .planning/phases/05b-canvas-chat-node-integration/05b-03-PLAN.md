@@ -8,6 +8,7 @@ depends_on:
   - 05b-02
 files_modified:
   - frontend/src/features/canvas/hooks/use-branch-message-segments.ts
+  - frontend/src/features/canvas/hooks/use-branch-message-segments.test.ts
   - frontend/src/features/canvas/chat/chat-branch-node.tsx
   - frontend/src/features/canvas/chat/chat-branch-canvas.tsx
   - frontend/src/features/canvas/chat/lib/branch-display.ts
@@ -19,7 +20,7 @@ must_haves:
     - "Child branch nodes show inherited messages through fork source message"
     - "Continued from fork divider appears between inherited and local segments"
     - "Active branch ancestor chain messages prefetch on activation (D-01)"
-    - "Never-activated branches fetch messages only on first activation (D-02)"
+    - "Never-activated branches fetch messages on first activation OR when first mounted as visible React Flow node (D-02)"
   artifacts:
     - path: frontend/src/features/canvas/hooks/use-branch-message-segments.ts
       provides: "Ancestor chain prefetch + segment composition hook"
@@ -69,12 +70,12 @@ Implement **`useBranchMessageSegments`** with hybrid ancestor prefetch and wire 
 
 <tasks>
 
-<task type="auto">
+<task type="auto" tdd="true">
 
-<name>Task 1: Create useBranchMessageSegments hook with ancestor prefetch</name>
+<name>Task 1: Create useBranchMessageSegments hook with ancestor prefetch + viewport mount fetch</name>
 
 <files>
-frontend/src/features/canvas/hooks/use-branch-message-segments.ts
+frontend/src/features/canvas/hooks/use-branch-message-segments.ts, frontend/src/features/canvas/hooks/use-branch-message-segments.test.ts
 </files>
 
 <read_first>
@@ -87,12 +88,22 @@ frontend/src/features/canvas/hooks/use-branch-message-segments.ts
 
 </read_first>
 
+<behavior>
+
+- Test 1: buildAncestorChain returns root→leaf ids for nested branch tree
+- Test 2: prefetchQuery fires for ancestor ids on active branch change only (D-01)
+- Test 3: useQuery enabled when branchId is in active ancestor chain
+- Test 4: useQuery enabled when inactive branch first mounts in visible nodeTypes closure (D-02 viewport fetch) — simulate enabled=true on first mount without prior activation
+- Test 5: shared queryKeys.messages prevents duplicate fetches for same branchId
+
+</behavior>
+
 <action>
 
 1. Create **`useBranchMessageSegments({ threadId, branchId, branches, enabled })`** hook.
 2. Implement **`buildAncestorChain(branchId, branches)`** — walk **`parent_branch_id`** to root; return root→leaf id array (client mirror of **`load_branch_ancestry_chain`**).
 3. On **`activeBranchId`** / ancestor chain change: **`queryClient.prefetchQuery`** for each ancestor id's **`queryKeys.messages(id)`** (**D-01**); do **not** prefetch all thread branches on thread open.
-4. For a given **`branchId`**: **`useQuery`** messages when **`enabled`** (first activation or active chain member) (**D-02**); activation-only default — skip IntersectionObserver (deferred).
+4. For a given **`branchId`**: **`useQuery`** messages when **`enabled`** — true when branch is in active ancestor chain **or** when inactive node first mounts in visible React Flow **`nodeTypes`** closure (**D-02**). Rely on React Flow **`onlyRenderVisibleElements`** to limit mounts to viewport-visible nodes; **no IntersectionObserver** required.
 5. Compose display via **`buildBranchDisplaySegments({ branch, branches, messagesByBranchId })`** exported from hook or re-exported from **`branch-display.ts`**.
 6. Export **`getChildrenByForkMessage(branches)`** for fork port map in canvas closure.
 7. Return **`{ segments, isLoading, isError, refetch, childrenByForkMessage }`**.
@@ -103,19 +114,21 @@ frontend/src/features/canvas/hooks/use-branch-message-segments.ts
 
 - Ancestor chain built correctly for nested branches
 - prefetchQuery fires for ancestor ids on active branch change only
+- Inactive viewport-visible node mount triggers first fetch per D-02
 - Shared queryKeys.messages prevents duplicate fetches for same branchId
+- use-branch-message-segments.test.ts covers prefetch + viewport mount paths
 
 </acceptance_criteria>
 
 <verify>
 
-<automated>cd frontend && pnpm exec tsc --noEmit && rg "prefetchQuery|buildAncestorChain" frontend/src/features/canvas/hooks/use-branch-message-segments.ts | wc -l | awk '{exit ($1 >= 2 ? 0 : 1)}'</automated>
+<automated>cd frontend && pnpm test use-branch-message-segments.test</automated>
 
 </verify>
 
 <done>
 
-- Hook implements hybrid prefetch per D-01/D-02
+- Hook implements hybrid prefetch + viewport-visible lazy fetch per D-01/D-02
 
 </done>
 
@@ -193,7 +206,7 @@ frontend/src/features/canvas/chat/chat-branch-node.tsx, frontend/src/features/ca
 
 <action>
 
-1. **`ChatBranchCanvas`**: in **`nodeTypes`** closure, call **`useBranchMessageSegments`** per visible node (or pass segments via memoized map keyed by branchId) — avoid N+1 refetch by shared TanStack cache.
+1. **`ChatBranchCanvas`**: in **`nodeTypes`** closure, call **`useBranchMessageSegments`** per visible node with **`enabled`** true on first mount in React Flow visible set (**D-02**) — pass segments via memoized map keyed by branchId; avoid N+1 refetch by shared TanStack cache.
 2. **`ChatBranchNode`**: render segment list — inherited bubbles (read-only, no ForkButton), **`ForkDivider`** with **`aria-label="Continued from fork"`**, local messages; use **`MessageResponse`** for assistant content.
 3. Loading: show **"Loading messages…"** + 3 skeleton rows (Claude discretion); error: **"Couldn't load messages"** + retry per UI-SPEC.
 4. On branch activation (**isActive** true): reset scroll to bottom (**D-11**).
@@ -204,7 +217,7 @@ frontend/src/features/canvas/chat/chat-branch-node.tsx, frontend/src/features/ca
 <acceptance_criteria>
 
 - Child node visually shows inherited prefix + divider + local messages in dev
-- Inactive never-loaded node shows skeleton until activated
+- Inactive never-loaded node shows skeleton until visible mount or activation fetches messages
 - Scroll resets to bottom on branch switch
 
 </acceptance_criteria>
@@ -239,14 +252,14 @@ frontend/src/features/canvas/chat/chat-branch-node.tsx, frontend/src/features/ca
 | Threat ID | Category | Component | Disposition | Mitigation Plan |
 |-----------|----------|-----------|-------------|-----------------|
 | T-05b-05 | Information disclosure | Ancestor message prefetch | mitigate | Only prefetch branches in ancestor chain of active branch (D-01) |
-| T-05b-06 | Denial of service | Unbounded prefetch | mitigate | Do not prefetch all thread branches; activation-only for off-chain nodes (D-02) |
+| T-05b-06 | Denial of service | Unbounded prefetch | mitigate | Do not prefetch all thread branches; viewport-visible mount fetch only via React Flow onlyRenderVisibleElements (D-02) |
 | T-05b-SC | Tampering | npm installs | accept | No new packages |
 
 </threat_model>
 
 <verification>
 
-- `pnpm test branch-display.test` passes
+- `pnpm test use-branch-message-segments.test` and `pnpm test branch-display.test` pass
 - Manual: child node shows inherited messages through fork source with divider
 
 </verification>

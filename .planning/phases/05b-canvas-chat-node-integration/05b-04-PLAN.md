@@ -8,32 +8,31 @@ depends_on:
   - 05b-03
 files_modified:
   - frontend/src/features/canvas/app-shell.tsx
-  - frontend/src/features/canvas/shell.test.tsx
   - frontend/src/features/canvas/chat/chat-branch-canvas.tsx
   - frontend/src/features/canvas/chat/chat-branch-node.tsx
   - frontend/src/features/canvas/chat/lib/chat-graph-layout.ts
   - frontend/src/features/canvas/branch-breadcrumbs.tsx
+  - frontend/src/features/canvas/history-rail.tsx
 autonomous: true
 requirements:
-  - CAN5B-08
   - CAN5B-09
   - CAN5B-10
 must_haves:
   truths:
-    - "Shell is two-column History · Canvas only — no transcript column or mobile sheet"
-    - "CanvasSlot renders ChatBranchCanvas instead of BranchCanvas"
-    - "Breadcrumb strip overlays canvas panel top; clicks sync URL and fitView"
+    - "Two-column shell grid CSS prepared in AppShell — transcript column and BranchCanvas still active until 05b-05 cutover (D-14)"
+    - "Breadcrumb strip overlays ChatBranchCanvas panel top; clicks sync URL and fitView"
+    - "HistoryRail branch selection triggers fitView on target node (D-07, CAN5B-09)"
     - "Mobile active node width is min(360px, calc(100vw - 32px)) with dagre re-layout"
   artifacts:
     - path: frontend/src/features/canvas/app-shell.tsx
-      provides: "Two-column grid without transcript"
+      provides: "Two-column grid CSS tokens/classes prepared — three-column layout retained"
     - path: frontend/src/features/canvas/chat/chat-branch-canvas.tsx
       provides: "CanvasBreadcrumbOverlay + mobile width layout pass"
   key_links:
-    - from: frontend/src/features/canvas/app-shell.tsx
-      to: frontend/src/features/canvas/chat/chat-branch-canvas.tsx
-      via: "CanvasSlot imports ChatBranchCanvas"
-      pattern: "ChatBranchCanvas"
+    - from: frontend/src/features/canvas/chat/chat-branch-canvas.tsx
+      to: frontend/src/features/canvas/hooks/use-active-branch.ts
+      via: "setActiveBranchId on breadcrumb/minimap/node click"
+      pattern: "setActiveBranchId"
     - from: frontend/src/features/canvas/chat/chat-branch-canvas.tsx
       to: frontend/src/features/canvas/hooks/use-active-branch.ts
       via: "setActiveBranchId on breadcrumb/minimap/node click"
@@ -42,11 +41,11 @@ must_haves:
 
 <objective>
 
-Cut over shell to **two-column History · Canvas**, swap production canvas to **`ChatBranchCanvas`**, add breadcrumb overlay, and implement mobile active-node responsive width with dagre re-layout (**CAN5B-08**, **CAN5B-09**, **CAN5B-10**, **D-14**, **D-19**).
+Prepare shell layout, breadcrumb overlay, and mobile active-node width for **Waves 1–3** integration — **without** user-facing cutover yet (**CAN5B-09**, **CAN5B-10**, **D-14**, **D-19**).
 
-**Purpose:** Atomic user-facing cutover only after chat nodes render live topology (Waves 0–1 complete). Transcript column removed; breadcrumbs move to canvas overlay per PRD Q27.
+**Purpose:** Per **D-14**, user-facing cutover (transcript removal + **`ChatBranchCanvas`** swap + live SSE/fork) is atomic across Waves 1–3. This plan lands prep work only; **`05b-04` and `05b-05` MUST merge in the same PR** before `/` ships without transcript column.
 
-**Output:** Updated AppShell, landmark tests, mobile layout pass.
+**Output:** Two-column grid CSS prepared (three-column still active), breadcrumb overlay on **`ChatBranchCanvas`**, mobile dagre re-layout, HistoryRail fitView.
 
 </objective>
 
@@ -73,10 +72,10 @@ Cut over shell to **two-column History · Canvas**, swap production canvas to **
 
 <task type="auto">
 
-<name>Task 1: Two-column shell surgery — remove transcript column/sheet</name>
+<name>Task 1: Prepare two-column shell grid CSS — keep transcript + BranchCanvas active</name>
 
 <files>
-frontend/src/features/canvas/app-shell.tsx, frontend/src/features/canvas/shell.test.tsx
+frontend/src/features/canvas/app-shell.tsx
 </files>
 
 <read_first>
@@ -84,38 +83,36 @@ frontend/src/features/canvas/app-shell.tsx, frontend/src/features/canvas/shell.t
 - `frontend/src/features/canvas/app-shell.tsx` — three-column grid, TranscriptSlot, mobile sheet
 - `.planning/phases/05b-canvas-chat-node-integration/05b-UI-SPEC.md` — Layout & Responsive, landmarks
 - `.planning/phases/05b-canvas-chat-node-integration/05b-CONTEXT.md` — **D-14**, **D-15**
-- `frontend/src/features/canvas/shell.test.tsx` — transcript landmark assertions
 
 </read_first>
 
 <action>
 
-1. Replace grid classes with two-column layout: **`lg:grid-cols-[minmax(188px,220px)_minmax(0,1fr)]`**, tablet variant without transcript third column per UI-SPEC.
-2. Remove **`transcript`** prop/slot, **`TranscriptSlot`**, **`transcriptOpen`** state, mobile transcript **`Sheet`**, toolbar toggle for transcript.
-3. **`CanvasSlot`**: swap **`BranchCanvas`** → **`ChatBranchCanvas`** with **`useActiveBranch`** props (**D-16**).
-4. Remove **`useMessageStream`** / **`Composer`** from shell — they move to active node in plan 05b-05 (leave stub or read-only nodes until Wave 3 if 05b-04 lands first; coordinate: shell must not reference deleted transcript paths).
-5. Update **`shell.test.tsx`**: assert **`nav` History + `main` canvas only** — remove **`complementary` transcript** expectations (**CAN5B-08**).
-6. Keep History drawer on mobile unchanged.
+1. Extract/prepare two-column grid CSS for future cutover: **`lg:grid-cols-[minmax(188px,220px)_minmax(0,1fr)]`**, tablet variant without transcript third column per UI-SPEC — e.g. named constant, CSS variable, or `SHELL_LAYOUT` flag defaulting to **`three-column`**.
+2. **Do NOT** remove **`transcript`** prop/slot, **`TranscriptSlot`**, **`transcriptOpen`** state, mobile transcript **`Sheet`**, or toolbar toggle — transcript column stays functional on `/` until **05b-05 Task 4** (**D-14**).
+3. **Do NOT** swap **`BranchCanvas`** → **`ChatBranchCanvas`** in **`CanvasSlot`** — production canvas remains Phase 5 shell until live SSE/fork wired.
+4. **Do NOT** update **`shell.test.tsx`** transcript landmark assertions yet — cutover tests land in **05b-05 Task 4**.
+5. Keep History drawer on mobile unchanged.
 
 </action>
 
 <acceptance_criteria>
 
-- No transcript column, slot, or mobile sheet in AppShell
-- shell.test.tsx passes with two-column landmarks
-- `/` renders ChatBranchCanvas in main region
+- Two-column grid classes/tokens exist and are documented or gated
+- Three-column shell with transcript still renders on `/`
+- No user-facing transcript removal in this plan
 
 </acceptance_criteria>
 
 <verify>
 
-<automated>cd frontend && pnpm test shell.test</automated>
+<automated>cd frontend && pnpm exec tsc --noEmit && rg "minmax\(188px,220px\)|SHELL_LAYOUT|three-column" frontend/src/features/canvas/app-shell.tsx</automated>
 
 </verify>
 
 <done>
 
-- CAN5B-08: two-column canvas-primary shell
+- Shell grid CSS prepared for D-14 cutover without breaking current three-column UX
 
 </done>
 
@@ -123,10 +120,10 @@ frontend/src/features/canvas/app-shell.tsx, frontend/src/features/canvas/shell.t
 
 <task type="auto">
 
-<name>Task 2: Breadcrumb canvas overlay + unified navigation fitView</name>
+<name>Task 2: Breadcrumb canvas overlay + HistoryRail fitView + unified navigation</name>
 
 <files>
-frontend/src/features/canvas/chat/chat-branch-canvas.tsx, frontend/src/features/canvas/branch-breadcrumbs.tsx
+frontend/src/features/canvas/chat/chat-branch-canvas.tsx, frontend/src/features/canvas/branch-breadcrumbs.tsx, frontend/src/features/canvas/history-rail.tsx
 </files>
 
 <read_first>
@@ -141,8 +138,9 @@ frontend/src/features/canvas/chat/chat-branch-canvas.tsx, frontend/src/features/
 
 1. Add **`CanvasBreadcrumbOverlay`** wrapper inside canvas panel: absolute top strip **`z-20`**, **`#FFFFFF`** background, border-bottom **`#E2E5EA`**, padding **16px** per UI-SPEC.
 2. Render existing **`BranchBreadcrumbs`** with **`threadId`**, **`activeBranchId`**, **`onBranchSelect`** → **`setActiveBranchId`** + **`fitView({ nodes: [target], padding: 0.25 })`** (**D-07**, **CAN5B-09**).
-3. Ensure minimap click, node click, fork-port jump (stub OK until 05b-05), and History row all use same **`setActiveBranchId`** path — invalid **`?branch=`** falls back to root/first branch (**D-06**).
-4. Do **not** dual-case parent+child fitView framing (**D-08**).
+3. **`HistoryRail`**: on branch row select, call **`setActiveBranchId`** then **`fitView({ nodes: [targetNodeId], padding: 0.25, duration: FIT_VIEW_DURATION_MS })`** (**D-07**, **CAN5B-09**) — wire via callback prop from canvas host or shared navigation helper.
+4. Ensure minimap click, node click, fork-port jump (stub OK until 05b-05), breadcrumb, and History row all use same **`setActiveBranchId`** + fitView path — invalid **`?branch=`** falls back to root/first branch (**D-06**).
+5. Do **not** dual-case parent+child fitView framing (**D-08**).
 
 </action>
 
@@ -150,6 +148,7 @@ frontend/src/features/canvas/chat/chat-branch-canvas.tsx, frontend/src/features/
 
 - Breadcrumbs visible above React Flow field
 - Breadcrumb segment click updates URL search param and centers node
+- HistoryRail branch selection triggers fitView on target node
 - All nav paths share useActiveBranch state
 
 </acceptance_criteria>
@@ -224,7 +223,7 @@ frontend/src/features/canvas/chat/chat-branch-node.tsx, frontend/src/features/ca
 
 | Boundary | Description |
 |----------|-------------|
-| shell layout | Removing transcript eliminates secondary chat surface — single composer entry in active node (Wave 3) |
+| shell layout | Transcript retained until 05b-05 Task 4; prep-only changes in this plan |
 | URL state | branch param drives active node; invalid ids fall back safely |
 
 ## STRIDE Threat Register
@@ -239,19 +238,25 @@ frontend/src/features/canvas/chat/chat-branch-node.tsx, frontend/src/features/ca
 
 <verification>
 
-- `pnpm test shell.test` passes
-- `/` shows two columns without transcript landmark
-- Breadcrumb overlay renders above canvas
+- Two-column grid CSS present in AppShell; three-column still functional
+- Breadcrumb overlay renders on ChatBranchCanvas (dev route or gated)
+- HistoryRail branch select triggers fitView
 
 </verification>
 
 <success_criteria>
 
-- Two-column shell (CAN5B-08)
-- Breadcrumb overlay navigation (CAN5B-09)
+- Shell layout prep complete without D-14 cutover
+- Breadcrumb overlay + HistoryRail fitView navigation (CAN5B-09)
 - Mobile active width (CAN5B-10)
 
 </success_criteria>
+
+<merge_gate>
+
+**D-14:** Plans **05b-04** and **05b-05** MUST land in the **same PR** for user-facing cutover. Do not merge 05b-04 alone if it would ship partial shell state without live SSE/fork.
+
+</merge_gate>
 
 <output>
 

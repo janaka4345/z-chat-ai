@@ -11,16 +11,20 @@ files_modified:
   - frontend/src/features/canvas/fork-button.tsx
   - frontend/src/features/canvas/hooks/use-message-stream.ts
   - frontend/src/features/canvas/hooks/use-branch-message-segments.ts
+  - frontend/src/features/canvas/app-shell.tsx
+  - frontend/src/features/canvas/shell.test.tsx
 autonomous: true
 requirements:
   - CAN5B-05
   - CAN5B-06
+  - CAN5B-08
 must_haves:
   truths:
     - "SSE send/stream runs only on active branch node with composer pinned at bottom"
     - "StreamLockStrip disables fork and send while is_streaming"
     - "ForkButton on assistant rows creates child via API, activates child, re-layouts graph"
     - "useUpdateNodeInternals keeps fork port edges aligned on scroll/segment changes"
+    - "Two-column shell live on / — transcript removed, ChatBranchCanvas swapped in (D-14 atomic cutover)"
   artifacts:
     - path: frontend/src/features/canvas/chat/chat-branch-node.tsx
       provides: "Active node composer + SSE + ForkButton + handle drift mitigation"
@@ -37,11 +41,13 @@ must_haves:
 
 <objective>
 
-Wire **live SSE + composer** into active chat node, integrate **ForkButton** with stream lock UX, and implement **`useUpdateNodeInternals`** handle drift mitigation (**CAN5B-05**, **CAN5B-06**, **D-03**, **D-09**, **D-10**, **D-12**, **D-18**).
+Wire **live SSE + composer** into active chat node, integrate **ForkButton** with stream lock UX, implement **`useUpdateNodeInternals`** handle drift mitigation, then execute **D-14 atomic cutover** — transcript removal + **`ChatBranchCanvas`** production swap (**CAN5B-05**, **CAN5B-06**, **CAN5B-08**, **D-03**, **D-09**, **D-10**, **D-12**, **D-14**, **D-16**, **D-18**).
 
-**Purpose:** Complete atomic cutover chat capability — users can send, stream, and fork from canvas-primary `/` without transcript column.
+**Purpose:** Complete Waves 1–3 chat capability and ship user-facing cutover atomically — users can send, stream, and fork from canvas-primary `/` without transcript column.
 
-**Output:** Active-node chat controls, fork create flow, edge/handle sync.
+**MERGE GATE:** **`05b-04` and `05b-05` MUST land in the same PR** for user-facing cutover per **D-14**. Do not merge cutover Task 4 without 05b-04 prep landing in the same PR.
+
+**Output:** Active-node chat controls, fork create flow, edge/handle sync, two-column shell live on `/`.
 
 </objective>
 
@@ -216,6 +222,56 @@ frontend/src/features/canvas/chat/chat-branch-node.tsx
 
 </task>
 
+<task type="auto">
+
+<name>Task 4: D-14 atomic cutover — remove transcript + swap ChatBranchCanvas to production /</name>
+
+<files>
+frontend/src/features/canvas/app-shell.tsx, frontend/src/features/canvas/shell.test.tsx
+</files>
+
+<read_first>
+
+- `frontend/src/features/canvas/app-shell.tsx` — three-column layout + two-column prep from 05b-04 Task 1
+- `.planning/phases/05b-canvas-chat-node-integration/05b-CONTEXT.md` — **D-14**, **D-15**, **D-16**
+- `.planning/phases/05b-canvas-chat-node-integration/05b-UI-SPEC.md` — two-column landmarks
+- `frontend/src/features/canvas/shell.test.tsx` — transcript landmark assertions
+
+</read_first>
+
+<action>
+
+1. **Only after Tasks 1–3 pass** (live SSE + fork wired in active node): enable two-column layout from 05b-04 prep — apply **`lg:grid-cols-[minmax(188px,220px)_minmax(0,1fr)]`**, remove transcript third column.
+2. Remove **`transcript`** prop/slot, **`TranscriptSlot`**, **`transcriptOpen`** state, mobile transcript **`Sheet`**, toolbar toggle for transcript (**D-15** deferred module deletion stays Wave 4).
+3. **`CanvasSlot`**: swap **`BranchCanvas`** → **`ChatBranchCanvas`** with **`useActiveBranch`** props (**D-16**).
+4. Remove **`useMessageStream`** / **`Composer`** from shell — they now live in active **`ChatBranchNode`** only.
+5. Update **`shell.test.tsx`**: assert **`nav` History + `main` canvas only** — remove **`complementary` transcript** expectations (**CAN5B-08**).
+6. **MERGE GATE:** This task and all **05b-04** changes MUST ship in the **same PR** — never merge cutover without live chat in active node (**D-14**).
+
+</action>
+
+<acceptance_criteria>
+
+- No transcript column, slot, or mobile sheet in AppShell
+- shell.test.tsx passes with two-column landmarks
+- `/` renders ChatBranchCanvas with live SSE + fork in active node
+
+</acceptance_criteria>
+
+<verify>
+
+<automated>cd frontend && pnpm test shell.test</automated>
+
+</verify>
+
+<done>
+
+- CAN5B-08 + D-14: atomic user-facing cutover complete on canvas-primary `/`
+
+</done>
+
+</task>
+
 </tasks>
 
 <threat_model>
@@ -249,9 +305,16 @@ frontend/src/features/canvas/chat/chat-branch-node.tsx
 <success_criteria>
 
 - CAN5B-05 and CAN5B-06 complete
+- CAN5B-08 two-column shell live after Task 4
 - D-14 atomic cutover chat path functional
 
 </success_criteria>
+
+<merge_gate>
+
+**D-14:** Plans **05b-04** and **05b-05** MUST land in the **same PR** for user-facing cutover. Task 4 is the cutover commit — requires Tasks 1–3 green in the same branch.
+
+</merge_gate>
 
 <output>
 

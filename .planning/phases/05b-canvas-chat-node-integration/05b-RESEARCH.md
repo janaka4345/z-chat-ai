@@ -466,20 +466,14 @@ onSuccess: async (result) => {
 |---|-------|---------|---------------|
 | A1 | One `fork_events` row per child branch (unique child) → LEFT JOIN is 1:1 | Pattern 1 | Duplicate edges if multiple events per child |
 | A2 | `seed_branch_chain` test helper must fork via API for lineage test | Validation | Test passes without real fork_event row |
-| A3 | Activation-only lazy fetch sufficient for v1 (no IntersectionObserver) | User Constraints | Off-screen inactive nodes stay skeleton until clicked |
+| A3 | Viewport-visible mount fetch via React Flow onlyRenderVisibleElements (no IO) | User Constraints | Inactive visible nodes fetch on first mount; off-viewport nodes stay skeleton until panned into view |
 | A4 | CAN5B-12 = frontend Vitest golden-path (not Playwright) | Validation | User expects browser E2E |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **CAN5B-12 test harness shape**
-   - What we know: Backend `test_golden_path.py` covers API-only; requirement text says "on canvas-primary `/`".
-   - What's unclear: MSW vs live proxy vs component integration scope.
-   - Recommendation: Vitest integration test mounting `CanvasHome` with mocked `listThreadBranches`/`listBranchMessages`/fork/merge/SSE — assert navigation + segment divider + merge_block render; document manual QA checklist for fitView/handle drift.
+1. **CAN5B-12 test harness shape** — **RESOLVED:** Vitest integration test mounting `CanvasHome` with mocked `listThreadBranches`/`listBranchMessages`/fork/merge/SSE; assert thread → send → fork → send on child → merge back; manual QA checklist for fitView/handle drift/mobile.
 
-2. **Branch title in chat node header**
-   - What we know: Prototype uses mock `title`; API has `path` only.
-   - What's unclear: Whether to derive `Branch {last path segment}` like Phase 5 `graph-layout.ts`.
-   - Recommendation: Reuse Phase 5 title derivation from `path` until titled branches API exists.
+2. **Branch title in chat node header** — **RESOLVED:** Derive title from branch `path` last segment (reuse Phase 5 `graph-layout.ts` pattern) until titled branches API exists.
 
 ## Environment Availability
 
@@ -601,9 +595,10 @@ onSuccess: async (result) => {
 | Architecture | HIGH | PRD wave plan matches codebase seams |
 | Pitfalls | MEDIUM | Handle drift + mobile dagre need QA verification |
 
-### Open Questions
+### Open Questions (RESOLVED)
 
-- CAN5B-12: Vitest integration scope vs browser E2E (recommend Vitest + manual QA per PRD Wave 5).
+- **CAN5B-12:** Vitest integration with mocked POST send + SSE on active node, fork + child activation, second send on child, merge back — plus manual QA for fitView/handle drift/mobile (no Playwright for v1).
+- **Branch title:** Derive from `path` last segment per Phase 5 pattern.
 
 ### Ready for Planning
 

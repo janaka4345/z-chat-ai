@@ -16,7 +16,7 @@ requirements:
   - CAN5B-12
 must_haves:
   truths:
-    - "Vitest golden-path covers thread → send → fork → child send → merge back on canvas-primary /"
+    - "Vitest golden-path covers thread → send → fork → send on child → merge back on canvas-primary /"
     - "Segment, graph handle, and shell landmark tests pass"
     - "Manual QA checklist documents fitView, handle drift, mobile width, multi-fork picker"
   artifacts:
@@ -83,9 +83,11 @@ frontend/src/features/canvas/canvas-golden-path.test.tsx
 - Test 1: Mount canvas-primary shell with fixture thread + branches including fork_source_message_id
 - Test 2: Activate branch updates URL search param (?branch=)
 - Test 3: Child node renders inherited prefix divider "Continued from fork"
-- Test 4: Simulated fork mutation adds child branch to graph (mock API)
-- Test 5: merge_block message renders in segment list after mock merge completion
-- Test 6: Send/composer present only on active node (query by aria-label Send message)
+- Test 4: Mock POST send on active node triggers SSE stream chunks and assistant message append
+- Test 5: Simulated fork mutation adds child branch; child activated via setActiveBranchId
+- Test 6: Second mock POST send on activated child branch streams response in child node only
+- Test 7: merge_block message renders in parent segment list after mock merge completion
+- Test 8: Send/composer present only on active node (query by aria-label Send message)
 
 </behavior>
 
@@ -94,7 +96,7 @@ frontend/src/features/canvas/canvas-golden-path.test.tsx
 1. Create **`canvas-golden-path.test.tsx`** mounting **`CanvasHome`** or **`AppShell`** with **`QueryClientProvider`**, **`ResizeObserver`** mock, and **`MemoryRouter`** / TanStack Router test wrapper matching project patterns.
 2. Mock **`listThreadBranches`**, **`listBranchMessages`**, fork POST, merge POST, SSE stream via **`vi.spyOn(global, 'fetch')`** or existing api-client mock helpers — no Playwright required (RESEARCH A4).
 3. Use fixtures with realistic **`fork_source_message_id`** lineage for edge + segment assertions.
-4. Assert golden path: thread loaded → active node → fork → child activated → merge_block visible (**CAN5B-12**).
+4. Assert golden path per **CAN5B-12** / REQUIREMENTS.md: **thread loaded → send on active node (mock POST + SSE) → fork → send on child branch → merge back** (merge_block visible in parent).
 5. Keep test runtime under 60s for CI.
 
 </action>
@@ -102,7 +104,8 @@ frontend/src/features/canvas/canvas-golden-path.test.tsx
 <acceptance_criteria>
 
 - canvas-golden-path.test.tsx passes in isolation
-- Test covers send/fork/merge narrative at component level
+- Test covers thread → send → fork → send on child → merge back narrative
+- Mock POST + SSE verified on both parent active node and post-fork child node
 - No dependency on live backend for CI
 
 </acceptance_criteria>
