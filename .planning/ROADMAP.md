@@ -175,23 +175,24 @@ Plans:
   7. Mobile active node uses responsive width (~100vw − padding); `/ui-new` route and `features/new-ui/` deleted
   8. Golden-path test passes on canvas-primary `/`
 
-**Plans**: 6 waves (API lineage → promote + graph → shell surgery → live chat → merge + polish → verification)
+**Plans**: 7 plans in 7 execution waves (API lineage → promote + graph → segments → shell → live chat → merge + cleanup → verification)
 
 Plans:
 
 - [ ] **Wave 0** — API lineage
-  - [ ] 05b-01: `fork_source_message_id` on `BranchResponse` + repository join + pytest — CAN5B-01
+  - [ ] 05b-01-PLAN.md — `fork_source_message_id` on `BranchResponse` + repository join + pytest — CAN5B-01
 - [ ] **Wave 1** — Module promote + graph *(blocked on Wave 0)*
-  - [ ] 05b-02: Create `features/canvas/chat/` from `new-ui`; wire `ChatBranchCanvas` to live branches — CAN5B-02, CAN5B-03
-  - [ ] 05b-03: `useBranchMessageSegments` hook + inherited prefix display — CAN5B-04
-- [ ] **Wave 2** — Shell surgery *(blocked on Wave 1)*
-  - [ ] 05b-04: Remove transcript column/sheet; breadcrumb canvas overlay; mobile active width — CAN5B-08, CAN5B-09, CAN5B-10
-- [ ] **Wave 3** — Live chat *(blocked on Wave 2)*
-  - [ ] 05b-05: SSE + composer in active node; ForkButton; stream lock; `useUpdateNodeInternals` — CAN5B-05, CAN5B-06
-- [ ] **Wave 4** — Merge + polish *(blocked on Wave 3)*
-  - [ ] 05b-06: Merge-back in child node header; depth-collapse on chat nodes; delete `/ui-new` — CAN5B-07, CAN5B-11
-- [ ] **Wave 5** — Verification *(blocked on Wave 4)*
-  - [ ] 05b-07: Vitest (segments, handles, fork map) + golden-path + manual QA checklist — CAN5B-12
+  - [ ] 05b-02-PLAN.md — Create `features/canvas/chat/` from `new-ui`; wire `ChatBranchCanvas` to live branches — CAN5B-02, CAN5B-03
+- [ ] **Wave 2** — Message segments *(blocked on Wave 1)*
+  - [ ] 05b-03-PLAN.md — `useBranchMessageSegments` hook + inherited prefix display — CAN5B-04
+- [ ] **Wave 3** — Shell surgery *(blocked on Wave 2)*
+  - [ ] 05b-04-PLAN.md — Remove transcript column/sheet; breadcrumb canvas overlay; mobile active width — CAN5B-08, CAN5B-09, CAN5B-10
+- [ ] **Wave 4** — Live chat *(blocked on Wave 3)*
+  - [ ] 05b-05-PLAN.md — SSE + composer in active node; ForkButton; stream lock; `useUpdateNodeInternals` — CAN5B-05, CAN5B-06
+- [ ] **Wave 5** — Merge + cleanup *(blocked on Wave 4)*
+  - [ ] 05b-06-PLAN.md — Merge-back in child node header; depth-collapse on chat nodes; delete `/ui-new` — CAN5B-07, CAN5B-11
+- [ ] **Wave 6** — Verification *(blocked on Wave 5)*
+  - [ ] 05b-07-PLAN.md — Vitest golden-path + full suite + manual QA checklist — CAN5B-12
 
 **Cross-cutting constraints:**
 
