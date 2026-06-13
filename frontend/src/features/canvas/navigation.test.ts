@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { buildBreadcrumbPath } from '#/features/canvas/lib/branch-path.ts'
+import {
+  createBranchNavigationHandlers,
+  navigateToBranch,
+  registerCanvasFitView,
+  requestFitViewToBranch,
+} from '#/features/canvas/lib/branch-navigation.ts'
 import type { BranchSummary } from '#/lib/api-client.ts'
 
 function branch(
@@ -20,33 +26,24 @@ function branch(
   }
 }
 
-/** Shared navigation primitive: all surfaces call the same setter (D-05, CAN-07). */
-function createNavigationHandlers(setActiveBranchId: (id: number) => void) {
-  return {
-    onCanvasNodeClick: (branchId: number) => setActiveBranchId(branchId),
-    onMinimapClick: (branchId: number) => setActiveBranchId(branchId),
-    onBreadcrumbClick: (branchId: number) => setActiveBranchId(branchId),
-  }
-}
-
 describe('canvas navigation primitives', () => {
-  it('routes canvas, minimap, and breadcrumb clicks through setActiveBranchId', () => {
+  it('routes canvas, minimap, breadcrumb, and history clicks through setActiveBranchId', () => {
     const setActiveBranchId = vi.fn<(id: number) => void>()
-    const handlers = createNavigationHandlers(setActiveBranchId)
+    const handlers = createBranchNavigationHandlers(setActiveBranchId)
 
     handlers.onCanvasNodeClick(42)
     handlers.onMinimapClick(42)
     handlers.onBreadcrumbClick(42)
+    handlers.onHistoryBranchClick(42)
 
-    expect(setActiveBranchId).toHaveBeenCalledTimes(3)
+    expect(setActiveBranchId).toHaveBeenCalledTimes(4)
     expect(setActiveBranchId).toHaveBeenNthCalledWith(1, 42)
-    expect(setActiveBranchId).toHaveBeenNthCalledWith(2, 42)
-    expect(setActiveBranchId).toHaveBeenNthCalledWith(3, 42)
+    expect(setActiveBranchId).toHaveBeenNthCalledWith(4, 42)
   })
 
   it('minimap click alone re-enters a branch in one interaction (D-07)', () => {
     const setActiveBranchId = vi.fn<(id: number) => void>()
-    const { onMinimapClick } = createNavigationHandlers(setActiveBranchId)
+    const { onMinimapClick } = createBranchNavigationHandlers(setActiveBranchId)
 
     onMinimapClick(7)
 
@@ -64,8 +61,25 @@ describe('canvas navigation primitives', () => {
     const path = buildBreadcrumbPath(branches, 3)
 
     path[1]!.id
-    createNavigationHandlers(setActiveBranchId).onBreadcrumbClick(path[1]!.id)
+    createBranchNavigationHandlers(setActiveBranchId).onBreadcrumbClick(
+      path[1]!.id,
+    )
 
     expect(setActiveBranchId).toHaveBeenCalledWith(2)
+  })
+
+  it('navigateToBranch invokes registered canvas fitView (CAN5B-09)', () => {
+    const setActiveBranchId = vi.fn<(id: number) => void>()
+    const fitView = vi.fn<(branchId: number) => void>()
+
+    const unregister = registerCanvasFitView(fitView)
+    navigateToBranch(setActiveBranchId, 9)
+
+    expect(setActiveBranchId).toHaveBeenCalledWith(9)
+    expect(fitView).toHaveBeenCalledWith(9)
+
+    unregister()
+    requestFitViewToBranch(9)
+    expect(fitView).toHaveBeenCalledOnce()
   })
 })

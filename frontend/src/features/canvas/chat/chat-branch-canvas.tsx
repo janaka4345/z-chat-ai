@@ -5,6 +5,7 @@ import {
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
+  useUpdateNodeInternals,
   type Node,
   type NodeProps,
   type NodeTypes,
@@ -12,20 +13,27 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import { BranchBreadcrumbs } from '#/features/canvas/branch-breadcrumbs.tsx'
 import { ChatBranchNode } from '#/features/canvas/chat/chat-branch-node.tsx'
 import { getChildrenByForkMessage } from '#/features/canvas/chat/lib/branch-display.ts'
 import {
   CHAT_BRANCH_NODE_TYPE,
   layoutVisibleChatBranchGraph,
   type ChatBranchNodeData,
+  type ChatBranchNodeDimensionMap,
 } from '#/features/canvas/chat/lib/chat-graph-layout.ts'
 import { CanvasMinimap } from '#/features/canvas/canvas-minimap.tsx'
-import { FIT_VIEW_DURATION_MS } from '#/features/canvas/constants.ts'
+import { CHAT_NODE_H, CHAT_NODE_W, FIT_VIEW_DURATION_MS } from '#/features/canvas/constants.ts'
 import {
   useActiveBranchAncestorPrefetch,
   useBranchMessageSegments,
 } from '#/features/canvas/hooks/use-branch-message-segments.ts'
+import {
+  computeActiveMobileNodeWidth,
+  useMobileChatLayout,
+} from '#/features/canvas/hooks/use-mobile-chat-layout.ts'
 import { filterBranchesForCollapse } from '#/features/canvas/lib/depth-collapse.ts'
+import { registerCanvasFitView } from '#/features/canvas/lib/branch-navigation.ts'
 import { listThreadBranches, type BranchSummary } from '#/lib/api-client.ts'
 import { queryKeys } from '#/lib/query-keys.ts'
 import { cn } from '#/lib/utils.ts'
@@ -45,10 +53,36 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
+type CanvasBreadcrumbOverlayProps = {
+  branches: readonly BranchSummary[]
+  activeBranchId?: number
+  onSelectBranch: (branchId: number) => void
+}
+
+function CanvasBreadcrumbOverlay({
+  branches,
+  activeBranchId,
+  onSelectBranch,
+}: CanvasBreadcrumbOverlayProps) {
+  return (
+    <div
+      className="pointer-events-auto absolute inset-x-0 top-0 z-20 border-b border-[#E2E5EA] bg-[#FFFFFF] px-4 py-4"
+      data-testid="canvas-breadcrumb-overlay"
+    >
+      <BranchBreadcrumbs
+        branches={branches}
+        activeBranchId={activeBranchId}
+        onSelectBranch={onSelectBranch}
+      />
+    </div>
+  )
+}
+
 type ChatBranchNodeWithSegmentsProps = NodeProps & {
   data: ChatBranchNodeData
   threadId?: string
   activeBranchId?: number
+  nodeWidth?: number
   branches: readonly BranchSummary[]
   childrenByForkMessage: Map<string, number[]>
   onNavigateToChild: (branchId: number) => void
@@ -57,6 +91,7 @@ type ChatBranchNodeWithSegmentsProps = NodeProps & {
 function ChatBranchNodeWithSegments({
   threadId,
   activeBranchId,
+  nodeWidth,
   branches,
   childrenByForkMessage,
   onNavigateToChild,
@@ -74,6 +109,7 @@ function ChatBranchNodeWithSegments({
     <ChatBranchNode
       {...props}
       isActive={props.data.branchId === activeBranchId}
+      nodeWidth={nodeWidth}
       segments={segments}
       isLoadingMessages={isLoading}
       isMessagesError={isError}
@@ -113,10 +149,29 @@ function ChatBranchCanvasViewport({
   })
 
   const allBranches = branchesOverride ?? branchesQuery.data ?? []
+  const isMobileLayout = useMobileChatLayout()
+  const [viewportWidth, setViewportWidth] = useState(
+    typeof window !== 'undefined' ? window.innerWidth : 1024,
+  )
+
+  useEffect(() => {
+    const update = () => {
+      setViewportWidth(window.innerWidth)
+    }
+    update()
+    window.addEventListener('resize', update)
+    return () => window.removeEventListener('resize', update)
+  }, [])
+
+  const activeMobileNodeWidth = useMemo(
+    () => computeActiveMobileNodeWidth(viewportWidth),
+    [viewportWidth],
+  )
 
   const layoutKey = useMemo(
-    () => topologyKey(allBranches, expandedBranchIds),
-    [allBranches, expandedBranchIds],
+    () =>
+      `${topologyKey(allBranches, expandedBranchIds)}|${isMobileLayout ? activeBranchId ?? 'none' : 'desktop'}|${isMobileLayout ? activeMobileNodeWidth : CHAT_NODE_W}`,
+    [activeBranchId, activeMobileNodeWidth, allBranches, expandedBranchIds, isMobileLayout],
   )
 
   const visibleBranches = useMemo(
@@ -124,15 +179,86 @@ function ChatBranchCanvasViewport({
     [allBranches, expandedBranchIds],
   )
 
+  const nodeDimensions = useMemo((): ChatBranchNodeDimensionMap | undefined => {
+    if (!isMobileLayout || activeBranchId === undefined) {
+      return undefined
+    }
+
+    const map = new Map<string, { width: number; height: number }>()
+    for (const branch of visibleBranches) {
+      const width =
+        branch.id === activeBranchId ? activeMobileNodeWidth : CHAT_NODE_W
+      map.set(String(branch.id), { width, height: CHAT_NODE_H })
+    }
+    return map
+  }, [activeBranchId, activeMobileNodeWidth, isMobileLayout, visibleBranches])
+
   const { nodes, edges } = useMemo(() => {
     if (visibleBranches.length === 0) {
       return { nodes: [], edges: [] }
     }
-    return layoutVisibleChatBranchGraph(visibleBranches)
-  }, [layoutKey, visibleBranches])
+    return layoutVisibleChatBranchGraph(visibleBranches, nodeDimensions)
+  }, [layoutKey, nodeDimensions, visibleBranches])
 
   const { fitView } = useReactFlow()
+  const updateNodeInternals = useUpdateNodeInternals()
   const overviewFitThreadRef = useRef<string | undefined>(undefined)
+
+  const fitViewDuration = prefersReducedMotion() ? 0 : FIT_VIEW_DURATION_MS
+
+  const fitViewToBranch = useCallback(
+    (branchId: number) => {
+      const nodeId = String(branchId)
+      if (!nodes.some((node) => node.id === nodeId)) {
+        return
+      }
+      void fitView({
+        nodes: [{ id: nodeId }],
+        padding: 0.25,
+        duration: fitViewDuration,
+      })
+    },
+    [fitView, fitViewDuration, nodes],
+  )
+
+  const navigateToBranch = useCallback(
+    (branchId: number) => {
+      onActiveBranchChange(branchId)
+      fitViewToBranch(branchId)
+    },
+    [fitViewToBranch, onActiveBranchChange],
+  )
+
+  useEffect(() => {
+    return registerCanvasFitView(fitViewToBranch)
+  }, [fitViewToBranch])
+
+  useEffect(() => {
+    if (
+      activeBranchId === undefined ||
+      allBranches.length === 0 ||
+      branchesOverride !== undefined
+    ) {
+      return
+    }
+    const branchExists = allBranches.some((branch) => branch.id === activeBranchId)
+    if (!branchExists) {
+      onActiveBranchChange(allBranches[0]!.id)
+    }
+  }, [activeBranchId, allBranches, branchesOverride, onActiveBranchChange])
+
+  useEffect(() => {
+    if (!isMobileLayout || activeBranchId === undefined) {
+      return
+    }
+    updateNodeInternals(String(activeBranchId))
+  }, [
+    activeBranchId,
+    activeMobileNodeWidth,
+    isMobileLayout,
+    layoutKey,
+    updateNodeInternals,
+  ])
 
   const childrenByForkMessage = useMemo(
     () => getChildrenByForkMessage(allBranches),
@@ -140,6 +266,18 @@ function ChatBranchCanvasViewport({
   )
 
   useActiveBranchAncestorPrefetch(activeBranchId, allBranches)
+
+  const nodeWidthsByBranchId = useMemo(() => {
+    const widths = new Map<number, number>()
+    for (const branch of visibleBranches) {
+      const width =
+        isMobileLayout && branch.id === activeBranchId
+          ? activeMobileNodeWidth
+          : CHAT_NODE_W
+      widths.set(branch.id, width)
+    }
+    return widths
+  }, [activeBranchId, activeMobileNodeWidth, isMobileLayout, visibleBranches])
 
   const displayNodes = useMemo(
     () =>
@@ -158,9 +296,10 @@ function ChatBranchCanvasViewport({
         {...props}
         threadId={threadId}
         activeBranchId={activeBranchId}
+        nodeWidth={nodeWidthsByBranchId.get(props.data.branchId) ?? CHAT_NODE_W}
         branches={allBranches}
         childrenByForkMessage={childrenByForkMessage}
-        onNavigateToChild={onActiveBranchChange}
+        onNavigateToChild={navigateToBranch}
       />
     )
     ChatBranchNodeWithHandlers.displayName = 'ChatBranchNodeWithHandlers'
@@ -169,7 +308,8 @@ function ChatBranchCanvasViewport({
     activeBranchId,
     allBranches,
     childrenByForkMessage,
-    onActiveBranchChange,
+    navigateToBranch,
+    nodeWidthsByBranchId,
     threadId,
   ])
 
@@ -178,7 +318,7 @@ function ChatBranchCanvasViewport({
       return
     }
 
-    const duration = prefersReducedMotion() ? 0 : FIT_VIEW_DURATION_MS
+    const duration = fitViewDuration
 
     if (overviewFitThreadRef.current !== threadId) {
       overviewFitThreadRef.current = threadId
@@ -190,30 +330,21 @@ function ChatBranchCanvasViewport({
       return
     }
 
-    const nodeId = String(activeBranchId)
-    if (!nodes.some((node) => node.id === nodeId)) {
-      return
-    }
-
-    void fitView({
-      nodes: [{ id: nodeId }],
-      padding: 0.25,
-      duration,
-    })
-  }, [activeBranchId, fitView, nodes, threadId])
+    fitViewToBranch(activeBranchId)
+  }, [activeBranchId, fitView, fitViewDuration, fitViewToBranch, nodes.length, threadId])
 
   const handleNodeClick = useCallback(
     (_event: React.MouseEvent, node: Node<ChatBranchNodeData>) => {
-      onActiveBranchChange(node.data.branchId)
+      navigateToBranch(node.data.branchId)
     },
-    [onActiveBranchChange],
+    [navigateToBranch],
   )
 
   const handleMinimapSelect = useCallback(
     (branchId: number) => {
-      onActiveBranchChange(branchId)
+      navigateToBranch(branchId)
     },
-    [onActiveBranchChange],
+    [navigateToBranch],
   )
 
   if (branchesOverride === undefined && branchesQuery.isLoading) {
@@ -256,21 +387,28 @@ function ChatBranchCanvasViewport({
   }
 
   return (
-    <ReactFlow
-      nodes={displayNodes}
-      edges={edges}
-      nodeTypes={nodeTypes}
-      nodesDraggable={false}
-      nodesConnectable={false}
-      elementsSelectable
-      onlyRenderVisibleElements
-      onNodeClick={handleNodeClick}
-      proOptions={{ hideAttribution: true }}
-      className="rounded-[10px] bg-[#F4F5F7]"
-    >
-      <Background color="#E2E5EA" gap={24} />
-      <CanvasMinimap onBranchSelect={handleMinimapSelect} />
-    </ReactFlow>
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <CanvasBreadcrumbOverlay
+        branches={allBranches}
+        activeBranchId={activeBranchId}
+        onSelectBranch={navigateToBranch}
+      />
+      <ReactFlow
+        nodes={displayNodes}
+        edges={edges}
+        nodeTypes={nodeTypes}
+        nodesDraggable={false}
+        nodesConnectable={false}
+        elementsSelectable
+        onlyRenderVisibleElements
+        onNodeClick={handleNodeClick}
+        proOptions={{ hideAttribution: true }}
+        className="min-h-[280px] flex-1 rounded-[10px] bg-[#F4F5F7] pt-14"
+      >
+        <Background color="#E2E5EA" gap={24} />
+        <CanvasMinimap onBranchSelect={handleMinimapSelect} />
+      </ReactFlow>
+    </div>
   )
 }
 
