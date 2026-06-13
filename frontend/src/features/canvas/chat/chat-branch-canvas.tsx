@@ -89,6 +89,7 @@ type ChatBranchNodeWithSegmentsProps = NodeProps & {
   onNavigateToChild: (branchId: number) => void
   setActiveBranchId: ReturnType<typeof useActiveBranch>['setActiveBranchId']
   onForkSuccess: (childBranchId: number) => void
+  onToggleExpand: (branchId: number) => void
 }
 
 function ChatBranchNodeWithSegments({
@@ -100,6 +101,7 @@ function ChatBranchNodeWithSegments({
   onNavigateToChild,
   setActiveBranchId,
   onForkSuccess,
+  onToggleExpand,
   ...props
 }: ChatBranchNodeWithSegmentsProps) {
   const { segments, isLoading, isError, refetch } = useBranchMessageSegments({
@@ -125,6 +127,7 @@ function ChatBranchNodeWithSegments({
       setActiveBranchId={setActiveBranchId}
       onNavigateToChild={onNavigateToChild}
       onForkSuccess={onForkSuccess}
+      onToggleExpand={onToggleExpand}
     />
   )
 }
@@ -145,7 +148,7 @@ function ChatBranchCanvasViewport({
   onActiveBranchChange,
   branchesOverride,
   expandedBranchIds,
-  onToggleExpand: _onToggleExpand,
+  onToggleExpand,
 }: ChatBranchCanvasProps & {
   expandedBranchIds: ReadonlySet<number>
   onToggleExpand: (branchId: number) => void
@@ -205,8 +208,11 @@ function ChatBranchCanvasViewport({
     if (visibleBranches.length === 0) {
       return { nodes: [], edges: [] }
     }
-    return layoutVisibleChatBranchGraph(visibleBranches, nodeDimensions)
-  }, [layoutKey, nodeDimensions, visibleBranches])
+    return layoutVisibleChatBranchGraph(visibleBranches, nodeDimensions, {
+      allBranches,
+      expandedBranchIds,
+    })
+  }, [allBranches, expandedBranchIds, layoutKey, nodeDimensions, visibleBranches])
 
   const { fitView } = useReactFlow()
   const updateNodeInternals = useUpdateNodeInternals()
@@ -314,6 +320,7 @@ function ChatBranchCanvasViewport({
           }
         }}
         onForkSuccess={fitViewToBranch}
+        onToggleExpand={onToggleExpand}
       />
     )
     ChatBranchNodeWithHandlers.displayName = 'ChatBranchNodeWithHandlers'
@@ -326,6 +333,7 @@ function ChatBranchCanvasViewport({
     navigateToBranch,
     nodeWidthsByBranchId,
     onActiveBranchChange,
+    onToggleExpand,
     threadId,
   ])
 

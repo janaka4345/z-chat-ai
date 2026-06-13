@@ -3,6 +3,7 @@ import { Position, type Edge, type Node } from '@xyflow/react'
 
 import { CHAT_NODE_H, CHAT_NODE_W } from '#/features/canvas/constants.ts'
 import { forkHandleId } from '#/features/canvas/chat/lib/branch-display.ts'
+import { branchHasCollapsedDescendants } from '#/features/canvas/lib/depth-collapse.ts'
 import type { BranchSummary } from '#/lib/api-client.ts'
 
 export const CHAT_BRANCH_NODE_TYPE = 'chatBranch' as const
@@ -11,6 +12,7 @@ export type ChatBranchNodeData = {
   branchId: number
   path: string
   title: string
+  hasCollapsedChildren: boolean
 }
 
 function branchTitle(path: string): string {
@@ -19,7 +21,13 @@ function branchTitle(path: string): string {
   return last !== undefined && last.length > 0 ? `Branch ${last}` : 'Root'
 }
 
-export function buildChatFlowElements(branches: readonly BranchSummary[]): {
+export function buildChatFlowElements(
+  branches: readonly BranchSummary[],
+  options: {
+    allBranches: readonly BranchSummary[]
+    expandedBranchIds: ReadonlySet<number>
+  },
+): {
   nodes: Node<ChatBranchNodeData>[]
   edges: Edge[]
 } {
@@ -31,6 +39,11 @@ export function buildChatFlowElements(branches: readonly BranchSummary[]): {
       branchId: branch.id,
       path: branch.path,
       title: branchTitle(branch.path),
+      hasCollapsedChildren: branchHasCollapsedDescendants(
+        branch,
+        options.allBranches,
+        options.expandedBranchIds,
+      ),
     },
   }))
 
@@ -128,7 +141,18 @@ export function layoutChatBranchGraph(
 export function layoutVisibleChatBranchGraph(
   visibleBranches: readonly BranchSummary[],
   nodeDimensions?: ChatBranchNodeDimensionMap,
+  options?: {
+    allBranches: readonly BranchSummary[]
+    expandedBranchIds: ReadonlySet<number>
+  },
 ): { nodes: Node<ChatBranchNodeData>[]; edges: Edge[] } {
-  const { nodes, edges } = buildChatFlowElements(visibleBranches)
+  const collapseOptions = options ?? {
+    allBranches: visibleBranches,
+    expandedBranchIds: new Set<number>(),
+  }
+  const { nodes, edges } = buildChatFlowElements(
+    visibleBranches,
+    collapseOptions,
+  )
   return layoutChatBranchGraph(nodes, edges, 'LR', nodeDimensions)
 }

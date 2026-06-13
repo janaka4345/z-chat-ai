@@ -11,9 +11,14 @@ import {
 } from '#/features/canvas/chat/lib/test-fixtures.ts'
 import { CHAT_NODE_H, CHAT_NODE_W } from '#/features/canvas/constants.ts'
 
+const collapseOptions = {
+  allBranches: CHAT_TEST_BRANCHES,
+  expandedBranchIds: new Set<number>(),
+}
+
 describe('buildChatFlowElements', () => {
   it('creates one node per branch with chat node type', () => {
-    const { nodes } = buildChatFlowElements(CHAT_TEST_BRANCHES)
+    const { nodes } = buildChatFlowElements(CHAT_TEST_BRANCHES, collapseOptions)
 
     expect(nodes).toHaveLength(5)
     expect(nodes.every((node) => node.type === 'chatBranch')).toBe(true)
@@ -21,7 +26,7 @@ describe('buildChatFlowElements', () => {
   })
 
   it('connects parent branches to children via fork message handles', () => {
-    const { edges } = buildChatFlowElements(CHAT_TEST_BRANCHES)
+    const { edges } = buildChatFlowElements(CHAT_TEST_BRANCHES, collapseOptions)
 
     expect(
       edges.some(
@@ -51,7 +56,10 @@ describe('buildChatFlowElements', () => {
 
   it('produces no parent edge requiring fork handle for root branch', () => {
     const rootOnly = [makeChatTestBranch(1, null, 'root')]
-    const { edges } = buildChatFlowElements(rootOnly)
+    const { edges } = buildChatFlowElements(rootOnly, {
+      allBranches: rootOnly,
+      expandedBranchIds: new Set<number>(),
+    })
 
     expect(edges).toHaveLength(0)
   })
@@ -59,7 +67,10 @@ describe('buildChatFlowElements', () => {
 
 describe('layoutVisibleChatBranchGraph', () => {
   it('positions nodes using 360×480 dagre dimensions', () => {
-    const { nodes } = layoutVisibleChatBranchGraph(CHAT_TEST_BRANCHES)
+    const { nodes } = layoutVisibleChatBranchGraph(CHAT_TEST_BRANCHES, undefined, {
+      allBranches: CHAT_TEST_BRANCHES,
+      expandedBranchIds: new Set<number>(),
+    })
 
     expect(nodes.length).toBeGreaterThan(0)
     expect(CHAT_NODE_W).toBe(360)
@@ -73,7 +84,10 @@ describe('layoutVisibleChatBranchGraph', () => {
   })
 
   it('assigns distinct positions for each branch node', () => {
-    const { nodes } = layoutVisibleChatBranchGraph(CHAT_TEST_BRANCHES)
+    const { nodes } = layoutVisibleChatBranchGraph(CHAT_TEST_BRANCHES, undefined, {
+      allBranches: CHAT_TEST_BRANCHES,
+      expandedBranchIds: new Set<number>(),
+    })
     const keys = nodes.map(
       (node) => `${node.position.x.toFixed(1)},${node.position.y.toFixed(1)}`,
     )
@@ -95,8 +109,16 @@ describe('layoutVisibleChatBranchGraph', () => {
       ]),
     )
 
-    const desktop = layoutVisibleChatBranchGraph(branches)
-    const mobile = layoutVisibleChatBranchGraph(branches, narrowActive)
+    const layoutOpts = {
+      allBranches: branches,
+      expandedBranchIds: new Set<number>(),
+    }
+    const desktop = layoutVisibleChatBranchGraph(branches, undefined, layoutOpts)
+    const mobile = layoutVisibleChatBranchGraph(
+      branches,
+      narrowActive,
+      layoutOpts,
+    )
 
     const desktopChild = desktop.nodes.find((node) => node.id === '4')
     const mobileChild = mobile.nodes.find((node) => node.id === '4')
