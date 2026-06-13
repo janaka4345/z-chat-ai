@@ -30,17 +30,19 @@ async def test_branch_keyset_pagination(db_session) -> None:
     )
     assert len(page_1) == 2
 
-    anchor = page_1[-1]
+    anchor_branch, _anchor_fork_source = page_1[-1]
     page_2 = await repo.list_branches_keyset(
         db_session,
         thread_id=thread.id,
-        after_created_at=anchor.created_at,
-        after_id=anchor.id,
+        after_created_at=anchor_branch.created_at,
+        after_id=anchor_branch.id,
         limit=2,
     )
 
     assert len(page_2) == 2
-    assert {branch.id for branch in page_1}.isdisjoint({branch.id for branch in page_2})
+    assert {branch.id for branch, _ in page_1}.isdisjoint(
+        {branch.id for branch, _ in page_2}
+    )
 
 
 @pytest.mark.asyncio

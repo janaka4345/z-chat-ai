@@ -480,14 +480,15 @@ class GraphRepository:
         after_created_at: datetime | None,
         after_id: int | None,
         limit: int,
-    ) -> list[Branch]:
+    ) -> list[tuple[Branch, uuid.UUID | None]]:
         if limit > 100:
             raise ValueError("limit must be <= 100")
         if limit < 1:
             raise ValueError("limit must be >= 1")
 
         stmt = (
-            select(Branch)
+            select(Branch, ForkEvent.source_message_id)
+            .outerjoin(ForkEvent, ForkEvent.child_branch_id == Branch.id)
             .where(Branch.thread_id == thread_id)
             .order_by(Branch.created_at.asc(), Branch.id.asc())
             .limit(limit)
@@ -514,7 +515,7 @@ class GraphRepository:
             )
 
         result = await session.execute(stmt)
-        return list(result.scalars().all())
+        return list(result.all())
 
     async def fork_from_message(
         self,

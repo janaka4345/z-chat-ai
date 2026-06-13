@@ -17,6 +17,7 @@ class BranchResponse(BaseModel):
     created_at: datetime
     is_streaming: bool
     stream_started_at: datetime | None
+    fork_source_message_id: uuid.UUID | None = None
 
 
 class ForkRequest(BaseModel):
