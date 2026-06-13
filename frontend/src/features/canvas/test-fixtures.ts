@@ -6,6 +6,7 @@ export type BranchFixture = {
   created_at: string
   is_streaming: boolean
   stream_started_at: string | null
+  fork_source_message_id: string | null
 }
 
 const FIXTURE_THREAD_ID = '00000000-0000-4000-8000-000000000099'
@@ -23,6 +24,7 @@ function makeBranch(
     created_at: '2026-06-03T00:00:00.000Z',
     is_streaming: false,
     stream_started_at: null,
+    fork_source_message_id: null,
   }
 }
 

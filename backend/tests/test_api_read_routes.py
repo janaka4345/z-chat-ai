@@ -68,6 +68,36 @@ async def test_non_owner_forbidden_on_branch_messages(
 
 
 @pytest.mark.asyncio
+async def test_list_branches_includes_fork_source_message_id(
+    api_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    thread, branch, message = await seed_thread_with_message(db_session)
+
+    fork_response = await api_client.post(
+        f"/api/v1/branches/{branch.id}/fork",
+        headers=_owner_headers(),
+        json={
+            "source_message_id": str(message.id),
+            "client_request_id": "read-route-fork-lineage",
+        },
+    )
+    assert fork_response.status_code == 201
+    child_branch_id = fork_response.json()["branch"]["id"]
+
+    response = await api_client.get(
+        f"/api/v1/threads/{thread.id}/branches",
+        headers=_owner_headers(),
+    )
+    assert response.status_code == 200
+    branches = response.json()
+    by_id = {item["id"]: item for item in branches}
+
+    assert by_id[branch.id]["fork_source_message_id"] is None
+    assert by_id[child_branch_id]["fork_source_message_id"] == str(message.id)
+
+
+@pytest.mark.asyncio
 async def test_branch_messages_include_merge_block(
     api_client: AsyncClient,
     db_session: AsyncSession,

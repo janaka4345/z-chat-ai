@@ -14,6 +14,7 @@ export type BranchSummary = {
   created_at: string
   is_streaming: boolean
   stream_started_at: string | null
+  fork_source_message_id: string | null
 }
 
 export type CreateThreadResult = {

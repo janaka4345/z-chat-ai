@@ -59,7 +59,7 @@ async def list_thread_branches(
     )
     repo = GraphRepository()
     try:
-        branches = await repo.list_branches_keyset(
+        branch_rows = await repo.list_branches_keyset(
             session,
             thread_id=thread_id,
             after_created_at=after_created_at,
@@ -68,7 +68,12 @@ async def list_thread_branches(
         )
     except ValueError as exc:
         raise validation_error(message=str(exc)) from exc
-    return [BranchResponse.model_validate(branch) for branch in branches]
+    return [
+        BranchResponse.model_validate(branch).model_copy(
+            update={"fork_source_message_id": fork_source_message_id},
+        )
+        for branch, fork_source_message_id in branch_rows
+    ]
 
 
 @router.get(
