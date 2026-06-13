@@ -180,9 +180,9 @@ Plans:
 Plans:
 
 - [ ] **Wave 0** — API lineage
-  - [ ] 05b-01-PLAN.md — `fork_source_message_id` on `BranchResponse` + repository join + pytest — CAN5B-01
+  - [x] 05b-01-PLAN.md — `fork_source_message_id` on `BranchResponse` + repository join + pytest — CAN5B-01
 - [ ] **Wave 1** — Module promote + graph *(blocked on Wave 0)*
-  - [ ] 05b-02-PLAN.md — Create `features/canvas/chat/` from `new-ui`; wire `ChatBranchCanvas` to live branches — CAN5B-02, CAN5B-03
+  - [x] 05b-02-PLAN.md — Create `features/canvas/chat/` from `new-ui`; wire `ChatBranchCanvas` to live branches — CAN5B-02, CAN5B-03
 - [ ] **Wave 2** — Message segments *(blocked on Wave 1)*
   - [ ] 05b-03-PLAN.md — `useBranchMessageSegments` hook + inherited prefix display — CAN5B-04
 - [ ] **Wave 3** — Shell surgery *(blocked on Wave 2)*

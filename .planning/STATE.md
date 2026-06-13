@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: milestone
 status: executing
-stopped_at: Phase 5b context gathered (`/gsd-discuss-phase 5b`)
-last_updated: "2026-06-13T17:25:34.790Z"
-last_activity: 2026-06-13 -- Phase 5b planning complete
+stopped_at: Completed 05b-02-PLAN.md
+last_updated: "2026-06-13T23:25:00.000Z"
+last_activity: 2026-06-13 -- Completed 05b-02 chat canvas module plan
 progress:
   total_phases: 7
   completed_phases: 6
   total_plans: 28
-  completed_plans: 21
-  percent: 75
+  completed_plans: 22
+  percent: 79
 ---
 
 # Project State
@@ -21,30 +21,30 @@ progress:
 See: .planning/PROJECT.md (updated 2026-06-13)
 
 **Core value:** A learner completes a planned `A → B → C` deep-dive across many forks without losing orientation; every detour stays first-class, re-entry takes ≤ 2 interactions.
-**Current focus:** Phase 5b — Canvas Chat Node Integration (promote `/ui-new` to `/`)
+**Current focus:** Phase 05b — Canvas Chat Node Integration
 
 ## Current Position
 
-Phase: 5b
-Plan: Not started (Wave 0 — API lineage)
-Status: Ready to execute
-Last activity: 2026-06-13 -- Phase 5b planning complete
+Phase: 05b (Canvas Chat Node Integration) — EXECUTING
+Plan: 2 of 7
+Status: Executing Phase 05b
+Last activity: 2026-06-13 -- Completed 05b-02 chat canvas module plan
 
-Progress: ███████░░░ 75% (v1.0 shipped; 5b in progress)
+Progress: ████████░░ 79% (v1.0 shipped; 5b in progress)
 
 ## Performance Metrics
 
 **Velocity:**
 
 - Total plans completed: 21 (v1.0)
-- Phase 5b plans: 0/7
+- Phase 5b plans: 2/7
 
 **By Phase:**
 
 | Phase | Plans | Status |
 |-------|-------|--------|
 | 1–6 | 21/21 | Complete |
-| 5b | 0/7 | Active |
+| 5b | 2/7 | Active |
 
 ## Accumulated Context
 
@@ -58,6 +58,7 @@ Progress: ███████░░░ 75% (v1.0 shipped; 5b in progress)
 - Delete `/ui-new` sandbox on ship (PRD Q28).
 - Phase 5 three-column + compact node locks superseded — CEO/design re-open noted.
 - **Discuss-phase (2026-06-13):** Hybrid message prefetch (ancestor chain eager, others lazy on activation); auto-activate root + overview fitView; center-target fitView on navigation; smart SSE scroll (100px threshold); staged dev waves with atomic user-facing cutover.
+- **05b-02 (2026-06-13):** Promoted `features/canvas/chat/` with live branch query; overview fitView keyed by threadId; segments placeholder until 05b-03.
 
 ### Prior decisions (still valid)
 
@@ -69,7 +70,6 @@ None yet.
 
 ### Blockers/Concerns
 
-- `fork_source_message_id` not yet on branch list API — Wave 0 blocker for edge wiring.
 - React Flow handle drift on scroll — mitigate with `useUpdateNodeInternals` (PRD risk table).
 
 ## Deferred Items
@@ -79,6 +79,6 @@ Unchanged from v1.0 — see REQUIREMENTS.md v2 section and `TODOS.md`.
 ## Session Continuity
 
 Last session: 2026-06-13
-Stopped at: Phase 5b context gathered (`/gsd-discuss-phase 5b`)
-Resume file: `.planning/phases/05b-canvas-chat-node-integration/05b-CONTEXT.md`
-Next: `/gsd-plan-phase 5b`
+Stopped at: Completed 05b-02-PLAN.md
+Resume file: None
+Next: Execute 05b-03 (useBranchMessageSegments + inherited prefix)

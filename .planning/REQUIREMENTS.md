@@ -74,8 +74,8 @@ Requirements for the private alpha. Each maps to exactly one roadmap phase via t
 <!-- Supersedes parts of Phase 5 shell/node model. Prototype: frontend/src/features/new-ui/ -->
 
 - [ ] **CAN5B-01**: Branch list API returns `fork_source_message_id: UUID | null` per branch (join on `fork_events.child_branch_id`); root branches return `null`
-- [ ] **CAN5B-02**: Production canvas renders 360×480 chat branch nodes (not 220×72 compact cards) with dagre L→R layout and depth-collapse
-- [ ] **CAN5B-03**: Edges attach via `sourceHandle: fork-{messageId}` on parent assistant bubble fork ports
+- [x] **CAN5B-02**: Production canvas renders 360×480 chat branch nodes (not 220×72 compact cards) with dagre L→R layout and depth-collapse
+- [x] **CAN5B-03**: Edges attach via `sourceHandle: fork-{messageId}` on parent assistant bubble fork ports
 - [ ] **CAN5B-04**: Child nodes display inherited message prefix through fork source, "Continued from fork" divider, then branch-local messages (`useBranchMessageSegments` + client composition)
 - [ ] **CAN5B-05**: SSE streaming + send-only composer run only on the active branch node; `StreamLockStrip` disables fork/send while streaming
 - [ ] **CAN5B-06**: Fork from assistant message in active node → API → re-layout → activate child; `ForkButton` on hover/focus; port + branch-point after children exist
@@ -213,8 +213,8 @@ Each v1 requirement maps to exactly one roadmap phase. Updated by `/gsd-new-proj
 | CAN-08 | Phase 5 | Complete (05-04) |
 | CAN-09 | Phase 5 | Complete (05-04) |
 | CAN5B-01 | Phase 5b | Pending |
-| CAN5B-02 | Phase 5b | Pending |
-| CAN5B-03 | Phase 5b | Pending |
+| CAN5B-02 | Phase 5b | Complete |
+| CAN5B-03 | Phase 5b | Complete |
 | CAN5B-04 | Phase 5b | Pending |
 | CAN5B-05 | Phase 5b | Pending |
 | CAN5B-06 | Phase 5b | Pending |
