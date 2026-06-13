@@ -80,4 +80,27 @@ describe('layoutVisibleChatBranchGraph', () => {
 
     expect(new Set(keys).size).toBe(nodes.length)
   })
+
+  it('uses per-node width map in dagre layout (D-19)', () => {
+    const branches = CHAT_TEST_BRANCHES.filter((branch) =>
+      [1, 2, 4].includes(branch.id),
+    )
+    const narrowActive = new Map(
+      branches.map((branch) => [
+        String(branch.id),
+        {
+          width: branch.id === 2 ? 200 : CHAT_NODE_W,
+          height: CHAT_NODE_H,
+        },
+      ]),
+    )
+
+    const desktop = layoutVisibleChatBranchGraph(branches)
+    const mobile = layoutVisibleChatBranchGraph(branches, narrowActive)
+
+    const desktopChild = desktop.nodes.find((node) => node.id === '4')
+    const mobileChild = mobile.nodes.find((node) => node.id === '4')
+
+    expect(desktopChild?.position.x).not.toBe(mobileChild?.position.x)
+  })
 })

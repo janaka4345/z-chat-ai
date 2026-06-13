@@ -23,6 +23,7 @@ import { cn } from '#/lib/utils.ts'
 
 export type ChatBranchNodeExtraProps = {
   isActive?: boolean
+  nodeWidth?: number
   segments?: readonly DisplaySegment[]
   isLoadingMessages?: boolean
   isMessagesError?: boolean
@@ -203,6 +204,7 @@ function ForkDivider() {
 function ChatBranchNodeComponent({
   data,
   isActive = false,
+  nodeWidth = 360,
   segments = [],
   isLoadingMessages = false,
   isMessagesError = false,
@@ -244,8 +246,9 @@ function ChatBranchNodeComponent({
   return (
     <div
       data-testid="chat-branch-node"
+      style={{ width: nodeWidth }}
       className={cn(
-        'flex h-[480px] w-[360px] flex-col overflow-hidden rounded-[10px] border border-[#E2E5EA] bg-white shadow-sm transition-opacity',
+        'flex h-[480px] max-h-[480px] flex-col overflow-hidden rounded-[10px] border border-[#E2E5EA] bg-white shadow-sm transition-opacity',
         isActive
           ? 'ring-2 ring-[#0D9488] ring-offset-2 ring-offset-[#F4F5F7]'
           : 'opacity-[0.85]',

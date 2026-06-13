@@ -61,10 +61,21 @@ export function buildChatFlowElements(branches: readonly BranchSummary[]): {
   return { nodes, edges }
 }
 
+export type ChatBranchNodeDimension = {
+  width: number
+  height: number
+}
+
+export type ChatBranchNodeDimensionMap = ReadonlyMap<
+  string,
+  ChatBranchNodeDimension
+>
+
 export function layoutChatBranchGraph(
   nodes: Node<ChatBranchNodeData>[],
   edges: Edge[],
   direction: 'LR' | 'TB' = 'LR',
+  nodeDimensions?: ChatBranchNodeDimensionMap,
 ): { nodes: Node<ChatBranchNodeData>[]; edges: Edge[] } {
   const graph = new Graph()
   graph.setDefaultEdgeLabel(() => ({}))
@@ -77,7 +88,11 @@ export function layoutChatBranchGraph(
   })
 
   for (const node of nodes) {
-    graph.setNode(node.id, { width: CHAT_NODE_W, height: CHAT_NODE_H })
+    const dims = nodeDimensions?.get(node.id)
+    graph.setNode(node.id, {
+      width: dims?.width ?? CHAT_NODE_W,
+      height: dims?.height ?? CHAT_NODE_H,
+    })
   }
   for (const edge of edges) {
     graph.setEdge(edge.source, edge.target)
@@ -91,11 +106,14 @@ export function layoutChatBranchGraph(
   return {
     nodes: nodes.map((node) => {
       const position = graph.node(node.id)
+      const dims = nodeDimensions?.get(node.id)
+      const width = dims?.width ?? CHAT_NODE_W
+      const height = dims?.height ?? CHAT_NODE_H
       return {
         ...node,
         position: {
-          x: position.x - CHAT_NODE_W / 2,
-          y: position.y - CHAT_NODE_H / 2,
+          x: position.x - width / 2,
+          y: position.y - height / 2,
         },
         sourcePosition,
         targetPosition,
@@ -109,7 +127,8 @@ export function layoutChatBranchGraph(
 /** Filter → flow elements → dagre layout. */
 export function layoutVisibleChatBranchGraph(
   visibleBranches: readonly BranchSummary[],
+  nodeDimensions?: ChatBranchNodeDimensionMap,
 ): { nodes: Node<ChatBranchNodeData>[]; edges: Edge[] } {
   const { nodes, edges } = buildChatFlowElements(visibleBranches)
-  return layoutChatBranchGraph(nodes, edges)
+  return layoutChatBranchGraph(nodes, edges, 'LR', nodeDimensions)
 }
