@@ -2,7 +2,7 @@
 
 ## Overview
 
-Six horizontal-layer phases take the project from a drifting scaffold to a feature-flagged private alpha running on a self-hosted VPS. Phase 1 lands the foundation (DESIGN.md alignment, real ASGI app, Postgres-in-Docker, OpenAI dep, base tests). Phase 2 puts the normalized graph schema in place. Phase 3 adds the stub identity, ownership-checked branch/fork API with the streaming lock. Phase 4 wires OpenAI through deepagents with SSE streaming, hybrid adaptive context, and the durable merge queue. Phase 5 builds the canvas-first three-column UI with virtualization, minimap, breadcrumbs, and merge state UX. Phase 6 closes the loop with structured logs, the summarization eval suite, golden-path contract tests, the feature flag, Dockerfiles, and the deploy runbook. Phases run mostly sequentially because each layer's contract is the next layer's input — Phase 5 can begin as soon as Phase 3's API contract is stable, but no UI feature ships against an unbuilt service.
+Six horizontal-layer phases took the project from scaffold to private alpha (Phases 1–6, complete 2026-06-07). **Phase 5b** is an inserted decimal phase that supersedes the Phase 5 three-column shell and compact canvas nodes: it promotes the `/ui-new` prototype into production at `/` — full chat UI inside 360×480 React Flow nodes, message-anchored fork ports, canvas-primary two-column shell (History · Canvas), and live API wiring (SSE, fork, merge). Phase 5b depends on the shipped Phase 3/4 API contract plus one backend addition (`fork_source_message_id` on branch list).
 
 ## Phases
 
@@ -18,6 +18,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 3: Identity, Ownership & Branch/Fork API** - Stub identity middleware, per-request ownership checks, thread/branch/fork endpoints with streaming lock and idempotent concurrent forks (completed 2026-05-30)
 - [x] **Phase 4: AI Streaming, Context & Merge Pipeline** - OpenAI via deepagents, SSE streaming, hybrid adaptive context with summarizer + last-N fallback, append-only merge with durable retry queue and DLQ (completed 2026-06-01)
 - [x] **Phase 5: Canvas UI — Shell, Topology, Navigation** - Three-column responsive shell, infinite canvas with virtualization + depth-collapse, minimap + breadcrumbs, send-only composer, merge state UX, ARIA + keyboard order (completed 2026-06-04)
+- [ ] **Phase 5b: Canvas Chat Node Integration** - Promote `/ui-new` prototype to `/`: chat-in-canvas nodes, message-anchored fork ports, canvas-primary shell, live SSE/fork/merge (INSERTED — supersedes Phase 5 shell/node locks)
 - [x] **Phase 6: Observability, Eval & Private Alpha Release** (2026-06-07) - Structured logs + counters + error alerts, summarization eval suite, golden-path contract tests, feature flag gate, Dockerfiles + prod compose, deploy runbook
 
 ## Phase Details
@@ -154,6 +155,51 @@ Plans:
 - [x] **Wave 4** *(blocked on Wave 3)*
   - [x] 05-05: Merge-back progress/success/failure/DLQ banner + poll — MRG-04
 
+### Phase 5b: Canvas Chat Node Integration
+
+**Goal**: Replace the Phase 5 three-column shell and compact branch cards with the validated `/ui-new` model — full chat UI inside 360×480 canvas nodes, message-anchored fork ports, inherited prefix display for child branches, and all streaming/fork/merge affordances living inside the active node. Side transcript column is removed; History rail + canvas become the sole shell.
+**Depends on**: Phase 4 (SSE, fork, merge APIs); Phase 5 (canvas infrastructure, hooks, merge UX patterns to reuse)
+**Supersedes**: Phase 5 locks D-17–D-19 (three-column shell, compact nodes, transcript-as-chat-surface) — CEO/design re-open documented in PRD
+**Requirements**: CAN5B-01, CAN5B-02, CAN5B-03, CAN5B-04, CAN5B-05, CAN5B-06, CAN5B-07, CAN5B-08, CAN5B-09, CAN5B-10, CAN5B-11, CAN5B-12
+**Prototype source**: `frontend/src/features/new-ui/` → promote to `features/canvas/chat/`; delete sandbox on ship
+**PRD**: `.planning/phases/05b-canvas-chat-node-integration/PRD.md`
+**UI hint**: yes
+**Success Criteria** (what must be TRUE):
+
+  1. `/` renders 360×480 chat branch nodes (not compact cards) for the active thread; first load `fitView`s all nodes (overview first)
+  2. Edges use `sourceHandle: fork-{messageId}` from parent assistant bubble; child nodes show inherited prefix + divider + branch-local messages
+  3. SSE send/stream works only on active branch node; stream lock disables fork and send with visible UX
+  4. Fork from assistant message creates child via API, re-layouts graph, activates child; fork port click jumps to child (picker for siblings)
+  5. Merge-back from active child node header with full MRG-04 parity; merge blocks render in message list
+  6. Two-column shell (History · Canvas); breadcrumb strip overlays canvas; URL `?thread=&branch=` stays synced
+  7. Mobile active node uses responsive width (~100vw − padding); `/ui-new` route and `features/new-ui/` deleted
+  8. Golden-path test passes on canvas-primary `/`
+
+**Plans**: 6 waves (API lineage → promote + graph → shell surgery → live chat → merge + polish → verification)
+
+Plans:
+
+- [ ] **Wave 0** — API lineage
+  - [ ] 05b-01: `fork_source_message_id` on `BranchResponse` + repository join + pytest — CAN5B-01
+- [ ] **Wave 1** — Module promote + graph *(blocked on Wave 0)*
+  - [ ] 05b-02: Create `features/canvas/chat/` from `new-ui`; wire `ChatBranchCanvas` to live branches — CAN5B-02, CAN5B-03
+  - [ ] 05b-03: `useBranchMessageSegments` hook + inherited prefix display — CAN5B-04
+- [ ] **Wave 2** — Shell surgery *(blocked on Wave 1)*
+  - [ ] 05b-04: Remove transcript column/sheet; breadcrumb canvas overlay; mobile active width — CAN5B-08, CAN5B-09, CAN5B-10
+- [ ] **Wave 3** — Live chat *(blocked on Wave 2)*
+  - [ ] 05b-05: SSE + composer in active node; ForkButton; stream lock; `useUpdateNodeInternals` — CAN5B-05, CAN5B-06
+- [ ] **Wave 4** — Merge + polish *(blocked on Wave 3)*
+  - [ ] 05b-06: Merge-back in child node header; depth-collapse on chat nodes; delete `/ui-new` — CAN5B-07, CAN5B-11
+- [ ] **Wave 5** — Verification *(blocked on Wave 4)*
+  - [ ] 05b-07: Vitest (segments, handles, fork map) + golden-path + manual QA checklist — CAN5B-12
+
+**Cross-cutting constraints:**
+
+- Read `DESIGN.md` for tokens; flag divergence in PR notes.
+- Never hand-edit `routeTree.gen.ts`.
+- `nodesDraggable={false}`; dagre L→R; teal `#0D9488` fork color (amber reserved for merge).
+- Client-composed inherited prefix v1 — no `include_ancestors` messages API.
+
 ### Phase 6: Observability, Eval & Private Alpha Release
 
 **Goal**: Make the system operable and shippable — structured logs and counters on every API call, an error-alert path, the summarization quality eval suite producing a baseline pass/fail, golden-path contract tests covering the full critical flow, the `FF_PRIVATE_ALPHA` gate, Dockerfiles for both apps, a production compose, and a deploy runbook for first-time VPS bring-up.
@@ -187,7 +233,7 @@ Plans:
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → **5b** → 6 (5b inserted after Phase 5 ship)
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -196,4 +242,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 3. Identity, Ownership & Branch/Fork API | 3/3 | Complete    | 2026-05-30 |
 | 4. AI Streaming, Context & Merge Pipeline | 3/3 | Complete    | 2026-06-03 |
 | 5. Canvas UI — Shell, Topology, Navigation | 5/5 | Complete   | 2026-06-04 |
+| **5b. Canvas Chat Node Integration** | **0/7** | **Active** | — |
 | 6. Observability, Eval & Private Alpha Release | 6/6 | Complete    | 2026-06-07 |

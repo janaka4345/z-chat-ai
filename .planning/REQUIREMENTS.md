@@ -69,19 +69,36 @@ Requirements for the private alpha. Each maps to exactly one roadmap phase via t
 - [x] **MRG-04**: Frontend shows merge progress, success state, and failure-with-retry-countdown per the design Pass 2 state table
 - [x] **MRG-05**: Out-of-order merge events are rejected or reordered deterministically (documented behavior, not silent drift)
 
-### Canvas & Navigation
+### Canvas Chat Integration (Phase 5b)
 
-<!-- The hero surface: virtualization, collapse, minimap, breadcrumbs, three-column shell. -->
+<!-- Supersedes parts of Phase 5 shell/node model. Prototype: frontend/src/features/new-ui/ -->
 
-- [x] **CAN-01**: Three-column shell renders at `≥1024px` (History rail · Canvas · Transcript) per `DESIGN.md` ASCII IA
-- [x] **CAN-02**: At `<768px` History collapses into an overlay drawer and Transcript becomes a dismissible bottom sheet
-- [x] **CAN-03**: Canvas renders branch nodes with parent → child edges, active branch highlighted with the teal accent focus ring
+- [ ] **CAN5B-01**: Branch list API returns `fork_source_message_id: UUID | null` per branch (join on `fork_events.child_branch_id`); root branches return `null`
+- [ ] **CAN5B-02**: Production canvas renders 360×480 chat branch nodes (not 220×72 compact cards) with dagre L→R layout and depth-collapse
+- [ ] **CAN5B-03**: Edges attach via `sourceHandle: fork-{messageId}` on parent assistant bubble fork ports
+- [ ] **CAN5B-04**: Child nodes display inherited message prefix through fork source, "Continued from fork" divider, then branch-local messages (`useBranchMessageSegments` + client composition)
+- [ ] **CAN5B-05**: SSE streaming + send-only composer run only on the active branch node; `StreamLockStrip` disables fork/send while streaming
+- [ ] **CAN5B-06**: Fork from assistant message in active node → API → re-layout → activate child; `ForkButton` on hover/focus; port + branch-point after children exist
+- [ ] **CAN5B-07**: Merge-back control, poll, and DLQ banner in active child node header; `merge_block` messages render in segment list
+- [ ] **CAN5B-08**: Two-column shell (History rail · Canvas only); transcript column, `TranscriptSlot`, and mobile transcript bottom sheet removed
+- [ ] **CAN5B-09**: Breadcrumb strip overlays canvas panel (not transcript header); all navigation paths (node click, minimap, breadcrumbs, history, fork port) sync `?thread=&branch=` and `fitView`
+- [ ] **CAN5B-10**: Mobile active node expands to ~100vw − padding width; inactive nodes remain 360×480; height cap ~480px
+- [ ] **CAN5B-11**: `/ui-new` route and `features/new-ui/` deleted after promotion to `features/canvas/chat/`
+- [ ] **CAN5B-12**: Golden-path test covers thread → send → fork → send on child → merge back on canvas-primary `/`
+
+### Canvas & Navigation (Phase 5 — superseded items)
+
+<!-- Original Phase 5 requirements; shell/node items superseded by CAN5B-* above. -->
+
+- [x] **CAN-01**: ~~Three-column shell~~ → superseded by CAN5B-08 (two-column canvas-primary)
+- [x] **CAN-02**: ~~Mobile transcript bottom sheet~~ → superseded by CAN5B-08 (removed)
+- [x] **CAN-03**: Canvas renders branch nodes with parent → child edges, active branch highlighted with the teal accent focus ring *(node size superseded by CAN5B-02)*
 - [x] **CAN-04**: Viewport virtualization keeps off-screen nodes out of the React tree; depth-based collapse hides branches beyond a configurable depth
 - [x] **CAN-05**: Minimap shows full topology at reduced scale and supports click-to-jump to any node
-- [x] **CAN-06**: Breadcrumbs above the active transcript reflect the path from root to current branch
+- [x] **CAN-06**: ~~Breadcrumbs above transcript~~ → superseded by CAN5B-09 (canvas overlay)
 - [x] **CAN-07**: User can re-locate any active branch in ≤ 2 interactions (keyboard or mouse), measured against the success criteria
-- [x] **CAN-08**: Composer is send-only (no attach, no emoji, no avatars per design Pass 7)
-- [x] **CAN-09**: ARIA landmarks set: `nav` History, `main` Canvas, `complementary` Transcript; streaming uses `aria-live="polite"`; keyboard focus order matches DESIGN.md
+- [x] **CAN-08**: Composer is send-only (no attach, no emoji, no avatars per design Pass 7) *(moves into active canvas node per CAN5B-05)*
+- [x] **CAN-09**: ARIA landmarks set *(transcript landmark removed; canvas node becomes primary chat surface — revisit in 5b UI-SPEC)*
 
 ### Reliability & Observability
 
@@ -139,7 +156,10 @@ Explicitly excluded for v1. Includes reasoning to prevent re-adding.
 | Mobile native app | Web-first; mobile = responsive layout only |
 | Marketing landing aesthetic polish | Private alpha; subtraction default per design Pass 7 |
 | Avatars in messages | Design Pass 7 confirmed: initials chip / neutral glyph at most |
-| Composer attach / emoji buttons | Design Pass 7: send-only for alpha to reduce touch clutter |
+| Three-column shell (History · Canvas · Transcript) | Superseded by Phase 5b canvas-primary two-column shell |
+| Side transcript column as chat surface | Chat lives inside canvas nodes (CAN5B-02..05) |
+| Compact 220×72 branch cards | Superseded by 360×480 chat nodes |
+| Mobile transcript bottom sheet | Removed in 5b; canvas-primary on all breakpoints |
 | Span-level fork-from-text | Q5 picked message-level only for v1 |
 | Hosted multi-tenant SaaS | Self-hosted single-instance only for v1 |
 | SQLite fallback | Postgres from day one; avoid the "two databases" trap |
@@ -192,6 +212,18 @@ Each v1 requirement maps to exactly one roadmap phase. Updated by `/gsd-new-proj
 | CAN-07 | Phase 5 | Complete (05-02, 05-03) |
 | CAN-08 | Phase 5 | Complete (05-04) |
 | CAN-09 | Phase 5 | Complete (05-04) |
+| CAN5B-01 | Phase 5b | Pending |
+| CAN5B-02 | Phase 5b | Pending |
+| CAN5B-03 | Phase 5b | Pending |
+| CAN5B-04 | Phase 5b | Pending |
+| CAN5B-05 | Phase 5b | Pending |
+| CAN5B-06 | Phase 5b | Pending |
+| CAN5B-07 | Phase 5b | Pending |
+| CAN5B-08 | Phase 5b | Pending |
+| CAN5B-09 | Phase 5b | Pending |
+| CAN5B-10 | Phase 5b | Pending |
+| CAN5B-11 | Phase 5b | Pending |
+| CAN5B-12 | Phase 5b | Pending |
 | OBS-01 | Phase 6 | Complete (06-01) |
 | OBS-02 | Phase 6 | Complete (06-01) |
 | OBS-03 | Phase 6 | Complete (06-01) |
@@ -205,10 +237,10 @@ Each v1 requirement maps to exactly one roadmap phase. Updated by `/gsd-new-proj
 
 **Coverage:**
 
-- v1 requirements: 51 total (Foundation 8 · Identity 4 · Persistence 4 · Branch 5 · Context 6 · Merge 5 · Canvas 9 · Observability 5 · Release 5)
-- Mapped to phases: 51
+- v1 requirements: 63 total (Foundation 8 · Identity 4 · Persistence 4 · Branch 5 · Context 6 · Merge 5 · Canvas 9 · Canvas Chat 12 · Observability 5 · Release 5)
+- Mapped to phases: 63
 - Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-05-10*
-*Last updated: 2026-05-10 after `/gsd-new-project` initialization*
+*Last updated: 2026-06-13 after Phase 5b UI pivot (`/gsd-new-project` + PRD)*

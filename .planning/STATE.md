@@ -1,112 +1,83 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.0
-milestone_name: milestone
-status: Phase 6 shipped — PR #10
-stopped_at: Completed 06-06-PLAN.md
-last_updated: "2026-06-13T14:50:00.000Z"
+milestone: v1.1
+milestone_name: canvas-chat-node-integration
+status: Phase 5b active — UI pivot planning complete
+stopped_at: Planning refresh after PRD + new-ui prototype
+last_updated: "2026-06-13T00:00:00.000Z"
 last_activity: 2026-06-13
 progress:
-  total_phases: 6
+  total_phases: 7
   completed_phases: 6
-  total_plans: 21
+  total_plans: 28
   completed_plans: 21
-  percent: 100
+  percent: 75
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-05-10)
+See: .planning/PROJECT.md (updated 2026-06-13)
 
 **Core value:** A learner completes a planned `A → B → C` deep-dive across many forks without losing orientation; every detour stays first-class, re-entry takes ≤ 2 interactions.
-**Current focus:** Phase 06 — observability-eval-private-alpha-release
+**Current focus:** Phase 5b — Canvas Chat Node Integration (promote `/ui-new` to `/`)
 
 ## Current Position
 
-Phase: 06
-Plan: Not started
-Status: Phase 6 shipped — PR #10
+Phase: 5b
+Plan: Not started (Wave 0 — API lineage)
+Status: Planning artifacts refreshed; ready for discuss/plan
 Last activity: 2026-06-13
 
-Progress: ██████████ 100%
+Progress: ███████░░░ 75% (v1.0 shipped; 5b in progress)
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 25
-- Average duration: —
-- Total execution time: —
+- Total plans completed: 21 (v1.0)
+- Phase 5b plans: 0/7
 
 **By Phase:**
 
-| Phase | Plans | Total | Avg/Plan |
-|-------|-------|-------|----------|
-| 1     | 2     | —     | —        |
-| 2     | 2     | —     | —        |
-| 03 | 3 | - | - |
-| 04 | 3 | - | - |
-| 4 | 3 | - | - |
-| 06 | 6 | - | - |
-
-**Recent Trend:**
-
-- Last 5 plans: 06-02, 06-03, 06-04, 06-05, 05-05
-- Trend: —
-
-*Updated after each plan completion.*
+| Phase | Plans | Status |
+|-------|-------|--------|
+| 1–6 | 21/21 | Complete |
+| 5b | 0/7 | Active |
 
 ## Accumulated Context
 
-### Decisions
+### Decisions (Phase 5b — new)
 
-Decisions are logged in PROJECT.md Key Decisions table.
-Recent decisions affecting current work:
+- Shell = canvas-primary two-column (History · Canvas); transcript column removed (PRD Q24).
+- Node model = 360×480 chat windows with message-anchored fork ports (PRD Q1–Q23).
+- Child display = client-composed inherited prefix via `fork_source_message_id` on branch list (PRD Q26).
+- Fork = create + navigate in-node; ForkButton on assistant msgs (PRD Q25).
+- Mobile active node = ~100vw − padding (PRD Q29).
+- Delete `/ui-new` sandbox on ship (PRD Q28).
+- Phase 5 three-column + compact node locks superseded — CEO/design re-open noted.
 
-- Phase 1 delivered: FastAPI `app/` package, `/healthz`, Postgres compose, DESIGN-aligned shell, QueryClient wiring, baseline tests, README.
-- Pytest skips blocking DB `SELECT 1` when `PYTEST_CURRENT_TEST` is set (documented in `01-01-SUMMARY.md`).
-- Alembic revision IDs must fit `alembic_version.version_num varchar(32)` — use `0003_merge_queue_metadata` not the 33-char planned name.
-- Repository mutations use `_managed_transaction` for nested-safe sessions in integration tests (04-02).
-- SSE POST /messages persists assistant outcome before `end_stream` unlock (CTX-06, 04-02).
-- Merge worker applies canonical head per parent; DLQ at max attempts with admin list (04-03).
-- URL search params hold `thread` + `branch` as navigation single source of truth (D-05, 05-02).
-- AppShell responsive matrix: desktop ≥1024px, tablet 768–1023px with min-height 600px, else mobile drawer/sheet (05-02).
-- Branch canvas: dagre LR layout, depth-collapse depth 3, React Flow culling, minimap/breadcrumb/canvas share setActiveBranchId (05-03).
-- Merge-back UX: 2s poll, idempotent merge POST, merge_block renderer, DLQ banner, query invalidation table in 05-05-SUMMARY (05-05).
-- Observability: JSON access logs in request_id_middleware; Prometheus zchat_* counters at service boundaries; optional Sentry via SENTRY_DSN (06-01).
-- Alembic fileConfig disables unknown loggers — configure_observability_logging re-enables app loggers after migrations (06-01).
-- Summarization eval: offline `uv run python -m eval.summarization` against ContextService with stub summarize_fn; baseline at eval/reports/summarization-baseline.json (06-02).
-- Golden-path tests: four OBS-05 scenarios in test_golden_path.py with stub AgentRuntime; scrape_metric + access_log_records helpers in conftest (06-03).
-- Golden-path merge uses manual MergeQueueWorker.run_once under pytest (worker disabled in lifespan).
-- FF_PRIVATE_ALPHA: router-level require_private_alpha returns generic 404; GET /threads gated for D-20 bootstrap; conftest defaults alpha-on (06-04).
-- Frontend CanvasHome bootstrap renders PrivateAlphaGate on thread-list 404 before AppShell (06-04).
-- Production deploy runbook: docs/deploy.md with VPS bring-up, srvx frontend, Caddy metrics route, rollback; README production section (06-06).
+### Prior decisions (still valid)
+
+See PROJECT.md Key Decisions and Phase 1–6 summaries in prior STATE versions.
 
 ### Pending Todos
 
-None yet (capture via `/gsd-capture` or `/gsd-add-todo`).
+None yet.
 
 ### Blockers/Concerns
 
-- `pnpm` may report `ERR_PNPM_IGNORED_BUILDS` for `msw` when hooks run install — use `node_modules/.bin/tsc` / `vitest` or approve builds if it blocks local workflows.
+- `fork_source_message_id` not yet on branch list API — Wave 0 blocker for edge wiring.
+- React Flow handle drift on scroll — mitigate with `useUpdateNodeInternals` (PRD risk table).
 
 ## Deferred Items
 
-Items acknowledged and carried forward (see `TODOS.md` and REQUIREMENTS.md v2 section):
-
-| Category | Item | Status | Deferred At |
-|----------|------|--------|-------------|
-| Ops | Merge-queue incident runbook | Deferred to v2 (`OPS-V2-01`) | 2026-05-10 |
-| Ops | Synthetic branch-density load harness (30/100/300) | Deferred to v2 (`OPS-V2-02`) | 2026-05-10 |
-| Ops | Admin merge-event replay tool (safe mode) | Deferred to v2 (`OPS-V2-03`) | 2026-05-10 |
-| Identity | OAuth login | Deferred to v2 (`IDEN-V2-01`) | 2026-05-10 |
-| Product | Span-level fork from text | Deferred to v2 (`PROD-V2-01`) | 2026-05-10 |
-| Product | Multi-provider LLM router | Deferred to v2 (`PROD-V2-02`) | 2026-05-10 |
+Unchanged from v1.0 — see REQUIREMENTS.md v2 section and `TODOS.md`.
 
 ## Session Continuity
 
-Last session: 2026-06-07T12:00:00.000Z
-Stopped at: Completed 06-06-PLAN.md
+Last session: 2026-06-13
+Stopped at: Planning refresh (`/gsd-new-project` + PRD)
 Resume file: None
+Next: `/gsd-discuss-phase 5b` or `/gsd-ui-phase 5b` then `/gsd-plan-phase 5b`

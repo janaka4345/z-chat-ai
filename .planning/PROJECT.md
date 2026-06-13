@@ -2,7 +2,7 @@
 
 ## What This Is
 
-A web app that turns linear AI chat into a navigable branch topology on an infinite canvas. Users fork any assistant message into a new thread, explore detours, and merge insights back into the parent — with a minimap, breadcrumbs, and depth-based collapse keeping orientation intact as branch counts grow. The v1 wedge is **solo deep-dive learners** running locally with their own LLM key, not team collaboration.
+A web app that turns linear AI chat into a navigable branch topology on an infinite canvas. Each branch renders as a **full chat window inside a canvas node** (360×480px) with message-anchored fork ports — users pan/zoom the topology, click to activate a branch, and continue the conversation in place. Detours merge back into the parent via append-only merge blocks. History rail + canvas-primary shell, minimap, breadcrumb overlay, and depth-based collapse keep orientation intact as branch counts grow. The v1 wedge is **solo deep-dive learners** running locally with their own LLM key, not team collaboration.
 
 ## Core Value
 
@@ -33,7 +33,10 @@ A learner can complete a planned `A → B → C` deep-dive across many forks **w
 - [ ] BYO API key from `.env` on dev machine
 - [ ] Local Postgres via docker-compose; no SQLite path
 - [ ] Frontend tokens/fonts reconciled to `DESIGN.md` (teal accent, Manrope/Fraunces/IBM Plex Mono, no Inter, no purple) as Phase 1 cleanup
-- [ ] Three-column responsive shell (History rail · Canvas · Transcript) with `<768px` drawer + bottom sheet behavior
+- [ ] **Phase 5b (active):** Canvas-primary two-column shell (History rail · Canvas) — transcript column removed; chat lives inside canvas nodes
+- [ ] **Phase 5b:** 360×480 chat branch nodes with message-anchored fork ports, inherited prefix + divider for child branches, live SSE/send on active node only
+- [ ] **Phase 5b:** `fork_source_message_id` on branch list API for edge handle wiring; client-composed ancestor message segments (v1)
+- [ ] **Phase 5b:** Breadcrumb strip as canvas overlay; merge-back in active child node header; delete `/ui-new` sandbox on ship
 - [ ] Feature-flagged release (private alpha gate)
 - [ ] Self-hosted Docker deployment to a small VPS (Dockerfile + compose for app + db)
 - [ ] Structured logs, counters, and error alerts as the observability baseline
@@ -62,13 +65,11 @@ A learner can complete a planned `A → B → C` deep-dive across many forks **w
 - Locked design contract: `DESIGN.md` (tokens, type stack, motion, ASCII shell, responsive matrix); UI references `ref_docs/ui-reference.png` and `ref_docs/chat-threads.html`.
 - Deferred ops items: `TODOS.md` (merge-queue runbook, branch-density load harness, admin merge-event replay).
 
-**Codebase reality (per `.planning/codebase/`):**
-- **Frontend:** TanStack Start + React 19 + Vite 8 + Tailwind v4 scaffold. Has `Route` files, AI message component, shadcn-style `ui/` primitives. **No** routes for canvas/transcript yet. **No** real `QueryClientProvider` wiring (stub provider). `routeTree.gen.ts` is generated — never hand-edit.
-- **Backend:** `pyproject.toml` declares FastAPI + SQLAlchemy + Alembic + psycopg + deepagents. **No** API, models, migrations, or auth implemented — `backend/main.py` is a `print()` stub. **Will need** `langchain-openai` added (only `langchain-anthropic` and `langchain-google-genai` are pulled today via deepagents).
-- **Design drift to fix early:** `frontend/src/styles.css` ships default shadcn purple `primary` + `Plus Jakarta Sans` + duplicate `tw-animate-css` import + Inter — none match `DESIGN.md`.
-- **No tests** under `frontend/src` yet (`vitest` is wired with `passWithNoTests: true`); **no** Python test runner configured.
-- **No CI**, **no Dockerfile / docker-compose**, **no `.github/workflows`** — needs to land before deploy phase.
-- **No HTTP boundary** between frontend and backend yet (no shared OpenAPI client, no proxy).
+**Codebase reality (2026-06-13):**
+- **v1 private alpha shipped** (Phases 1–6 complete): FastAPI backend with graph persistence, SSE streaming, merge queue, three-column Phase 5 shell with compact 220×72 branch cards + side transcript.
+- **UI pivot in progress (Phase 5b):** Approved PRD at `.planning/phases/05b-canvas-chat-node-integration/PRD.md`. Working prototype at `frontend/src/features/new-ui/` (`/ui-new` route) validates chat-in-canvas with message-anchored fork ports, inherited prefix segments, dagre 360×480 layout, and mock send — **production integration at `/` is the 5b goal**.
+- **Backend gap for 5b:** `fork_events.source_message_id` exists in DB but is **not exposed** on branch list API — Wave 0 adds `fork_source_message_id` to `BranchResponse`.
+- **Phase 5 locks superseded (CEO/design re-open noted):** three-column shell → two-column canvas-primary; compact nodes → chat nodes; transcript column removed; breadcrumbs move to canvas overlay.
 
 **User/usage:**
 - Primary user is the project owner (user-zero) running locally on Windows + a self-hosted VPS for "anywhere access".
@@ -113,7 +114,13 @@ A learner can complete a planned `A → B → C` deep-dive across many forks **w
 | Viewport virtualization + depth-based collapse | CEO decision; required before exercising 30+ branch graphs | — Pending |
 | Test strategy = golden-path + edge contracts (not full matrix) | Eng-review accepted scope cut; eval suite added for summarization quality | — Pending |
 | Release = feature-flagged private alpha | CEO + Eng decision; gates risky surfaces | — Pending |
-| Design contract LOCKED at Pass 7 (no avatars v1, send-only composer, three-column shell) | Design review confirmed by user; subtraction default | — Pending |
+| Design contract LOCKED at Pass 7 (no avatars v1, send-only composer, three-column shell) | Design review confirmed by user; subtraction default | ⚠️ Revisit — Phase 5b supersedes shell + node model |
+| Shell = canvas-primary two-column (History · Canvas) | Phase 5b PRD Q24; chat inside nodes replaces side transcript | — Pending |
+| Node model = 360×480 chat windows with message-anchored fork ports | `/ui-new` prototype validated; edges use `fork-{messageId}` handles | — Pending |
+| Child branch display = client-composed inherited prefix + divider | Q26; `fork_source_message_id` on branch list; no `include_ancestors` API v1 | — Pending |
+| Fork affordance = create + navigate in-node | ForkButton on assistant msgs + teal port after children exist (Q25) | — Pending |
+| Mobile active node = ~100vw − padding width, height cap ~480 | Q29; inactive nodes stay 360×480 | — Pending |
+| Delete `/ui-new` sandbox on 5b ship | Prototype promoted to `features/canvas/chat/` then removed (Q28) | — Pending |
 
 ## Evolution
 
@@ -133,4 +140,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-05-10 after initialization (`/gsd-new-project`)*
+*Last updated: 2026-06-13 after Phase 5b UI pivot planning refresh (`/gsd-new-project` + PRD)*
