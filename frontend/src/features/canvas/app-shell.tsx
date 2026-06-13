@@ -29,6 +29,23 @@ import { listThreadBranches } from '#/lib/api-client.ts'
 import { queryKeys } from '#/lib/query-keys.ts'
 import { cn } from '#/lib/utils.ts'
 
+/** D-14 cutover gate: `three-column` keeps transcript until 05b-05; `two-column` drops it. */
+export const SHELL_LAYOUT = 'three-column' as 'three-column' | 'two-column'
+
+/** Prepared for 05b-05 cutover — History · Canvas only (UI-SPEC ≥1024px). */
+export const SHELL_GRID_TWO_COLUMN_DESKTOP =
+  'lg:grid lg:grid-cols-[minmax(188px,220px)_minmax(0,1fr)] lg:gap-6'
+
+/** Prepared for 05b-05 cutover — tablet without transcript third column. */
+export const SHELL_GRID_TWO_COLUMN_TABLET =
+  'md:grid md:grid-cols-[188px_minmax(0,1fr)] md:gap-4'
+
+const SHELL_GRID_THREE_COLUMN_DESKTOP =
+  'lg:grid lg:grid-cols-[minmax(188px,220px)_minmax(0,1fr)_minmax(280px,360px)] lg:gap-6'
+
+const SHELL_GRID_THREE_COLUMN_TABLET =
+  'md:grid md:grid-cols-[188px_minmax(0,1fr)_minmax(280px,320px)] md:gap-4'
+
 type AppShellSlots = {
   history?: ReactNode
   canvas?: ReactNode
@@ -172,11 +189,17 @@ export function AppShellLayout({
     </div>
   ) : null
 
+  const useTwoColumnGrid = SHELL_LAYOUT === 'two-column'
+
   const gridClass =
     layoutMode === 'desktop'
-      ? 'lg:grid lg:grid-cols-[minmax(188px,220px)_minmax(0,1fr)_minmax(280px,360px)] lg:gap-6'
+      ? useTwoColumnGrid
+        ? SHELL_GRID_TWO_COLUMN_DESKTOP
+        : SHELL_GRID_THREE_COLUMN_DESKTOP
       : layoutMode === 'tablet'
-        ? 'md:grid md:grid-cols-[188px_minmax(0,1fr)_minmax(280px,320px)] md:gap-4'
+        ? useTwoColumnGrid
+          ? SHELL_GRID_TWO_COLUMN_TABLET
+          : SHELL_GRID_THREE_COLUMN_TABLET
         : 'flex flex-col gap-4'
 
   return (
@@ -190,7 +213,7 @@ export function AppShellLayout({
         <div className={cn('gap-6', gridClass)}>
           {!useOverlayChrome && historyPanel}
           {canvasPanel}
-          {!useOverlayChrome && transcriptPanel}
+          {!useOverlayChrome && !useTwoColumnGrid && transcriptPanel}
         </div>
       </div>
     </div>
