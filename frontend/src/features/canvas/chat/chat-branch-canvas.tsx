@@ -32,6 +32,7 @@ import {
   computeActiveMobileNodeWidth,
   useMobileChatLayout,
 } from '#/features/canvas/hooks/use-mobile-chat-layout.ts'
+import type { useActiveBranch } from '#/features/canvas/hooks/use-active-branch.ts'
 import { filterBranchesForCollapse } from '#/features/canvas/lib/depth-collapse.ts'
 import { registerCanvasFitView } from '#/features/canvas/lib/branch-navigation.ts'
 import { listThreadBranches, type BranchSummary } from '#/lib/api-client.ts'
@@ -86,6 +87,8 @@ type ChatBranchNodeWithSegmentsProps = NodeProps & {
   branches: readonly BranchSummary[]
   childrenByForkMessage: Map<string, number[]>
   onNavigateToChild: (branchId: number) => void
+  setActiveBranchId: ReturnType<typeof useActiveBranch>['setActiveBranchId']
+  onForkSuccess: (childBranchId: number) => void
 }
 
 function ChatBranchNodeWithSegments({
@@ -95,6 +98,8 @@ function ChatBranchNodeWithSegments({
   branches,
   childrenByForkMessage,
   onNavigateToChild,
+  setActiveBranchId,
+  onForkSuccess,
   ...props
 }: ChatBranchNodeWithSegmentsProps) {
   const { segments, isLoading, isError, refetch } = useBranchMessageSegments({
@@ -110,13 +115,16 @@ function ChatBranchNodeWithSegments({
       {...props}
       isActive={props.data.branchId === activeBranchId}
       nodeWidth={nodeWidth}
+      threadId={threadId}
       segments={segments}
       isLoadingMessages={isLoading}
       isMessagesError={isError}
       onRetryMessages={refetch}
       childrenByForkMessage={childrenByForkMessage}
       branches={branches}
+      setActiveBranchId={setActiveBranchId}
       onNavigateToChild={onNavigateToChild}
+      onForkSuccess={onForkSuccess}
     />
   )
 }
@@ -300,6 +308,12 @@ function ChatBranchCanvasViewport({
         branches={allBranches}
         childrenByForkMessage={childrenByForkMessage}
         onNavigateToChild={navigateToBranch}
+        setActiveBranchId={(id) => {
+          if (id !== undefined) {
+            onActiveBranchChange(id)
+          }
+        }}
+        onForkSuccess={fitViewToBranch}
       />
     )
     ChatBranchNodeWithHandlers.displayName = 'ChatBranchNodeWithHandlers'
@@ -308,8 +322,10 @@ function ChatBranchCanvasViewport({
     activeBranchId,
     allBranches,
     childrenByForkMessage,
+    fitViewToBranch,
     navigateToBranch,
     nodeWidthsByBranchId,
+    onActiveBranchChange,
     threadId,
   ])
 

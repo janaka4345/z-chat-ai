@@ -1,15 +1,22 @@
-import { Handle, Position, type NodeProps } from '@xyflow/react'
-import { GitForkIcon, PaperclipIcon, SendIcon, SmileIcon } from 'lucide-react'
+import {
+  Handle,
+  Position,
+  useUpdateNodeInternals,
+  type NodeProps,
+} from '@xyflow/react'
+import { GitForkIcon } from 'lucide-react'
 import {
   memo,
+  useCallback,
   useEffect,
   useRef,
   useState,
-  type FormEvent,
   type MouseEvent,
 } from 'react'
 
 import { MessageResponse } from '#/components/ai-elements/message.tsx'
+import { Composer } from '#/features/canvas/composer.tsx'
+import { ForkButton } from '#/features/canvas/fork-button.tsx'
 import {
   forkHandleId,
   FORK_DIVIDER_LABEL,
@@ -17,21 +24,28 @@ import {
   type DisplaySegment,
 } from '#/features/canvas/chat/lib/branch-display.ts'
 import type { ChatBranchNodeData } from '#/features/canvas/chat/lib/chat-graph-layout.ts'
+import type { useActiveBranch } from '#/features/canvas/hooks/use-active-branch.ts'
+import { useMessageStream } from '#/features/canvas/hooks/use-message-stream.ts'
 import { MergeBlockMessage } from '#/features/canvas/merge-block.tsx'
+import { StreamLockStrip } from '#/features/canvas/stream-lock-strip.tsx'
 import type { BranchSummary, MessageSummary } from '#/lib/api-client.ts'
 import { cn } from '#/lib/utils.ts'
+
+const SMART_SCROLL_THRESHOLD_PX = 100
 
 export type ChatBranchNodeExtraProps = {
   isActive?: boolean
   nodeWidth?: number
+  threadId?: string
   segments?: readonly DisplaySegment[]
   isLoadingMessages?: boolean
   isMessagesError?: boolean
   onRetryMessages?: () => void
   childrenByForkMessage?: ReadonlyMap<string, readonly number[]>
   branches?: readonly BranchSummary[]
-  onSend?: (content: string) => void
+  setActiveBranchId?: ReturnType<typeof useActiveBranch>['setActiveBranchId']
   onNavigateToChild?: (childBranchId: number) => void
+  onForkSuccess?: (childBranchId: number) => void
 }
 
 function ForkChildPicker({
@@ -81,6 +95,12 @@ function ChatMessageBubble({
   branches,
   onNavigateToChild,
   readOnly = false,
+  isActive = false,
+  threadId,
+  branchId,
+  isStreaming = false,
+  setActiveBranchId,
+  onForkSuccess,
 }: {
   message: MessageSummary
   isForkSource: boolean
@@ -88,6 +108,12 @@ function ChatMessageBubble({
   branches: readonly BranchSummary[]
   onNavigateToChild?: (childBranchId: number) => void
   readOnly?: boolean
+  isActive?: boolean
+  threadId?: string
+  branchId?: number
+  isStreaming?: boolean
+  setActiveBranchId?: ReturnType<typeof useActiveBranch>['setActiveBranchId']
+  onForkSuccess?: (childBranchId: number) => void
 }) {
   const [pickerOpen, setPickerOpen] = useState(false)
   const isUser = message.role === 'user'
@@ -101,6 +127,14 @@ function ChatMessageBubble({
     isForkSource &&
     message.role === 'assistant' &&
     childBranchIds.length > 0
+
+  const showForkButton =
+    isActive &&
+    !readOnly &&
+    message.role === 'assistant' &&
+    threadId !== undefined &&
+    branchId !== undefined &&
+    setActiveBranchId !== undefined
 
   const handleForkNavigate = (event: MouseEvent<HTMLElement>) => {
     event.stopPropagation()
@@ -117,7 +151,7 @@ function ChatMessageBubble({
   return (
     <div
       className={cn(
-        'relative flex w-full',
+        'group/bubble relative flex w-full',
         isUser ? 'justify-end' : 'justify-start',
       )}
     >
@@ -166,6 +200,16 @@ function ChatMessageBubble({
           </>
         ) : null}
       </div>
+      {showForkButton ? (
+        <ForkButton
+          branchId={branchId}
+          threadId={threadId}
+          sourceMessageId={message.id}
+          isStreaming={isStreaming}
+          setActiveBranchId={setActiveBranchId}
+          onSuccess={onForkSuccess}
+        />
+      ) : null}
     </div>
   )
 }
@@ -205,18 +249,53 @@ function ChatBranchNodeComponent({
   data,
   isActive = false,
   nodeWidth = 360,
+  threadId,
   segments = [],
   isLoadingMessages = false,
   isMessagesError = false,
   onRetryMessages,
   childrenByForkMessage = new Map(),
   branches = [],
-  onSend,
+  setActiveBranchId,
   onNavigateToChild,
+  onForkSuccess,
 }: NodeProps & { data: ChatBranchNodeData } & ChatBranchNodeExtraProps) {
-  const [draft, setDraft] = useState('')
   const scrollRef = useRef<HTMLDivElement>(null)
   const prevActiveRef = useRef(isActive)
+  const isNearBottomRef = useRef(true)
+  const updateNodeInternals = useUpdateNodeInternals()
+
+  const stream = useMessageStream(
+    isActive ? data.branchId : undefined,
+    isActive ? threadId : undefined,
+  )
+
+  const activeBranch = branches.find((branch) => branch.id === data.branchId)
+  const streamLocked =
+    stream.isStreaming || (activeBranch?.is_streaming ?? false)
+
+  const scrollToBottom = useCallback(() => {
+    const element = scrollRef.current
+    if (element === null) {
+      return
+    }
+    element.scrollTop = element.scrollHeight
+  }, [])
+
+  const checkNearBottom = useCallback(() => {
+    const element = scrollRef.current
+    if (element === null) {
+      return true
+    }
+    return (
+      element.scrollHeight - element.scrollTop - element.clientHeight <=
+      SMART_SCROLL_THRESHOLD_PX
+    )
+  }, [])
+
+  useEffect(() => {
+    isNearBottomRef.current = checkNearBottom()
+  }, [checkNearBottom, segments, stream.streamingText])
 
   useEffect(() => {
     if (!isActive || scrollRef.current === null) {
@@ -225,23 +304,66 @@ function ChatBranchNodeComponent({
     }
 
     if (!prevActiveRef.current && isActive) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight
-    } else if (isActive) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight
+      scrollToBottom()
+    } else if (isActive && isNearBottomRef.current) {
+      scrollToBottom()
     }
 
     prevActiveRef.current = isActive
-  }, [isActive, segments])
+  }, [isActive, scrollToBottom, segments, stream.streamingText])
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    event.stopPropagation()
-    if (!isActive || draft.trim().length === 0) {
+  useEffect(() => {
+    updateNodeInternals(String(data.branchId))
+  }, [
+    childrenByForkMessage,
+    data.branchId,
+    isActive,
+    segments,
+    updateNodeInternals,
+  ])
+
+  useEffect(() => {
+    const element = scrollRef.current
+    if (element === null || !isActive) {
       return
     }
-    onSend?.(draft)
-    setDraft('')
-  }
+
+    let rafId: number | null = null
+    const onScroll = () => {
+      isNearBottomRef.current = checkNearBottom()
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId)
+      }
+      rafId = requestAnimationFrame(() => {
+        updateNodeInternals(String(data.branchId))
+        rafId = null
+      })
+    }
+
+    element.addEventListener('scroll', onScroll)
+    return () => {
+      element.removeEventListener('scroll', onScroll)
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId)
+      }
+    }
+  }, [checkNearBottom, data.branchId, isActive, updateNodeInternals])
+
+  const handleSend = useCallback(
+    async (content: string) => {
+      scrollToBottom()
+      await stream.send(content)
+    },
+    [scrollToBottom, stream],
+  )
+
+  const handleForkSuccess = useCallback(
+    (childBranchId: number) => {
+      updateNodeInternals(String(data.branchId))
+      onForkSuccess?.(childBranchId)
+    },
+    [data.branchId, onForkSuccess, updateNodeInternals],
+  )
 
   return (
     <div
@@ -282,6 +404,10 @@ function ChatBranchNodeComponent({
             'nodrag nopan min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3',
             isActive && 'nowheel',
           )}
+          aria-live={isActive && stream.isStreaming ? 'polite' : undefined}
+          aria-relevant={
+            isActive && stream.isStreaming ? 'additions text' : undefined
+          }
         >
           {isLoadingMessages ? (
             <div className="space-y-2">
@@ -310,79 +436,90 @@ function ChatBranchNodeComponent({
           ) : null}
           {!isLoadingMessages && !isMessagesError
             ? segments.map((segment, index) => {
-            if (segment.kind === 'fork-divider') {
-              return <ForkDivider key={`divider-${index}`} />
-            }
+                if (segment.kind === 'fork-divider') {
+                  return <ForkDivider key={`divider-${index}`} />
+                }
 
-            const childBranchIds =
-              childrenByForkMessage.get(segment.message.id) ?? []
-            const isForkSource =
-              !segment.inherited &&
-              segment.message.branch_id === data.branchId &&
-              segment.message.role === 'assistant' &&
-              childBranchIds.length > 0
+                const childBranchIds =
+                  childrenByForkMessage.get(segment.message.id) ?? []
+                const isForkSource =
+                  !segment.inherited &&
+                  segment.message.branch_id === data.branchId &&
+                  segment.message.role === 'assistant' &&
+                  childBranchIds.length > 0
 
-            return (
-              <div
-                key={segment.message.id}
-                className={cn(
-                  isForkSource && !isActive && 'pointer-events-auto',
-                )}
-              >
-                <ChatMessageBubble
-                  message={segment.message}
-                  isForkSource={isForkSource}
-                  childBranchIds={childBranchIds}
-                  branches={branches}
-                  onNavigateToChild={onNavigateToChild}
-                  readOnly={segment.inherited}
-                />
-              </div>
-            )
-          })
+                return (
+                  <div
+                    key={segment.message.id}
+                    className={cn(
+                      isForkSource && !isActive && 'pointer-events-auto',
+                    )}
+                  >
+                    <ChatMessageBubble
+                      message={segment.message}
+                      isForkSource={isForkSource}
+                      childBranchIds={childBranchIds}
+                      branches={branches}
+                      onNavigateToChild={onNavigateToChild}
+                      readOnly={segment.inherited}
+                      isActive={isActive}
+                      threadId={threadId}
+                      branchId={data.branchId}
+                      isStreaming={streamLocked}
+                      setActiveBranchId={setActiveBranchId}
+                      onForkSuccess={handleForkSuccess}
+                    />
+                  </div>
+                )
+              })
             : null}
+
+          {isActive && stream.isStreaming && stream.streamingText.length > 0 ? (
+            <div className="flex w-full justify-start">
+              <div className="max-w-[85%] rounded-[8px] border border-[#E2E5EA] border-l-[3px] border-l-[#0D9488] bg-white px-3 py-2 text-[15px] leading-[1.5] text-[#0F1419]">
+                <MessageResponse isAnimating>
+                  {stream.streamingText}
+                </MessageResponse>
+              </div>
+            </div>
+          ) : null}
+
+          {isActive && stream.isStreaming && stream.streamingText.length === 0 ? (
+            <p className="text-[15px] text-[#5C6B7A]" aria-busy="true">
+              Assistant is responding…
+            </p>
+          ) : null}
         </div>
 
-        <form
-          className="nodrag nopan shrink-0 border-t border-[#E2E5EA] px-3 py-3"
-          onSubmit={handleSubmit}
-          onClick={(event) => event.stopPropagation()}
-        >
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              placeholder="Type a new message here"
-              disabled={!isActive}
-              className="nodrag nopan min-w-0 flex-1 rounded-[6px] border border-[#E2E5EA] bg-[#F4F5F7] px-3 py-2 text-[15px] leading-[1.5] text-[#0F1419] placeholder:text-[#5C6B7A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D9488] disabled:cursor-not-allowed disabled:opacity-60"
+        {isActive ? (
+          <div
+            className="nodrag nopan shrink-0 border-t border-[#E2E5EA] px-3 py-3"
+            onClick={(event) => event.stopPropagation()}
+          >
+            {stream.streamError !== null ? (
+              <p
+                className="mb-2 rounded-md border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[13px] leading-[1.4] text-[#B91C1C]"
+                role="alert"
+              >
+                {stream.streamError}
+              </p>
+            ) : null}
+            {stream.streamWarning !== null ? (
+              <p
+                className="mb-2 rounded-md border border-[#E2E5EA] bg-[#F4F5F7] px-3 py-2 text-[13px] leading-[1.4] text-[#5C6B7A]"
+                role="status"
+              >
+                {stream.streamWarning}
+              </p>
+            ) : null}
+            <StreamLockStrip visible={streamLocked} />
+            <Composer
+              onSend={handleSend}
+              disabled={streamLocked}
+              isStreaming={stream.isStreaming}
             />
-            <button
-              type="button"
-              disabled
-              aria-label="Attach file (prototype)"
-              className="flex size-9 shrink-0 items-center justify-center rounded-[6px] text-[#5C6B7A] opacity-50"
-            >
-              <PaperclipIcon className="size-4" aria-hidden />
-            </button>
-            <button
-              type="button"
-              disabled
-              aria-label="Insert emoji (prototype)"
-              className="flex size-9 shrink-0 items-center justify-center rounded-[6px] text-[#5C6B7A] opacity-50"
-            >
-              <SmileIcon className="size-4" aria-hidden />
-            </button>
-            <button
-              type="submit"
-              disabled={!isActive || draft.trim().length === 0}
-              aria-label="Send message"
-              className="flex size-9 shrink-0 items-center justify-center rounded-[6px] bg-[#0D9488] text-white transition-colors hover:bg-[#0F766E] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <SendIcon className="size-4" aria-hidden />
-            </button>
           </div>
-        </form>
+        ) : null}
       </div>
     </div>
   )
