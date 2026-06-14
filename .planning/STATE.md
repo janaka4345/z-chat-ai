@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: milestone
 status: executing
-stopped_at: Completed 05b-07 automated tasks; manual QA checkpoint pending
-last_updated: "2026-06-14T00:16:00.000Z"
-last_activity: 2026-06-14 -- Completed 05b-07 golden-path Vitest + manual QA checklist (awaiting sign-off)
+stopped_at: Gap-closure plans 05b-08–10 created from UAT diagnosis
+last_updated: "2026-06-14T14:00:00.000Z"
+last_activity: 2026-06-14 -- /gsd-plan-phase 5b --gaps: 3 gap-closure plans for 7 UAT failures
 progress:
   total_phases: 7
   completed_phases: 6
-  total_plans: 28
+  total_plans: 31
   completed_plans: 26
-  percent: 93
+  percent: 84
 ---
 
 # Project State
@@ -26,25 +26,25 @@ See: .planning/PROJECT.md (updated 2026-06-13)
 ## Current Position
 
 Phase: 05b (Canvas Chat Node Integration) — EXECUTING
-Plan: 7 of 7
-Status: Manual QA checkpoint (05b-07 Task 3)
-Last activity: 2026-06-14 -- Golden-path Vitest + MANUAL-QA checklist; awaiting human sign-off
+Plan: 7 of 10 (gap closure 08–10 planned)
+Status: UAT gap closure ready to execute (05b-08 + 05b-09 parallel, then 05b-10 manual)
+Last activity: 2026-06-14 -- Gap-closure plans from UAT (viewport height, fork hover, handle clamp)
 
-Progress: █████████░ 93% (v1.0 shipped; 5b in progress)
+Progress: ████████░░ 84% (v1.0 shipped; 5b gap closure)
 
 ## Performance Metrics
 
 **Velocity:**
 
 - Total plans completed: 21 (v1.0)
-- Phase 5b plans: 6/7 (05b-07 automated complete; manual QA pending)
+- Phase 5b plans: 6/10 (05b-08–10 gap closure planned; UAT 7 failures diagnosed)
 
 **By Phase:**
 
 | Phase | Plans | Status |
 |-------|-------|--------|
 | 1–6 | 21/21 | Complete |
-| 5b | 6/7 | Active |
+| 5b | 6/10 | Active (gap closure) |
 
 ## Accumulated Context
 
@@ -75,7 +75,7 @@ None yet.
 
 ### Blockers/Concerns
 
-- **05b-07 manual QA:** Human sign-off on `05b-MANUAL-QA.md` required before Phase 5b close-out.
+- **05b UAT gaps:** 7 manual failures diagnosed (viewport height, fitView, minimap, fork hover, handle drift). Execute 05b-08 + 05b-09, then 05b-10 re-test.
 
 ## Deferred Items
 

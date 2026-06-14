@@ -193,6 +193,11 @@ Plans:
   - [x] 05b-06-PLAN.md — Merge-back in child node header; depth-collapse on chat nodes; delete `/ui-new` — CAN5B-07, CAN5B-11
 - [ ] **Wave 6** — Verification *(blocked on Wave 5)*
   - [~] 05b-07-PLAN.md — Vitest golden-path + full suite + manual QA checklist — CAN5B-12 *(automated complete; human sign-off pending)*
+- [ ] **Wave 7** — UAT gap closure *(blocked on Wave 6 automated gate)*
+  - [ ] 05b-08-PLAN.md — Viewport height chain + deferred fitView (UAT 1,2,3,4,10) — CAN5B-09, CAN5B-10
+  - [ ] 05b-09-PLAN.md — Fork hover group fix + D-18 scroll-clamped handles (UAT 5,6) — CAN5B-05, CAN5B-06
+- [ ] **Wave 8** — Gap re-verification *(blocked on Wave 7)*
+  - [ ] 05b-10-PLAN.md — Manual QA re-run + UAT sign-off — CAN5B-12
 
 **Cross-cutting constraints:**
 
@@ -243,5 +248,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → **5b** → 6 (5b 
 | 3. Identity, Ownership & Branch/Fork API | 3/3 | Complete    | 2026-05-30 |
 | 4. AI Streaming, Context & Merge Pipeline | 3/3 | Complete    | 2026-06-03 |
 | 5. Canvas UI — Shell, Topology, Navigation | 5/5 | Complete   | 2026-06-04 |
-| **5b. Canvas Chat Node Integration** | **6/7** | **Active** (05b-07 manual QA pending) | — |
+| **5b. Canvas Chat Node Integration** | **6/10** | **Active** (UAT gaps → 05b-08–10) | — |
 | 6. Observability, Eval & Private Alpha Release | 6/6 | Complete    | 2026-06-07 |
