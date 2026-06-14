@@ -29,6 +29,11 @@ import {
   getBranchTitle,
   type DisplaySegment,
 } from '#/features/canvas/chat/lib/branch-display.ts'
+import {
+  clampBubbleToScrollport,
+  forkHandleTopPercent,
+  type BubbleClamp,
+} from '#/features/canvas/chat/lib/fork-handle-clamp.ts'
 import type { ChatBranchNodeData } from '#/features/canvas/chat/lib/chat-graph-layout.ts'
 import type { useActiveBranch } from '#/features/canvas/hooks/use-active-branch.ts'
 import { useMessageStream } from '#/features/canvas/hooks/use-message-stream.ts'
@@ -109,6 +114,8 @@ function ChatMessageBubble({
   isStreaming = false,
   setActiveBranchId,
   onForkSuccess,
+  handleClamp = 'visible',
+  registerForkBubbleRef,
 }: {
   message: MessageSummary
   isForkSource: boolean
@@ -122,6 +129,8 @@ function ChatMessageBubble({
   isStreaming?: boolean
   setActiveBranchId?: ReturnType<typeof useActiveBranch>['setActiveBranchId']
   onForkSuccess?: (childBranchId: number) => void
+  handleClamp?: BubbleClamp
+  registerForkBubbleRef?: (messageId: string, el: HTMLElement | null) => void
 }) {
   const [pickerOpen, setPickerOpen] = useState(false)
   const isUser = message.role === 'user'
@@ -164,6 +173,11 @@ function ChatMessageBubble({
       )}
     >
       <div
+        ref={(el) => {
+          if (showForkPort) {
+            registerForkBubbleRef?.(message.id, el)
+          }
+        }}
         className={cn(
           'relative max-w-[85%] rounded-[8px] border border-[#E2E5EA] bg-white px-3 py-2 text-[15px] leading-[1.5] text-[#0F1419]',
           isUser
@@ -195,7 +209,8 @@ function ChatMessageBubble({
               type="source"
               id={forkHandleId(message.id)}
               position={Position.Right}
-              className="!-right-3 !top-1/2 !size-2 !-translate-y-1/2 !border-[#0D9488] !bg-[#0D9488] opacity-0"
+              style={{ top: forkHandleTopPercent(handleClamp) }}
+              className="!-right-3 !size-2 !-translate-y-1/2 !border-[#0D9488] !bg-[#0D9488] opacity-0"
             />
             {pickerOpen ? (
               <ForkChildPicker
@@ -270,12 +285,16 @@ function ChatBranchNodeComponent({
   onToggleExpand,
 }: NodeProps & { data: ChatBranchNodeData } & ChatBranchNodeExtraProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
+  const forkBubbleRefs = useRef<Map<string, HTMLElement>>(new Map())
   const prevActiveRef = useRef(isActive)
   const isNearBottomRef = useRef(true)
   const updateNodeInternals = useUpdateNodeInternals()
   const queryClient = useQueryClient()
   const [mergeEventId, setMergeEventId] = useState<number | null>(null)
   const [dlqDismissed, setDlqDismissed] = useState(false)
+  const [forkHandleClamps, setForkHandleClamps] = useState<
+    Map<string, BubbleClamp>
+  >(new Map())
 
   const stream = useMessageStream(
     isActive ? data.branchId : undefined,
@@ -351,6 +370,30 @@ function ChatBranchNodeComponent({
     )
   }, [])
 
+  const registerForkBubbleRef = useCallback(
+    (messageId: string, el: HTMLElement | null) => {
+      if (el === null) {
+        forkBubbleRefs.current.delete(messageId)
+        return
+      }
+      forkBubbleRefs.current.set(messageId, el)
+    },
+    [],
+  )
+
+  const recomputeForkHandleClamps = useCallback(() => {
+    const scrollEl = scrollRef.current
+    if (scrollEl === null) {
+      return
+    }
+
+    const next = new Map<string, BubbleClamp>()
+    for (const [messageId, bubbleEl] of forkBubbleRefs.current) {
+      next.set(messageId, clampBubbleToScrollport(bubbleEl, scrollEl))
+    }
+    setForkHandleClamps(next)
+  }, [])
+
   useEffect(() => {
     isNearBottomRef.current = checkNearBottom()
   }, [checkNearBottom, segments, stream.streamingText])
@@ -375,10 +418,15 @@ function ChatBranchNodeComponent({
   }, [
     childrenByForkMessage,
     data.branchId,
+    forkHandleClamps,
     isActive,
     segments,
     updateNodeInternals,
   ])
+
+  useEffect(() => {
+    recomputeForkHandleClamps()
+  }, [childrenByForkMessage, recomputeForkHandleClamps, segments])
 
   useEffect(() => {
     const element = scrollRef.current
@@ -389,6 +437,7 @@ function ChatBranchNodeComponent({
     let rafId: number | null = null
     const onScroll = () => {
       isNearBottomRef.current = checkNearBottom()
+      recomputeForkHandleClamps()
       if (rafId !== null) {
         cancelAnimationFrame(rafId)
       }
@@ -405,7 +454,29 @@ function ChatBranchNodeComponent({
         cancelAnimationFrame(rafId)
       }
     }
-  }, [checkNearBottom, data.branchId, isActive, updateNodeInternals])
+  }, [
+    checkNearBottom,
+    data.branchId,
+    isActive,
+    recomputeForkHandleClamps,
+    updateNodeInternals,
+  ])
+
+  useEffect(() => {
+    if (!isActive) {
+      return
+    }
+
+    const onResize = () => {
+      recomputeForkHandleClamps()
+      updateNodeInternals(String(data.branchId))
+    }
+
+    window.addEventListener('resize', onResize)
+    return () => {
+      window.removeEventListener('resize', onResize)
+    }
+  }, [data.branchId, isActive, recomputeForkHandleClamps, updateNodeInternals])
 
   const handleSend = useCallback(
     async (content: string) => {
@@ -577,6 +648,10 @@ function ChatBranchNodeComponent({
                       isStreaming={streamLocked}
                       setActiveBranchId={setActiveBranchId}
                       onForkSuccess={handleForkSuccess}
+                      handleClamp={
+                        forkHandleClamps.get(segment.message.id) ?? 'visible'
+                      }
+                      registerForkBubbleRef={registerForkBubbleRef}
                     />
                   </div>
                 )
