@@ -54,6 +54,12 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
+function scheduleFitView(fn: () => void): void {
+  requestAnimationFrame(() => {
+    requestAnimationFrame(fn)
+  })
+}
+
 type CanvasBreadcrumbOverlayProps = {
   branches: readonly BranchSummary[]
   activeBranchId?: number
@@ -217,6 +223,8 @@ function ChatBranchCanvasViewport({
   const { fitView } = useReactFlow()
   const updateNodeInternals = useUpdateNodeInternals()
   const overviewFitThreadRef = useRef<string | undefined>(undefined)
+  const prevActiveBranchIdRef = useRef<number | undefined>(undefined)
+  const prevLayoutKeyRef = useRef<string | undefined>(undefined)
 
   const fitViewDuration = prefersReducedMotion() ? 0 : FIT_VIEW_DURATION_MS
 
@@ -226,10 +234,12 @@ function ChatBranchCanvasViewport({
       if (!nodes.some((node) => node.id === nodeId)) {
         return
       }
-      void fitView({
-        nodes: [{ id: nodeId }],
-        padding: 0.25,
-        duration: fitViewDuration,
+      scheduleFitView(() => {
+        void fitView({
+          nodes: [{ id: nodeId }],
+          padding: 0.25,
+          duration: fitViewDuration,
+        })
       })
     },
     [fitView, fitViewDuration, nodes],
@@ -238,9 +248,8 @@ function ChatBranchCanvasViewport({
   const navigateToBranch = useCallback(
     (branchId: number) => {
       onActiveBranchChange(branchId)
-      fitViewToBranch(branchId)
     },
-    [fitViewToBranch, onActiveBranchChange],
+    [onActiveBranchChange],
   )
 
   useEffect(() => {
@@ -316,10 +325,10 @@ function ChatBranchCanvasViewport({
         onNavigateToChild={navigateToBranch}
         setActiveBranchId={(id) => {
           if (id !== undefined) {
-            onActiveBranchChange(id)
+            navigateToBranch(id)
           }
         }}
-        onForkSuccess={fitViewToBranch}
+        onForkSuccess={navigateToBranch}
         onToggleExpand={onToggleExpand}
       />
     )
@@ -332,7 +341,6 @@ function ChatBranchCanvasViewport({
     fitViewToBranch,
     navigateToBranch,
     nodeWidthsByBranchId,
-    onActiveBranchChange,
     onToggleExpand,
     threadId,
   ])
@@ -342,20 +350,43 @@ function ChatBranchCanvasViewport({
       return
     }
 
-    const duration = fitViewDuration
-
     if (overviewFitThreadRef.current !== threadId) {
       overviewFitThreadRef.current = threadId
-      void fitView({ padding: 0.2, duration })
+      prevActiveBranchIdRef.current = undefined
+      prevLayoutKeyRef.current = undefined
+      scheduleFitView(() => {
+        void fitView({ padding: 0.2, duration: fitViewDuration })
+      })
+    }
+  }, [fitView, fitViewDuration, nodes.length, threadId])
+
+  useEffect(() => {
+    if (
+      nodes.length === 0 ||
+      threadId === undefined ||
+      activeBranchId === undefined ||
+      overviewFitThreadRef.current !== threadId
+    ) {
       return
     }
 
-    if (activeBranchId === undefined) {
+    if (prevActiveBranchIdRef.current === undefined) {
+      prevActiveBranchIdRef.current = activeBranchId
+      prevLayoutKeyRef.current = layoutKey
+      return
+    }
+
+    const branchChanged = prevActiveBranchIdRef.current !== activeBranchId
+    const layoutChanged = prevLayoutKeyRef.current !== layoutKey
+    prevActiveBranchIdRef.current = activeBranchId
+    prevLayoutKeyRef.current = layoutKey
+
+    if (!branchChanged && !layoutChanged) {
       return
     }
 
     fitViewToBranch(activeBranchId)
-  }, [activeBranchId, fitView, fitViewDuration, fitViewToBranch, nodes.length, threadId])
+  }, [activeBranchId, fitViewToBranch, layoutKey, nodes.length, threadId])
 
   const handleNodeClick = useCallback(
     (_event: React.MouseEvent, node: Node<ChatBranchNodeData>) => {
