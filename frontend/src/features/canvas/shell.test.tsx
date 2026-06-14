@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AppShellLayout } from '#/features/canvas/app-shell.tsx'
@@ -44,6 +44,7 @@ describe('AppShell layout', () => {
   })
 
   afterEach(() => {
+    cleanup()
     vi.restoreAllMocks()
   })
 
@@ -54,5 +55,20 @@ describe('AppShell layout', () => {
     expect(screen.getByRole('main')).toBeTruthy()
     expect(screen.getByText('Canvas slot')).toBeTruthy()
     expect(screen.queryByRole('complementary', { name: /transcript/i })).toBeNull()
+  })
+
+  it('uses viewport-height shell classes', () => {
+    const { container } = renderDesktopShell()
+
+    const root = container.firstElementChild
+    expect(root).toBeTruthy()
+    expect(root?.className).toMatch(/h-dvh/)
+
+    const main = container.querySelector('main')
+    expect(main).toBeTruthy()
+    expect(main?.className).toMatch(/min-h-0|flex-1/)
+
+    const grid = root?.querySelector('.min-h-0.flex-1')
+    expect(grid).toBeTruthy()
   })
 })
