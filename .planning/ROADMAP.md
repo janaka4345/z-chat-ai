@@ -194,8 +194,8 @@ Plans:
 - [ ] **Wave 6** — Verification *(blocked on Wave 5)*
   - [~] 05b-07-PLAN.md — Vitest golden-path + full suite + manual QA checklist — CAN5B-12 *(automated complete; human sign-off pending)*
 - [ ] **Wave 7** — UAT gap closure *(blocked on Wave 6 automated gate)*
-  - [ ] 05b-08-PLAN.md — Viewport height chain + deferred fitView (UAT 1,2,3,4,10) — CAN5B-09, CAN5B-10
-  - [ ] 05b-09-PLAN.md — Fork hover group fix + D-18 scroll-clamped handles (UAT 5,6) — CAN5B-05, CAN5B-06
+  - [x] 05b-08-PLAN.md — Viewport height chain + deferred fitView (UAT 1,2,3,4,10) — CAN5B-09, CAN5B-10
+  - [x] 05b-09-PLAN.md — Fork hover group fix + D-18 scroll-clamped handles (UAT 5,6) — CAN5B-05, CAN5B-06
 - [ ] **Wave 8** — Gap re-verification *(blocked on Wave 7)*
   - [ ] 05b-10-PLAN.md — Manual QA re-run + UAT sign-off — CAN5B-12
 
