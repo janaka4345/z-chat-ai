@@ -11,7 +11,7 @@ function renderForkButton(isStreaming: boolean) {
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <div className="group/message">
+      <div className="group/bubble">
         <ForkButton
           branchId={1}
           threadId="00000000-0000-4000-8000-000000000001"
@@ -43,5 +43,15 @@ describe('Fork affordance', () => {
       name: 'Fork this reply into a new branch',
     })
     expect(button.hasAttribute('disabled')).toBe(false)
+  })
+
+  it('uses bubble group hover selectors for visibility', () => {
+    renderForkButton(false)
+    const button = screen.getByRole('button', {
+      name: 'Fork this reply into a new branch',
+    })
+    expect(button.className).toContain('opacity-0')
+    expect(button.className).toContain('group-hover/bubble:opacity-100')
+    expect(button.className).toContain('group-focus-within/bubble:opacity-100')
   })
 })

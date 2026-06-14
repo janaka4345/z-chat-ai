@@ -95,7 +95,7 @@ export function ForkButton({
       aria-label="Fork this reply into a new branch"
       disabled={disabled}
       className={cn(
-        'opacity-0 transition-opacity group-hover/message:opacity-100 group-focus-within/message:opacity-100',
+        'opacity-0 transition-opacity group-hover/bubble:opacity-100 group-focus-within/bubble:opacity-100',
         mutation.isPending && 'opacity-100',
       )}
       onClick={() => {
