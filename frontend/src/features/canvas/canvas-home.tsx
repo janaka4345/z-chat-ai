@@ -8,7 +8,7 @@ import { queryKeys } from '#/lib/query-keys.ts'
 function BootstrapLoading() {
   return (
     <div
-      className="flex min-h-screen items-center justify-center bg-[#F4F5F7] font-sans text-[15px] text-[#5C6B7A]"
+      className="flex h-dvh items-center justify-center bg-[#F4F5F7] font-sans text-[15px] text-[#5C6B7A]"
       aria-busy="true"
       aria-label="Loading"
     >

@@ -75,7 +75,10 @@ export function AppShellLayout({
     'rounded-[10px] border border-[#E2E5EA] bg-white p-4 shadow-sm'
 
   const historyPanel = (
-    <nav aria-label="History" className={cn(shellSurface, 'flex flex-col')}>
+    <nav
+      aria-label="History"
+      className={cn(shellSurface, 'flex min-h-0 flex-col overflow-y-auto')}
+    >
       {history}
     </nav>
   )
@@ -84,7 +87,7 @@ export function AppShellLayout({
     <main
       className={cn(
         shellSurface,
-        'flex min-h-[320px] flex-col p-6',
+        'flex min-h-0 flex-1 flex-col p-6',
         useOverlayChrome && 'order-first',
       )}
     >
@@ -126,13 +129,13 @@ export function AppShellLayout({
 
   return (
     <div
-      className="min-h-screen font-sans text-[15px] leading-normal text-[#0F1419]"
+      className="flex h-dvh flex-col overflow-hidden font-sans text-[15px] leading-normal text-[#0F1419]"
       style={{ backgroundColor: '#F4F5F7' }}
     >
-      <div className="mx-auto flex max-w-[1400px] flex-col gap-4 px-6 py-8 lg:px-8">
+      <div className="mx-auto flex min-h-0 flex-1 max-w-[1400px] flex-col gap-4 px-6 py-4 lg:px-8 lg:py-6">
         {mobileToolbar}
 
-        <div className={cn('gap-6', gridClass)}>
+        <div className={cn('min-h-0 flex-1 gap-6', gridClass)}>
           {!useOverlayChrome && historyPanel}
           {canvasPanel}
         </div>
@@ -149,7 +152,7 @@ function CanvasSlot() {
       threadId={threadId}
       activeBranchId={activeBranchId}
       onActiveBranchChange={(branchId) => setActiveBranchId(branchId)}
-      className="min-h-[280px] flex-1"
+      className="h-full min-h-0 flex-1"
     />
   )
 }

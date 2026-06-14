@@ -411,7 +411,7 @@ function ChatBranchCanvasViewport({
   }
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col">
+    <div className="relative flex h-full min-h-0 flex-1 flex-col">
       <CanvasBreadcrumbOverlay
         branches={allBranches}
         activeBranchId={activeBranchId}
@@ -427,7 +427,7 @@ function ChatBranchCanvasViewport({
         onlyRenderVisibleElements
         onNodeClick={handleNodeClick}
         proOptions={{ hideAttribution: true }}
-        className="min-h-[280px] flex-1 rounded-[10px] bg-[#F4F5F7] pt-14"
+        className="h-full min-h-0 flex-1 rounded-[10px] bg-[#F4F5F7] pt-14"
       >
         <Background color="#E2E5EA" gap={24} />
         <CanvasMinimap onBranchSelect={handleMinimapSelect} />
