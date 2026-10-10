@@ -3,63 +3,65 @@ import {
   Position,
   useUpdateNodeInternals,
   type NodeProps,
-} from '@xyflow/react'
-import { useQueryClient } from '@tanstack/react-query'
-import { ChevronRightIcon, GitForkIcon } from 'lucide-react'
+} from "@xyflow/react";
+import { useQueryClient } from "@tanstack/react-query";
+import { ChevronRightIcon, GitForkIcon } from "lucide-react";
 import {
   memo,
   useCallback,
   useEffect,
+  useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type MouseEvent,
-} from 'react'
+} from "react";
 
-import { MessageResponse } from '#/components/ai-elements/message.tsx'
-import { Composer } from '#/features/canvas/composer.tsx'
-import { ForkButton } from '#/features/canvas/fork-button.tsx'
-import { useMergeBackMutation } from '#/features/canvas/hooks/use-merge-back.ts'
-import { useMergePoll } from '#/features/canvas/hooks/use-merge-poll.ts'
-import { MergeBackControl } from '#/features/canvas/merge-back-control.tsx'
-import { MergeDlqBanner } from '#/features/canvas/merge-dlq-banner.tsx'
-import { MergeFailureInline } from '#/features/canvas/merge-failure-inline.tsx'
+import { MessageResponse } from "#/components/ai-elements/message.tsx";
+import { Composer } from "#/features/canvas/composer.tsx";
+import { ForkButton } from "#/features/canvas/fork-button.tsx";
+import { useMergeBackMutation } from "#/features/canvas/hooks/use-merge-back.ts";
+import { useMergePoll } from "#/features/canvas/hooks/use-merge-poll.ts";
+import { MergeBackControl } from "#/features/canvas/merge-back-control.tsx";
+import { MergeDlqBanner } from "#/features/canvas/merge-dlq-banner.tsx";
+import { MergeFailureInline } from "#/features/canvas/merge-failure-inline.tsx";
 import {
   forkHandleId,
   FORK_DIVIDER_LABEL,
   getBranchTitle,
   type DisplaySegment,
-} from '#/features/canvas/chat/lib/branch-display.ts'
+} from "#/features/canvas/chat/lib/branch-display.ts";
 import {
-  clampBubbleToScrollport,
-  forkHandleTopPercent,
-  type BubbleClamp,
-} from '#/features/canvas/chat/lib/fork-handle-clamp.ts'
-import type { ChatBranchNodeData } from '#/features/canvas/chat/lib/chat-graph-layout.ts'
-import type { useActiveBranch } from '#/features/canvas/hooks/use-active-branch.ts'
-import { useMessageStream } from '#/features/canvas/hooks/use-message-stream.ts'
-import { MergeBlockMessage } from '#/features/canvas/merge-block.tsx'
-import { StreamLockStrip } from '#/features/canvas/stream-lock-strip.tsx'
-import type { BranchSummary, MessageSummary } from '#/lib/api-client.ts'
-import { queryKeys } from '#/lib/query-keys.ts'
-import { cn } from '#/lib/utils.ts'
+  computeForkHandlePosition,
+  forkHandlePositionStyle,
+  type ForkHandlePosition,
+} from "#/features/canvas/chat/lib/fork-handle-clamp.ts";
+import type { ChatBranchNodeData } from "#/features/canvas/chat/lib/chat-graph-layout.ts";
+import type { useActiveBranch } from "#/features/canvas/hooks/use-active-branch.ts";
+import { useMessageStream } from "#/features/canvas/hooks/use-message-stream.ts";
+import { MergeBlockMessage } from "#/features/canvas/merge-block.tsx";
+import { StreamLockStrip } from "#/features/canvas/stream-lock-strip.tsx";
+import type { BranchSummary, MessageSummary } from "#/lib/api-client.ts";
+import { queryKeys } from "#/lib/query-keys.ts";
+import { cn } from "#/lib/utils.ts";
 
-const SMART_SCROLL_THRESHOLD_PX = 100
+const SMART_SCROLL_THRESHOLD_PX = 100;
 
 export type ChatBranchNodeExtraProps = {
-  isActive?: boolean
-  nodeWidth?: number
-  threadId?: string
-  segments?: readonly DisplaySegment[]
-  isLoadingMessages?: boolean
-  isMessagesError?: boolean
-  onRetryMessages?: () => void
-  childrenByForkMessage?: ReadonlyMap<string, readonly number[]>
-  branches?: readonly BranchSummary[]
-  setActiveBranchId?: ReturnType<typeof useActiveBranch>['setActiveBranchId']
-  onNavigateToChild?: (childBranchId: number) => void
-  onForkSuccess?: (childBranchId: number) => void
-  onToggleExpand?: (branchId: number) => void
-}
+  isActive?: boolean;
+  nodeWidth?: number;
+  threadId?: string;
+  segments?: readonly DisplaySegment[];
+  isLoadingMessages?: boolean;
+  isMessagesError?: boolean;
+  onRetryMessages?: () => void;
+  childrenByForkMessage?: ReadonlyMap<string, readonly number[]>;
+  branches?: readonly BranchSummary[];
+  setActiveBranchId?: ReturnType<typeof useActiveBranch>["setActiveBranchId"];
+  onNavigateToChild?: (childBranchId: number) => void;
+  onForkSuccess?: (childBranchId: number) => void;
+  onToggleExpand?: (branchId: number) => void;
+};
 
 function ForkChildPicker({
   childBranchIds,
@@ -67,10 +69,10 @@ function ForkChildPicker({
   onSelect,
   onClose,
 }: {
-  childBranchIds: readonly number[]
-  branches: readonly BranchSummary[]
-  onSelect: (branchId: number) => void
-  onClose: () => void
+  childBranchIds: readonly number[];
+  branches: readonly BranchSummary[];
+  onSelect: (branchId: number) => void;
+  onClose: () => void;
 }) {
   return (
     <div
@@ -86,8 +88,8 @@ function ForkChildPicker({
           type="button"
           className="flex w-full items-center gap-2 px-3 py-2 text-left text-[14px] text-[#0F1419] hover:bg-[#F4F5F7]"
           onClick={() => {
-            onSelect(branchId)
-            onClose()
+            onSelect(branchId);
+            onClose();
           }}
         >
           <GitForkIcon
@@ -98,7 +100,7 @@ function ForkChildPicker({
         </button>
       ))}
     </div>
-  )
+  );
 }
 
 function ChatMessageBubble({
@@ -114,83 +116,81 @@ function ChatMessageBubble({
   isStreaming = false,
   setActiveBranchId,
   onForkSuccess,
-  handleClamp = 'visible',
   registerForkBubbleRef,
 }: {
-  message: MessageSummary
-  isForkSource: boolean
-  childBranchIds: readonly number[]
-  branches: readonly BranchSummary[]
-  onNavigateToChild?: (childBranchId: number) => void
-  readOnly?: boolean
-  isActive?: boolean
-  threadId?: string
-  branchId?: number
-  isStreaming?: boolean
-  setActiveBranchId?: ReturnType<typeof useActiveBranch>['setActiveBranchId']
-  onForkSuccess?: (childBranchId: number) => void
-  handleClamp?: BubbleClamp
-  registerForkBubbleRef?: (messageId: string, el: HTMLElement | null) => void
+  message: MessageSummary;
+  isForkSource: boolean;
+  childBranchIds: readonly number[];
+  branches: readonly BranchSummary[];
+  onNavigateToChild?: (childBranchId: number) => void;
+  readOnly?: boolean;
+  isActive?: boolean;
+  threadId?: string;
+  branchId?: number;
+  isStreaming?: boolean;
+  setActiveBranchId?: ReturnType<typeof useActiveBranch>["setActiveBranchId"];
+  onForkSuccess?: (childBranchId: number) => void;
+  registerForkBubbleRef?: (messageId: string, el: HTMLElement | null) => void;
 }) {
-  const [pickerOpen, setPickerOpen] = useState(false)
-  const isUser = message.role === 'user'
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const isUser = message.role === "user";
 
-  if (message.kind === 'merge_block') {
-    return <MergeBlockMessage message={message} />
+  if (message.kind === "merge_block") {
+    return <MergeBlockMessage message={message} />;
   }
 
   const showForkPort =
     !readOnly &&
     isForkSource &&
-    message.role === 'assistant' &&
-    childBranchIds.length > 0
+    message.role === "assistant" &&
+    childBranchIds.length > 0;
 
   const showForkButton =
     isActive &&
     !readOnly &&
-    message.role === 'assistant' &&
+    message.role === "assistant" &&
     threadId !== undefined &&
     branchId !== undefined &&
-    setActiveBranchId !== undefined
+    setActiveBranchId !== undefined;
 
   const handleForkNavigate = (event: MouseEvent<HTMLElement>) => {
-    event.stopPropagation()
+    event.stopPropagation();
     if (childBranchIds.length === 0) {
-      return
+      return;
     }
     if (childBranchIds.length === 1) {
-      onNavigateToChild?.(childBranchIds[0]!)
-      return
+      onNavigateToChild?.(childBranchIds[0]!);
+      return;
     }
-    setPickerOpen((open) => !open)
-  }
+    setPickerOpen((open) => !open);
+  };
 
   return (
     <div
       className={cn(
-        'group/bubble relative flex w-full',
-        isUser ? 'justify-end' : 'justify-start',
+        "group/bubble relative flex w-full",
+        isUser ? "justify-end" : "justify-start",
       )}
     >
       <div
         ref={(el) => {
           if (showForkPort) {
-            registerForkBubbleRef?.(message.id, el)
+            registerForkBubbleRef?.(message.id, el);
           }
         }}
         className={cn(
-          'relative max-w-[85%] rounded-[8px] border border-[#E2E5EA] bg-white px-3 py-2 text-[15px] leading-[1.5] text-[#0F1419]',
+          "relative max-w-[85%] rounded-[8px] border border-[#E2E5EA] bg-white px-3 py-2 text-[15px] leading-[1.5] text-[#0F1419]",
           isUser
-            ? 'border-r-[3px] border-r-[#5C6B7A]'
-            : 'border-l-[3px] border-l-[#0D9488]',
+            ? "border-r-[3px] border-r-[#5C6B7A]"
+            : "border-l-[3px] border-l-[#0D9488]",
           showForkPort &&
-            'border-[#0D9488] border-l-[3px] border-l-[#0D9488] pb-5',
+            "border-[#0D9488] border-l-[3px] border-l-[#0D9488] pb-5",
         )}
       >
         {isUser ? (
           <p className="whitespace-pre-wrap">{message.content}</p>
         ) : (
-          <MessageResponse>{message.content ?? ''}</MessageResponse>
+          <MessageResponse>{message.content ?? ""}</MessageResponse>
         )}
         {showForkPort ? (
           <>
@@ -205,13 +205,6 @@ function ChatMessageBubble({
             >
               <GitForkIcon className="size-3" aria-hidden />
             </button>
-            <Handle
-              type="source"
-              id={forkHandleId(message.id)}
-              position={Position.Right}
-              style={{ top: forkHandleTopPercent(handleClamp) }}
-              className="!-right-3 !size-2 !-translate-y-1/2 !border-[#0D9488] !bg-[#0D9488] opacity-0"
-            />
             {pickerOpen ? (
               <ForkChildPicker
                 childBranchIds={childBranchIds}
@@ -234,7 +227,7 @@ function ChatMessageBubble({
         />
       ) : null}
     </div>
-  )
+  );
 }
 
 function MessageListSkeleton() {
@@ -244,13 +237,13 @@ function MessageListSkeleton() {
         <div
           key={index}
           className={cn(
-            'h-12 animate-pulse rounded-[8px] bg-[#E2E5EA]',
-            index % 2 === 0 ? 'ml-0 w-[75%]' : 'ml-auto w-[65%]',
+            "h-12 animate-pulse rounded-[8px] bg-[#E2E5EA]",
+            index % 2 === 0 ? "ml-0 w-[75%]" : "ml-auto w-[65%]",
           )}
         />
       ))}
     </div>
-  )
+  );
 }
 
 function ForkDivider() {
@@ -265,7 +258,7 @@ function ForkDivider() {
       </span>
       <div className="h-px flex-1 bg-[#E2E5EA]" />
     </div>
-  )
+  );
 }
 
 function ChatBranchNodeComponent({
@@ -284,230 +277,288 @@ function ChatBranchNodeComponent({
   onForkSuccess,
   onToggleExpand,
 }: NodeProps & { data: ChatBranchNodeData } & ChatBranchNodeExtraProps) {
-  const scrollRef = useRef<HTMLDivElement>(null)
-  const forkBubbleRefs = useRef<Map<string, HTMLElement>>(new Map())
-  const prevActiveRef = useRef(isActive)
-  const isNearBottomRef = useRef(true)
-  const updateNodeInternals = useUpdateNodeInternals()
-  const queryClient = useQueryClient()
-  const [mergeEventId, setMergeEventId] = useState<number | null>(null)
-  const [dlqDismissed, setDlqDismissed] = useState(false)
-  const [forkHandleClamps, setForkHandleClamps] = useState<
-    Map<string, BubbleClamp>
-  >(new Map())
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const nodeRootRef = useRef<HTMLDivElement>(null);
+  const forkBubbleRefs = useRef<Map<string, HTMLElement>>(new Map());
+  const prevActiveRef = useRef(isActive);
+  const isNearBottomRef = useRef(true);
+  const updateNodeInternals = useUpdateNodeInternals();
+  const queryClient = useQueryClient();
+  const [mergeEventId, setMergeEventId] = useState<number | null>(null);
+  const [dlqDismissed, setDlqDismissed] = useState(false);
+  const [forkHandlePositions, setForkHandlePositions] = useState<
+    Map<string, ForkHandlePosition>
+  >(new Map());
+  const forkHandlePositionsRef = useRef(forkHandlePositions);
+  forkHandlePositionsRef.current = forkHandlePositions;
 
   const stream = useMessageStream(
     isActive ? data.branchId : undefined,
     isActive ? threadId : undefined,
-  )
+  );
 
-  const activeBranch = branches.find((branch) => branch.id === data.branchId)
-  const parentBranchId = activeBranch?.parent_branch_id ?? null
+  const activeBranch = branches.find((branch) => branch.id === data.branchId);
+  const parentBranchId = activeBranch?.parent_branch_id ?? null;
   const streamLocked =
-    stream.isStreaming || (activeBranch?.is_streaming ?? false)
+    stream.isStreaming || (activeBranch?.is_streaming ?? false);
 
-  const mergePoll = useMergePoll(mergeEventId, parentBranchId)
+  const mergePoll = useMergePoll(mergeEventId, parentBranchId);
   const mergeMutation = useMergeBackMutation(
     isActive ? data.branchId : undefined,
     (id) => {
-      setMergeEventId(id)
+      setMergeEventId(id);
       if (id !== null) {
-        setDlqDismissed(false)
+        setDlqDismissed(false);
       }
     },
-  )
+  );
 
   useEffect(() => {
-    setMergeEventId(null)
-    setDlqDismissed(false)
-  }, [data.branchId])
+    setMergeEventId(null);
+    setDlqDismissed(false);
+  }, [data.branchId]);
 
   useEffect(() => {
-    if (mergePoll.data?.status !== 'succeeded') {
-      return
+    if (mergePoll.data?.status !== "succeeded") {
+      return;
     }
     void queryClient.invalidateQueries({
       queryKey: queryKeys.messages(data.branchId),
-    })
+    });
     if (threadId !== undefined) {
       void queryClient.invalidateQueries({
         queryKey: queryKeys.branches(threadId),
-      })
+      });
     }
-  }, [data.branchId, mergePoll.data?.status, queryClient, threadId])
+  }, [data.branchId, mergePoll.data?.status, queryClient, threadId]);
 
   const showMergeBack =
-    isActive && parentBranchId !== null && setActiveBranchId !== undefined
-  const pollData = mergePoll.data
+    isActive && parentBranchId !== null && setActiveBranchId !== undefined;
+  const pollData = mergePoll.data;
   const showDlqBanner =
     showMergeBack &&
-    pollData?.status === 'dlq' &&
+    pollData?.status === "dlq" &&
     !dlqDismissed &&
-    mergeEventId !== null
+    mergeEventId !== null;
   const showRetryableFailure =
     showMergeBack &&
-    pollData?.status === 'pending' &&
+    pollData?.status === "pending" &&
     pollData.last_error !== null &&
-    pollData.next_retry_at !== null
-  const showTerminalTryAgain = pollData?.status === 'dlq' && !dlqDismissed
+    pollData.next_retry_at !== null;
+  const showTerminalTryAgain = pollData?.status === "dlq" && !dlqDismissed;
 
   const scrollToBottom = useCallback(() => {
-    const element = scrollRef.current
+    const element = scrollRef.current;
     if (element === null) {
-      return
+      return;
     }
-    element.scrollTop = element.scrollHeight
-  }, [])
+    element.scrollTop = element.scrollHeight;
+  }, []);
 
   const checkNearBottom = useCallback(() => {
-    const element = scrollRef.current
+    const element = scrollRef.current;
     if (element === null) {
-      return true
+      return true;
     }
     return (
       element.scrollHeight - element.scrollTop - element.clientHeight <=
       SMART_SCROLL_THRESHOLD_PX
-    )
-  }, [])
+    );
+  }, []);
 
   const registerForkBubbleRef = useCallback(
     (messageId: string, el: HTMLElement | null) => {
       if (el === null) {
-        forkBubbleRefs.current.delete(messageId)
-        return
+        forkBubbleRefs.current.delete(messageId);
+      } else {
+        forkBubbleRefs.current.set(messageId, el);
       }
-      forkBubbleRefs.current.set(messageId, el)
     },
     [],
-  )
+  );
 
-  const recomputeForkHandleClamps = useCallback(() => {
-    const scrollEl = scrollRef.current
-    if (scrollEl === null) {
-      return
+  const recomputeForkHandlePositions = useCallback((): boolean => {
+    const scrollEl = scrollRef.current;
+    const nodeEl = nodeRootRef.current;
+    if (scrollEl === null || nodeEl === null) {
+      return false;
     }
 
-    const next = new Map<string, BubbleClamp>()
+    const next = new Map<string, ForkHandlePosition>();
     for (const [messageId, bubbleEl] of forkBubbleRefs.current) {
-      next.set(messageId, clampBubbleToScrollport(bubbleEl, scrollEl))
+      next.set(
+        messageId,
+        computeForkHandlePosition(bubbleEl, scrollEl, nodeEl),
+      );
     }
-    setForkHandleClamps(next)
-  }, [])
+
+    const prev = forkHandlePositionsRef.current;
+    let changed = prev.size !== next.size;
+    if (!changed) {
+      for (const [messageId, position] of next) {
+        const prior = prev.get(messageId);
+        if (
+          prior === undefined ||
+          prior.clamp !== position.clamp ||
+          Math.abs(prior.topPx - position.topPx) > 0.5
+        ) {
+          changed = true;
+          break;
+        }
+      }
+    }
+
+    if (changed) {
+      setForkHandlePositions(next);
+    }
+    return changed;
+  }, []);
+
+  const syncForkHandlePositions = useCallback(() => {
+    if (recomputeForkHandlePositions()) {
+      updateNodeInternals(String(data.branchId));
+    }
+  }, [data.branchId, recomputeForkHandlePositions, updateNodeInternals]);
+
+  const forkSourceMessageIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const branch of branches) {
+      if (
+        branch.parent_branch_id === data.branchId &&
+        branch.fork_source_message_id !== null
+      ) {
+        ids.add(branch.fork_source_message_id);
+      }
+    }
+    return [...ids];
+  }, [branches, data.branchId]);
+
+  useLayoutEffect(() => {
+    syncForkHandlePositions();
+  }, [forkSourceMessageIds, syncForkHandlePositions]);
 
   useEffect(() => {
-    isNearBottomRef.current = checkNearBottom()
-  }, [checkNearBottom, segments, stream.streamingText])
+    isNearBottomRef.current = checkNearBottom();
+  }, [checkNearBottom, segments, stream.streamingText]);
 
   useEffect(() => {
     if (!isActive || scrollRef.current === null) {
-      prevActiveRef.current = isActive
-      return
+      prevActiveRef.current = isActive;
+      return;
     }
 
     if (!prevActiveRef.current && isActive) {
-      scrollToBottom()
+      scrollToBottom();
     } else if (isActive && isNearBottomRef.current) {
-      scrollToBottom()
+      scrollToBottom();
     }
 
-    prevActiveRef.current = isActive
-  }, [isActive, scrollToBottom, segments, stream.streamingText])
+    prevActiveRef.current = isActive;
+  }, [isActive, scrollToBottom, segments, stream.streamingText]);
 
   useEffect(() => {
-    updateNodeInternals(String(data.branchId))
+    updateNodeInternals(String(data.branchId));
   }, [
     childrenByForkMessage,
     data.branchId,
-    forkHandleClamps,
     isActive,
     segments,
     updateNodeInternals,
-  ])
+  ]);
 
   useEffect(() => {
-    recomputeForkHandleClamps()
-  }, [childrenByForkMessage, recomputeForkHandleClamps, segments])
+    syncForkHandlePositions();
+  }, [
+    childrenByForkMessage,
+    data.branchId,
+    isActive,
+    segments,
+    syncForkHandlePositions,
+  ]);
 
   useEffect(() => {
-    const element = scrollRef.current
-    if (element === null || !isActive) {
-      return
+    const element = scrollRef.current;
+    if (element === null) {
+      return;
     }
 
-    let rafId: number | null = null
+    let rafId: number | null = null;
     const onScroll = () => {
-      isNearBottomRef.current = checkNearBottom()
-      recomputeForkHandleClamps()
+      if (isActive) {
+        isNearBottomRef.current = checkNearBottom();
+      }
+      const positionsChanged = recomputeForkHandlePositions();
+      if (!positionsChanged) {
+        return;
+      }
       if (rafId !== null) {
-        cancelAnimationFrame(rafId)
+        cancelAnimationFrame(rafId);
       }
       rafId = requestAnimationFrame(() => {
-        updateNodeInternals(String(data.branchId))
-        rafId = null
-      })
-    }
+        updateNodeInternals(String(data.branchId));
+        rafId = null;
+      });
+    };
 
-    element.addEventListener('scroll', onScroll)
+    element.addEventListener("scroll", onScroll);
     return () => {
-      element.removeEventListener('scroll', onScroll)
+      element.removeEventListener("scroll", onScroll);
       if (rafId !== null) {
-        cancelAnimationFrame(rafId)
+        cancelAnimationFrame(rafId);
       }
-    }
+    };
   }, [
     checkNearBottom,
     data.branchId,
     isActive,
-    recomputeForkHandleClamps,
+    recomputeForkHandlePositions,
     updateNodeInternals,
-  ])
+  ]);
 
   useEffect(() => {
-    if (!isActive) {
-      return
-    }
-
     const onResize = () => {
-      recomputeForkHandleClamps()
-      updateNodeInternals(String(data.branchId))
-    }
+      if (recomputeForkHandlePositions()) {
+        updateNodeInternals(String(data.branchId));
+      }
+    };
 
-    window.addEventListener('resize', onResize)
+    window.addEventListener("resize", onResize);
     return () => {
-      window.removeEventListener('resize', onResize)
-    }
-  }, [data.branchId, isActive, recomputeForkHandleClamps, updateNodeInternals])
+      window.removeEventListener("resize", onResize);
+    };
+  }, [data.branchId, recomputeForkHandlePositions, updateNodeInternals]);
 
   const handleSend = useCallback(
     async (content: string) => {
-      scrollToBottom()
-      await stream.send(content)
+      scrollToBottom();
+      await stream.send(content);
     },
     [scrollToBottom, stream],
-  )
+  );
 
   const handleForkSuccess = useCallback(
     (childBranchId: number) => {
-      updateNodeInternals(String(data.branchId))
-      onForkSuccess?.(childBranchId)
+      updateNodeInternals(String(data.branchId));
+      onForkSuccess?.(childBranchId);
     },
     [data.branchId, onForkSuccess, updateNodeInternals],
-  )
+  );
 
   const handleExpandClick = (event: MouseEvent<HTMLButtonElement>) => {
-    event.stopPropagation()
-    onToggleExpand?.(data.branchId)
-  }
+    event.stopPropagation();
+    onToggleExpand?.(data.branchId);
+  };
 
   return (
     <div
+      ref={nodeRootRef}
       data-testid="chat-branch-node"
       style={{ width: nodeWidth }}
       className={cn(
-        'flex h-[480px] max-h-[480px] flex-col overflow-hidden rounded-[10px] border border-[#E2E5EA] bg-white shadow-sm transition-opacity',
+        "relative flex h-[480px] max-h-[480px] flex-col overflow-hidden rounded-[10px] border border-[#E2E5EA] bg-white shadow-sm transition-opacity",
         isActive
-          ? 'ring-2 ring-[#0D9488] ring-offset-2 ring-offset-[#F4F5F7]'
-          : 'opacity-[0.85]',
+          ? "ring-2 ring-[#0D9488] ring-offset-2 ring-offset-[#F4F5F7]"
+          : "opacity-[0.85]",
       )}
     >
       <Handle
@@ -517,10 +568,30 @@ function ChatBranchNodeComponent({
         className="!bg-[#94A3B8]"
       />
 
+      {[...forkSourceMessageIds].map((messageId) => {
+        const position =
+          forkHandlePositions.get(messageId) ??
+          ({ topPx: 240, clamp: "visible" } satisfies ForkHandlePosition);
+        const handleStyle = forkHandlePositionStyle(position);
+        return (
+          <Handle
+            key={messageId}
+            type="source"
+            id={forkHandleId(messageId)}
+            position={Position.Right}
+            style={{
+              top: handleStyle.top,
+              transform: handleStyle.transform,
+            }}
+            className="!-right-3 !size-2 !border-[#0D9488] !bg-[#0D9488] opacity-0"
+          />
+        );
+      })}
+
       <div
         className={cn(
-          'flex min-h-0 flex-1 flex-col',
-          !isActive && 'pointer-events-none',
+          "flex min-h-0 flex-1 flex-col",
+          !isActive && "pointer-events-none",
         )}
       >
         <header className="relative shrink-0 border-b border-[#E2E5EA] px-4 py-3">
@@ -541,13 +612,16 @@ function ChatBranchNodeComponent({
             </button>
           ) : null}
           {showMergeBack && parentBranchId !== null ? (
-            <div className="nodrag nopan mt-2" onClick={(e) => e.stopPropagation()}>
+            <div
+              className="nodrag nopan mt-2"
+              onClick={(e) => e.stopPropagation()}
+            >
               <MergeBackControl
                 mergeEventId={mergeEventId}
                 onMergeEventId={(id) => {
-                  setMergeEventId(id)
+                  setMergeEventId(id);
                   if (id !== null) {
-                    setDlqDismissed(false)
+                    setDlqDismissed(false);
                   }
                 }}
                 isStreaming={streamLocked}
@@ -559,11 +633,14 @@ function ChatBranchNodeComponent({
             </div>
           ) : null}
           {showDlqBanner ? (
-            <div className="nodrag nopan mt-2" onClick={(e) => e.stopPropagation()}>
+            <div
+              className="nodrag nopan mt-2"
+              onClick={(e) => e.stopPropagation()}
+            >
               <MergeDlqBanner
                 onDismiss={() => {
-                  setDlqDismissed(true)
-                  setMergeEventId(null)
+                  setDlqDismissed(true);
+                  setMergeEventId(null);
                 }}
                 onTryAgain={
                   showTerminalTryAgain ? mergeMutation.startMerge : undefined
@@ -572,7 +649,10 @@ function ChatBranchNodeComponent({
             </div>
           ) : null}
           {showRetryableFailure && pollData !== undefined ? (
-            <div className="nodrag nopan mt-2" onClick={(e) => e.stopPropagation()}>
+            <div
+              className="nodrag nopan mt-2"
+              onClick={(e) => e.stopPropagation()}
+            >
               <MergeFailureInline event={pollData} showTryAgain={false} />
             </div>
           ) : null}
@@ -581,12 +661,12 @@ function ChatBranchNodeComponent({
         <div
           ref={scrollRef}
           className={cn(
-            'nodrag nopan min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3',
-            isActive && 'nowheel',
+            "nodrag nopan min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3",
+            isActive && "nowheel",
           )}
-          aria-live={isActive && stream.isStreaming ? 'polite' : undefined}
+          aria-live={isActive && stream.isStreaming ? "polite" : undefined}
           aria-relevant={
-            isActive && stream.isStreaming ? 'additions text' : undefined
+            isActive && stream.isStreaming ? "additions text" : undefined
           }
         >
           {isLoadingMessages ? (
@@ -606,8 +686,8 @@ function ChatBranchNodeComponent({
                 type="button"
                 className="nodrag nopan w-fit text-[15px] font-semibold text-[#0D9488] underline-offset-2 hover:underline"
                 onClick={(event) => {
-                  event.stopPropagation()
-                  onRetryMessages?.()
+                  event.stopPropagation();
+                  onRetryMessages?.();
                 }}
               >
                 Try again
@@ -616,23 +696,23 @@ function ChatBranchNodeComponent({
           ) : null}
           {!isLoadingMessages && !isMessagesError
             ? segments.map((segment, index) => {
-                if (segment.kind === 'fork-divider') {
-                  return <ForkDivider key={`divider-${index}`} />
+                if (segment.kind === "fork-divider") {
+                  return <ForkDivider key={`divider-${index}`} />;
                 }
 
                 const childBranchIds =
-                  childrenByForkMessage.get(segment.message.id) ?? []
+                  childrenByForkMessage.get(segment.message.id) ?? [];
                 const isForkSource =
                   !segment.inherited &&
                   segment.message.branch_id === data.branchId &&
-                  segment.message.role === 'assistant' &&
-                  childBranchIds.length > 0
+                  segment.message.role === "assistant" &&
+                  childBranchIds.length > 0;
 
                 return (
                   <div
                     key={segment.message.id}
                     className={cn(
-                      isForkSource && !isActive && 'pointer-events-auto',
+                      isForkSource && !isActive && "pointer-events-auto",
                     )}
                   >
                     <ChatMessageBubble
@@ -648,13 +728,10 @@ function ChatBranchNodeComponent({
                       isStreaming={streamLocked}
                       setActiveBranchId={setActiveBranchId}
                       onForkSuccess={handleForkSuccess}
-                      handleClamp={
-                        forkHandleClamps.get(segment.message.id) ?? 'visible'
-                      }
                       registerForkBubbleRef={registerForkBubbleRef}
                     />
                   </div>
-                )
+                );
               })
             : null}
 
@@ -668,7 +745,9 @@ function ChatBranchNodeComponent({
             </div>
           ) : null}
 
-          {isActive && stream.isStreaming && stream.streamingText.length === 0 ? (
+          {isActive &&
+          stream.isStreaming &&
+          stream.streamingText.length === 0 ? (
             <p className="text-[15px] text-[#5C6B7A]" aria-busy="true">
               Assistant is responding…
             </p>
@@ -706,8 +785,8 @@ function ChatBranchNodeComponent({
         ) : null}
       </div>
     </div>
-  )
+  );
 }
 
-export const ChatBranchNode = memo(ChatBranchNodeComponent)
-ChatBranchNode.displayName = 'ChatBranchNode'
+export const ChatBranchNode = memo(ChatBranchNodeComponent);
+ChatBranchNode.displayName = "ChatBranchNode";
