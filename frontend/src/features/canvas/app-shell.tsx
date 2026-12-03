@@ -1,13 +1,13 @@
 import { HistoryIcon } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { Button } from "#/components/ui/button.tsx";
 import {
-  Drawer,
-  DrawerContent,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerTrigger,
+	Drawer,
+	DrawerContent,
+	DrawerHeader,
+	DrawerTitle,
+	DrawerTrigger,
 } from "#/components/ui/drawer.tsx";
 import { ChatBranchCanvas } from "#/features/canvas/chat/chat-branch-canvas.tsx";
 import { HistoryRail } from "#/features/canvas/history-rail.tsx";
@@ -20,142 +20,142 @@ export const SHELL_LAYOUT = "two-column" as "three-column" | "two-column";
 
 /** History · Canvas only (UI-SPEC ≥1024px). */
 export const SHELL_GRID_TWO_COLUMN_DESKTOP =
-  "lg:grid lg:grid-cols-[minmax(188px,220px)_minmax(0,1fr)] lg:gap-6";
+	"lg:grid lg:grid-cols-[minmax(188px,220px)_minmax(0,1fr)] lg:gap-6";
 
 /** Tablet without transcript third column. */
 export const SHELL_GRID_TWO_COLUMN_TABLET =
-  "md:grid md:grid-cols-[188px_minmax(0,1fr)] md:gap-4";
+	"md:grid md:grid-cols-[188px_minmax(0,1fr)] md:gap-4";
 
 type AppShellSlots = {
-  history?: ReactNode;
-  canvas?: ReactNode;
+	history?: ReactNode;
+	canvas?: ReactNode;
 };
 
 export function AppShell({ history, canvas }: AppShellSlots = {}) {
-  const branchNav = useActiveBranch();
+	const branchNav = useActiveBranch();
 
-  return (
-    <AppShellLayout
-      history={history ?? <HistoryRail {...branchNav} />}
-      canvas={canvas ?? <CanvasSlot />}
-    />
-  );
+	return (
+		<AppShellLayout
+			history={history ?? <HistoryRail {...branchNav} />}
+			canvas={canvas ?? <CanvasSlot />}
+		/>
+	);
 }
 
 export function AppShellLayout({
-  history,
-  canvas,
+	history,
+	canvas,
 }: {
-  history: ReactNode;
-  canvas: ReactNode;
+	history: ReactNode;
+	canvas: ReactNode;
 }) {
-  const layoutMode = useShellLayoutMode();
-  const [historyOpen, setHistoryOpen] = useState(false);
-  const historyLauncherRef = useRef<HTMLButtonElement>(null);
+	const layoutMode = useShellLayoutMode();
+	const [historyOpen, setHistoryOpen] = useState(false);
+	const historyLauncherRef = useRef<HTMLButtonElement>(null);
 
-  const useOverlayChrome = layoutMode === "mobile";
+	const useOverlayChrome = layoutMode === "mobile";
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") {
-        return;
-      }
-      if (historyOpen) {
-        event.preventDefault();
-        setHistoryOpen(false);
-        historyLauncherRef.current?.focus();
-      }
-    };
+	useEffect(() => {
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (event.key !== "Escape") {
+				return;
+			}
+			if (historyOpen) {
+				event.preventDefault();
+				setHistoryOpen(false);
+				historyLauncherRef.current?.focus();
+			}
+		};
 
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [historyOpen]);
+		window.addEventListener("keydown", onKeyDown);
+		return () => window.removeEventListener("keydown", onKeyDown);
+	}, [historyOpen]);
 
-  const shellSurface =
-    "rounded-[10px] border border-[#E2E5EA] bg-white p-4 shadow-sm";
+	const shellSurface =
+		"rounded-[10px] border border-[#E2E5EA] bg-white p-4 shadow-sm";
 
-  const historyPanel = (
-    <nav
-      aria-label="History"
-      className={cn(
-        shellSurface,
-        "flex min-h-0 min-w-0 flex-col overflow-y-auto",
-      )}
-    >
-      {history}
-    </nav>
-  );
+	const historyPanel = (
+		<nav
+			aria-label="History"
+			className={cn(
+				shellSurface,
+				"flex min-h-0 min-w-0 flex-col overflow-y-auto",
+			)}
+		>
+			{history}
+		</nav>
+	);
 
-  const canvasPanel = (
-    <main
-      className={cn(
-        shellSurface,
-        "flex min-h-0 min-w-0 flex-1 flex-col p-6",
-        useOverlayChrome && "order-first",
-      )}
-    >
-      <div className="mt-3 flex min-h-0 flex-1 flex-col gap-3">{canvas}</div>
-    </main>
-  );
+	const canvasPanel = (
+		<main
+			className={cn(
+				shellSurface,
+				"flex min-h-0 min-w-0 flex-1 flex-col p-6",
+				useOverlayChrome && "order-first",
+			)}
+		>
+			<div className="mt-3 flex min-h-0 flex-1 flex-col gap-3">{canvas}</div>
+		</main>
+	);
 
-  const mobileToolbar = useOverlayChrome ? (
-    <div className="flex items-center gap-2">
-      <Drawer open={historyOpen} onOpenChange={setHistoryOpen}>
-        <DrawerTrigger asChild>
-          <Button
-            ref={historyLauncherRef}
-            type="button"
-            variant="outline"
-            className="min-h-11 min-w-11"
-            aria-label="Open history"
-          >
-            <HistoryIcon aria-hidden />
-            <span className="sr-only">Open history</span>
-          </Button>
-        </DrawerTrigger>
-        <DrawerContent aria-label="History">
-          <DrawerHeader>
-            <DrawerTitle>History</DrawerTitle>
-          </DrawerHeader>
-          <div className="px-4 pb-6">{history}</div>
-        </DrawerContent>
-      </Drawer>
-    </div>
-  ) : null;
+	const mobileToolbar = useOverlayChrome ? (
+		<div className="flex items-center gap-2">
+			<Drawer open={historyOpen} onOpenChange={setHistoryOpen}>
+				<DrawerTrigger asChild>
+					<Button
+						ref={historyLauncherRef}
+						type="button"
+						variant="outline"
+						className="min-h-11 min-w-11"
+						aria-label="Open history"
+					>
+						<HistoryIcon aria-hidden />
+						<span className="sr-only">Open history</span>
+					</Button>
+				</DrawerTrigger>
+				<DrawerContent aria-label="History">
+					<DrawerHeader>
+						<DrawerTitle>History</DrawerTitle>
+					</DrawerHeader>
+					<div className="px-4 pb-6">{history}</div>
+				</DrawerContent>
+			</Drawer>
+		</div>
+	) : null;
 
-  const gridClass =
-    layoutMode === "desktop"
-      ? SHELL_GRID_TWO_COLUMN_DESKTOP
-      : layoutMode === "tablet"
-        ? SHELL_GRID_TWO_COLUMN_TABLET
-        : "flex flex-col gap-4";
+	const gridClass =
+		layoutMode === "desktop"
+			? SHELL_GRID_TWO_COLUMN_DESKTOP
+			: layoutMode === "tablet"
+				? SHELL_GRID_TWO_COLUMN_TABLET
+				: "flex flex-col gap-4";
 
-  return (
-    <div
-      className="flex h-dvh flex-col overflow-hidden font-sans text-[15px] leading-normal text-[#0F1419]"
-      style={{ backgroundColor: "#F4F5F7" }}
-    >
-      <div className="mx-auto flex min-h-0 w-full max-w-[1400px] flex-1 flex-col gap-4 px-6 py-4 lg:px-8 lg:py-6">
-        {mobileToolbar}
+	return (
+		<div
+			className="flex h-dvh flex-col overflow-hidden font-sans text-[15px] leading-normal text-[#0F1419]"
+			style={{ backgroundColor: "#F4F5F7" }}
+		>
+			<div className="mx-auto flex min-h-0 w-full max-w-[1400px] flex-1 flex-col gap-4 px-6 py-4 lg:px-8 lg:py-6">
+				{mobileToolbar}
 
-        <div className={cn("min-h-0 min-w-0 w-full flex-1 gap-6", gridClass)}>
-          {!useOverlayChrome && historyPanel}
-          {canvasPanel}
-        </div>
-      </div>
-    </div>
-  );
+				<div className={cn("min-h-0 min-w-0 w-full flex-1 gap-6", gridClass)}>
+					{!useOverlayChrome && historyPanel}
+					{canvasPanel}
+				</div>
+			</div>
+		</div>
+	);
 }
 
 function CanvasSlot() {
-  const { threadId, activeBranchId, setActiveBranchId } = useActiveBranch();
+	const { threadId, activeBranchId, setActiveBranchId } = useActiveBranch();
 
-  return (
-    <ChatBranchCanvas
-      threadId={threadId}
-      activeBranchId={activeBranchId}
-      onActiveBranchChange={(branchId) => setActiveBranchId(branchId)}
-      className="h-full min-h-0 flex-1"
-    />
-  );
+	return (
+		<ChatBranchCanvas
+			threadId={threadId}
+			activeBranchId={activeBranchId}
+			onActiveBranchChange={(branchId) => setActiveBranchId(branchId)}
+			className="h-full min-h-0 flex-1"
+		/>
+	);
 }

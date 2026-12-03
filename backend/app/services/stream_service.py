@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,7 +23,7 @@ class StreamService:
             if branch.is_streaming:
                 raise stream_lock_active(branch)
             branch.is_streaming = True
-            branch.stream_started_at = datetime.now(timezone.utc)
+            branch.stream_started_at = datetime.now(UTC)
             return branch
 
     async def end_stream(self, session: AsyncSession, branch_id: int) -> Branch:

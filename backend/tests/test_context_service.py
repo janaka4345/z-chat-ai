@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import uuid
-
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,7 +9,7 @@ from app.models.graph import Message
 from app.persistence.graph_repository import GraphRepository
 from app.services.context_service import ContextService
 from app.settings import get_settings
-from tests.conftest import OWNER_USER_ID, seed_branch_chain
+from tests.conftest import seed_branch_chain
 
 
 async def _seed_many_messages(

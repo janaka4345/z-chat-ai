@@ -4,10 +4,10 @@ from app.schemas.messages import FORKABLE_ROLES, MessageRole
 from app.schemas.threads import CreateThreadResponse, ThreadResponse
 
 __all__ = [
+    "FORKABLE_ROLES",
     "BranchResponse",
     "CreateThreadResponse",
     "ErrorBody",
-    "FORKABLE_ROLES",
     "ForkRequest",
     "ForkResponse",
     "MessageRole",

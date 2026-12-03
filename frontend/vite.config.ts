@@ -7,7 +7,12 @@ import { devtools } from '@tanstack/devtools-vite'
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
-  plugins: [devtools(), tailwindcss(), tanstackStart({ spa: { enabled: true } }), viteReact()],
+  plugins: [
+    devtools(),
+    tailwindcss(),
+    ...(process.env.VITEST ? [] : [tanstackStart({ spa: { enabled: true } })]),
+    viteReact(),
+  ],
   server: {
     proxy: {
       '/api/v1': {

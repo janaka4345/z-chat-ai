@@ -107,7 +107,7 @@ class MergeQueueWorker:
             )
             if event.status == "dlq":
                 inc_merges_dlq()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             await self._repository.mark_merge_retry_or_dlq(
                 session,
                 event,

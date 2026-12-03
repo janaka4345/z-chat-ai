@@ -1,20 +1,20 @@
+import asyncio
 import json
 import logging
 import os
+import sys
 import uuid
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 from typing import Any, Literal
 
 import pytest
-from alembic import command
 from alembic.config import Config
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-import sys
-import asyncio
 
+from alembic import command
 from app.main import app
 from app.models.graph import Branch, Message, Thread
 from app.observability.logging import configure_observability_logging
@@ -61,7 +61,7 @@ async def db_session() -> AsyncSession:
     try:
         async with engine.connect() as conn:
             await conn.execute(text("SELECT 1"))
-    except Exception as exc:  # pragma: no cover - env-dependent
+    except Exception as exc:  # noqa: BLE001  # pragma: no cover - env-dependent
         await engine.dispose()
         pytest.skip(f"Database unavailable for integration tests: {exc}")
 

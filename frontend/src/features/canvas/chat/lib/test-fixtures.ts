@@ -1,91 +1,91 @@
-import type { BranchSummary, MessageSummary } from '#/lib/api-client.ts'
+import type { BranchSummary, MessageSummary } from "#/lib/api-client.ts";
 
-const FIXTURE_THREAD_ID = '00000000-0000-4000-8000-000000000099'
+const FIXTURE_THREAD_ID = "00000000-0000-4000-8000-000000000099";
 
 export function makeChatTestBranch(
-  id: number,
-  parent_branch_id: number | null,
-  path: string,
-  fork_source_message_id: string | null = null,
+	id: number,
+	parent_branch_id: number | null,
+	path: string,
+	fork_source_message_id: string | null = null,
 ): BranchSummary {
-  return {
-    id,
-    thread_id: FIXTURE_THREAD_ID,
-    parent_branch_id,
-    path,
-    created_at: '2026-06-03T00:00:00.000Z',
-    is_streaming: false,
-    stream_started_at: null,
-    fork_source_message_id,
-  }
+	return {
+		id,
+		thread_id: FIXTURE_THREAD_ID,
+		parent_branch_id,
+		path,
+		created_at: "2026-06-03T00:00:00.000Z",
+		is_streaming: false,
+		stream_started_at: null,
+		fork_source_message_id,
+	};
 }
 
 export const CHAT_TEST_BRANCHES: readonly BranchSummary[] = [
-  makeChatTestBranch(1, null, 'root'),
-  makeChatTestBranch(2, 1, 'root.a', '1-2'),
-  makeChatTestBranch(3, 1, 'root.b', '1-2'),
-  makeChatTestBranch(4, 2, 'root.a.1', '2-2'),
-  makeChatTestBranch(5, 1, 'root.c', '1-4'),
-]
+	makeChatTestBranch(1, null, "root"),
+	makeChatTestBranch(2, 1, "root.a", "1-2"),
+	makeChatTestBranch(3, 1, "root.b", "1-2"),
+	makeChatTestBranch(4, 2, "root.a.1", "2-2"),
+	makeChatTestBranch(5, 1, "root.c", "1-4"),
+];
 
 export function makeChatTestMessage(
-  id: string,
-  branch_id: number,
-  role: 'user' | 'assistant',
-  content: string,
+	id: string,
+	branch_id: number,
+	role: "user" | "assistant",
+	content: string,
 ): MessageSummary {
-  return {
-    id,
-    branch_id,
-    role,
-    content,
-    kind: 'message',
-    metadata_json: null,
-    created_at: '2026-06-03T00:00:00.000Z',
-  }
+	return {
+		id,
+		branch_id,
+		role,
+		content,
+		kind: "message",
+		metadata_json: null,
+		created_at: "2026-06-03T00:00:00.000Z",
+	};
 }
 
 export const CHAT_TEST_MESSAGES: readonly MessageSummary[] = [
-  makeChatTestMessage('1-1', 1, 'user', 'Rephrase the chatbot value prop'),
-  makeChatTestMessage(
-    '1-2',
-    1,
-    'assistant',
-    'This AI chatbot optimizes communication and simplifies workflows.',
-  ),
-  makeChatTestMessage('1-3', 1, 'user', 'Thank you :)'),
-  makeChatTestMessage(
-    '1-4',
-    1,
-    'assistant',
-    'Happy to help! Fork any assistant reply to explore a tangent.',
-  ),
-  makeChatTestMessage('2-1', 2, 'user', 'What about optimizers?'),
-  makeChatTestMessage(
-    '2-2',
-    2,
-    'assistant',
-    'Adam combines momentum and per-parameter scaling.',
-  ),
-  makeChatTestMessage('3-1', 3, 'user', 'Summarize the root thread.'),
-  makeChatTestMessage(
-    '3-2',
-    3,
-    'assistant',
-    'You asked for a clearer rewrite, then thanked the assistant.',
-  ),
-  makeChatTestMessage('4-1', 4, 'user', 'Explain gradient descent.'),
-  makeChatTestMessage(
-    '4-2',
-    4,
-    'assistant',
-    'Gradient descent nudges weights opposite the loss gradient.',
-  ),
-  makeChatTestMessage('5-1', 5, 'user', 'List sibling forks.'),
-  makeChatTestMessage(
-    '5-2',
-    5,
-    'assistant',
-    'Fork A and Fork B share the same root reply.',
-  ),
-]
+	makeChatTestMessage("1-1", 1, "user", "Rephrase the chatbot value prop"),
+	makeChatTestMessage(
+		"1-2",
+		1,
+		"assistant",
+		"This AI chatbot optimizes communication and simplifies workflows.",
+	),
+	makeChatTestMessage("1-3", 1, "user", "Thank you :)"),
+	makeChatTestMessage(
+		"1-4",
+		1,
+		"assistant",
+		"Happy to help! Fork any assistant reply to explore a tangent.",
+	),
+	makeChatTestMessage("2-1", 2, "user", "What about optimizers?"),
+	makeChatTestMessage(
+		"2-2",
+		2,
+		"assistant",
+		"Adam combines momentum and per-parameter scaling.",
+	),
+	makeChatTestMessage("3-1", 3, "user", "Summarize the root thread."),
+	makeChatTestMessage(
+		"3-2",
+		3,
+		"assistant",
+		"You asked for a clearer rewrite, then thanked the assistant.",
+	),
+	makeChatTestMessage("4-1", 4, "user", "Explain gradient descent."),
+	makeChatTestMessage(
+		"4-2",
+		4,
+		"assistant",
+		"Gradient descent nudges weights opposite the loss gradient.",
+	),
+	makeChatTestMessage("5-1", 5, "user", "List sibling forks."),
+	makeChatTestMessage(
+		"5-2",
+		5,
+		"assistant",
+		"Fork A and Fork B share the same root reply.",
+	),
+];

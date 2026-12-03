@@ -6,13 +6,13 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
+from app.api.deps import DbSession
 from app.auth.dependencies import CurrentUser, get_current_user
 from app.errors.exceptions import validation_error
 from app.observability.metrics import inc_branches_created
 from app.persistence.graph_repository import GraphRepository
 from app.schemas.branches import BranchResponse
 from app.schemas.threads import CreateThreadResponse, ThreadResponse
-from app.api.deps import DbSession
 
 router = APIRouter(tags=["threads"])
 

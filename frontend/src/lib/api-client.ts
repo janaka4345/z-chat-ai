@@ -1,340 +1,340 @@
-import { env } from '#/env.ts'
+import { env } from "#/env.ts";
 
 export type ThreadSummary = {
-  id: string
-  owner_id: string | null
-  created_at: string
-}
+	id: string;
+	owner_id: string | null;
+	created_at: string;
+};
 
 export type BranchSummary = {
-  id: number
-  thread_id: string
-  parent_branch_id: number | null
-  path: string
-  created_at: string
-  is_streaming: boolean
-  stream_started_at: string | null
-  fork_source_message_id: string | null
-}
+	id: number;
+	thread_id: string;
+	parent_branch_id: number | null;
+	path: string;
+	created_at: string;
+	is_streaming: boolean;
+	stream_started_at: string | null;
+	fork_source_message_id: string | null;
+};
 
 export type CreateThreadResult = {
-  thread: ThreadSummary
-  root_branch: BranchSummary
-}
+	thread: ThreadSummary;
+	root_branch: BranchSummary;
+};
 
 export type MessageSummary = {
-  id: string
-  branch_id: number
-  role: string
-  content: string | null
-  kind: string
-  metadata_json: Record<string, unknown> | null
-  created_at: string
-}
+	id: string;
+	branch_id: number;
+	role: string;
+	content: string | null;
+	kind: string;
+	metadata_json: Record<string, unknown> | null;
+	created_at: string;
+};
 
 export type StreamTokenEvent = {
-  type: 'token'
-  delta: string
-}
+	type: "token";
+	delta: string;
+};
 
 export type StreamDoneEvent = {
-  type: 'done'
-  message_id: string
-  warning?: Record<string, unknown> | null
-  error?: Record<string, unknown> | null
-}
+	type: "done";
+	message_id: string;
+	warning?: Record<string, unknown> | null;
+	error?: Record<string, unknown> | null;
+};
 
-export type StreamEvent = StreamTokenEvent | StreamDoneEvent
+export type StreamEvent = StreamTokenEvent | StreamDoneEvent;
 
 export type ForkRequestBody = {
-  source_message_id: string
-  client_request_id: string
-}
+	source_message_id: string;
+	client_request_id: string;
+};
 
 export type ForkResult = {
-  branch: BranchSummary
-  existing: boolean
-}
+	branch: BranchSummary;
+	existing: boolean;
+};
 
 export type MergeRequestBody = {
-  idempotency_key: string
-  summary?: string | null
-}
+	idempotency_key: string;
+	summary?: string | null;
+};
 
 export type MergeResponse = {
-  merge_event_id: number
-  existing: boolean
-  status: string
-}
+	merge_event_id: number;
+	existing: boolean;
+	status: string;
+};
 
 export type MergeEventItem = {
-  id: number
-  target_branch_id: number
-  source_branch_id: number | null
-  status: string
-  attempt_count: number
-  last_error: string | null
-  next_retry_at: string | null
-  dlq_at: string | null
-  created_at: string
-}
+	id: number;
+	target_branch_id: number;
+	source_branch_id: number | null;
+	status: string;
+	attempt_count: number;
+	last_error: string | null;
+	next_retry_at: string | null;
+	dlq_at: string | null;
+	created_at: string;
+};
 
 export class ApiClientError extends Error {
-  readonly status: number
-  readonly body: unknown
+	readonly status: number;
+	readonly body: unknown;
 
-  constructor(message: string, status: number, body: unknown = null) {
-    super(message)
-    this.name = 'ApiClientError'
-    this.status = status
-    this.body = body
-  }
+	constructor(message: string, status: number, body: unknown = null) {
+		super(message);
+		this.name = "ApiClientError";
+		this.status = status;
+		this.body = body;
+	}
 }
 
 async function parseJsonResponse<T>(response: Response): Promise<T> {
-  const text = await response.text()
-  let body: unknown = null
-  if (text.length > 0) {
-    try {
-      body = JSON.parse(text) as unknown
-    } catch {
-      body = text
-    }
-  }
+	const text = await response.text();
+	let body: unknown = null;
+	if (text.length > 0) {
+		try {
+			body = JSON.parse(text) as unknown;
+		} catch {
+			body = text;
+		}
+	}
 
-  if (!response.ok) {
-    const message =
-      typeof body === 'object' &&
-      body !== null &&
-      'message' in body &&
-      typeof (body as { message: unknown }).message === 'string'
-        ? (body as { message: string }).message
-        : response.statusText || `Request failed (${response.status})`
-    throw new ApiClientError(message, response.status, body)
-  }
+	if (!response.ok) {
+		const message =
+			typeof body === "object" &&
+			body !== null &&
+			"message" in body &&
+			typeof (body as { message: unknown }).message === "string"
+				? (body as { message: string }).message
+				: response.statusText || `Request failed (${response.status})`;
+		throw new ApiClientError(message, response.status, body);
+	}
 
-  return body as T
+	return body as T;
 }
 
 function resolveBaseUrl(): string {
-  if (typeof window !== 'undefined') {
-    return window.location.origin
-  }
-  return env.SERVER_URL ?? 'http://127.0.0.1:8000'
+	if (typeof window !== "undefined") {
+		return window.location.origin;
+	}
+	return env.SERVER_URL ?? "http://127.0.0.1:8000";
 }
 
 export async function apiFetch(
-  path: string,
-  init: RequestInit = {},
+	path: string,
+	init: RequestInit = {},
 ): Promise<Response> {
-  const headers = new Headers(init.headers)
-  const devUserId = env.VITE_DEV_USER_ID
-  if (devUserId !== undefined) {
-    headers.set('X-User-Id', devUserId)
-  }
+	const headers = new Headers(init.headers);
+	const devUserId = env.VITE_DEV_USER_ID;
+	if (devUserId !== undefined) {
+		headers.set("X-User-Id", devUserId);
+	}
 
-  const url = `${resolveBaseUrl()}${path.startsWith('/') ? path : `/${path}`}`
-  return fetch(url, {
-    ...init,
-    headers,
-  })
+	const url = `${resolveBaseUrl()}${path.startsWith("/") ? path : `/${path}`}`;
+	return fetch(url, {
+		...init,
+		headers,
+	});
 }
 
-const LIST_PAGE_LIMIT = 50
+const LIST_PAGE_LIMIT = 50;
 
 type KeysetCursor = {
-  after_created_at: string
-  after_id: string
-}
+	after_created_at: string;
+	after_id: string;
+};
 
 function appendKeysetParams(
-  params: URLSearchParams,
-  cursor: KeysetCursor | undefined,
+	params: URLSearchParams,
+	cursor: KeysetCursor | undefined,
 ): void {
-  if (cursor === undefined) {
-    return
-  }
-  params.set('after_created_at', cursor.after_created_at)
-  params.set('after_id', cursor.after_id)
+	if (cursor === undefined) {
+		return;
+	}
+	params.set("after_created_at", cursor.after_created_at);
+	params.set("after_id", cursor.after_id);
 }
 
-async function fetchAllKeysetPages<T extends { created_at: string; id: string | number }>(
-  path: string,
-): Promise<T[]> {
-  const all: T[] = []
-  let cursor: KeysetCursor | undefined
+async function fetchAllKeysetPages<
+	T extends { created_at: string; id: string | number },
+>(path: string): Promise<T[]> {
+	const all: T[] = [];
+	let cursor: KeysetCursor | undefined;
 
-  for (;;) {
-    const params = new URLSearchParams({ limit: String(LIST_PAGE_LIMIT) })
-    appendKeysetParams(params, cursor)
-    const response = await apiFetch(`${path}?${params.toString()}`)
-    const page = await parseJsonResponse<T[]>(response)
-    all.push(...page)
-    if (page.length < LIST_PAGE_LIMIT) {
-      break
-    }
-    const last = page[page.length - 1]
-    if (last === undefined) {
-      break
-    }
-    cursor = {
-      after_created_at: last.created_at,
-      after_id: String(last.id),
-    }
-  }
+	for (;;) {
+		const params = new URLSearchParams({ limit: String(LIST_PAGE_LIMIT) });
+		appendKeysetParams(params, cursor);
+		const response = await apiFetch(`${path}?${params.toString()}`);
+		const page = await parseJsonResponse<T[]>(response);
+		all.push(...page);
+		if (page.length < LIST_PAGE_LIMIT) {
+			break;
+		}
+		const last = page[page.length - 1];
+		if (last === undefined) {
+			break;
+		}
+		cursor = {
+			after_created_at: last.created_at,
+			after_id: String(last.id),
+		};
+	}
 
-  return all
+	return all;
 }
 
 export async function listThreads(): Promise<ThreadSummary[]> {
-  return fetchAllKeysetPages<ThreadSummary>('/api/v1/threads')
+	return fetchAllKeysetPages<ThreadSummary>("/api/v1/threads");
 }
 
 export async function createThread(): Promise<CreateThreadResult> {
-  const response = await apiFetch('/api/v1/threads', { method: 'POST' })
-  return parseJsonResponse<CreateThreadResult>(response)
+	const response = await apiFetch("/api/v1/threads", { method: "POST" });
+	return parseJsonResponse<CreateThreadResult>(response);
 }
 
 export async function listThreadBranches(
-  threadId: string,
+	threadId: string,
 ): Promise<BranchSummary[]> {
-  return fetchAllKeysetPages<BranchSummary>(
-    `/api/v1/threads/${threadId}/branches`,
-  )
+	return fetchAllKeysetPages<BranchSummary>(
+		`/api/v1/threads/${threadId}/branches`,
+	);
 }
 
 export async function listBranchMessages(
-  branchId: number,
+	branchId: number,
 ): Promise<MessageSummary[]> {
-  return fetchAllKeysetPages<MessageSummary>(
-    `/api/v1/branches/${branchId}/messages`,
-  )
+	return fetchAllKeysetPages<MessageSummary>(
+		`/api/v1/branches/${branchId}/messages`,
+	);
 }
 
 export async function forkBranch(
-  branchId: number,
-  body: ForkRequestBody,
+	branchId: number,
+	body: ForkRequestBody,
 ): Promise<ForkResult> {
-  const response = await apiFetch(`/api/v1/branches/${branchId}/fork`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-  return parseJsonResponse<ForkResult>(response)
+	const response = await apiFetch(`/api/v1/branches/${branchId}/fork`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(body),
+	});
+	return parseJsonResponse<ForkResult>(response);
 }
 
 export async function mergeBranch(
-  childBranchId: number,
-  body: MergeRequestBody,
+	childBranchId: number,
+	body: MergeRequestBody,
 ): Promise<MergeResponse> {
-  const response = await apiFetch(`/api/v1/branches/${childBranchId}/merge`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-  return parseJsonResponse<MergeResponse>(response)
+	const response = await apiFetch(`/api/v1/branches/${childBranchId}/merge`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(body),
+	});
+	return parseJsonResponse<MergeResponse>(response);
 }
 
-export async function getMergeEvent(mergeEventId: number): Promise<MergeEventItem> {
-  const response = await apiFetch(`/api/v1/merge-events/${mergeEventId}`)
-  return parseJsonResponse<MergeEventItem>(response)
+export async function getMergeEvent(
+	mergeEventId: number,
+): Promise<MergeEventItem> {
+	const response = await apiFetch(`/api/v1/merge-events/${mergeEventId}`);
+	return parseJsonResponse<MergeEventItem>(response);
 }
 
 function parseStreamEvent(raw: Record<string, unknown>): StreamEvent | null {
-  if (raw.type === 'token' && typeof raw.delta === 'string') {
-    return { type: 'token', delta: raw.delta }
-  }
-  if (raw.type === 'done' && raw.message_id !== undefined) {
-    return {
-      type: 'done',
-      message_id: String(raw.message_id),
-      warning:
-        typeof raw.warning === 'object' && raw.warning !== null
-          ? (raw.warning as Record<string, unknown>)
-          : null,
-      error:
-        typeof raw.error === 'object' && raw.error !== null
-          ? (raw.error as Record<string, unknown>)
-          : null,
-    }
-  }
-  return null
+	if (raw.type === "token" && typeof raw.delta === "string") {
+		return { type: "token", delta: raw.delta };
+	}
+	if (raw.type === "done" && raw.message_id !== undefined) {
+		return {
+			type: "done",
+			message_id: String(raw.message_id),
+			warning:
+				typeof raw.warning === "object" && raw.warning !== null
+					? (raw.warning as Record<string, unknown>)
+					: null,
+			error:
+				typeof raw.error === "object" && raw.error !== null
+					? (raw.error as Record<string, unknown>)
+					: null,
+		};
+	}
+	return null;
 }
 
 /** POST user message and consume SSE token/done frames from the unified messages endpoint. */
 export async function* streamBranchMessage(
-  branchId: number,
-  content: string,
-  options: { signal?: AbortSignal } = {},
+	branchId: number,
+	content: string,
+	options: { signal?: AbortSignal } = {},
 ): AsyncGenerator<StreamEvent> {
-  const response = await apiFetch(`/api/v1/branches/${branchId}/messages`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ content }),
-    signal: options.signal,
-  })
+	const response = await apiFetch(`/api/v1/branches/${branchId}/messages`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ content }),
+		signal: options.signal,
+	});
 
-  if (!response.ok) {
-    await parseJsonResponse(response)
-  }
+	if (!response.ok) {
+		await parseJsonResponse(response);
+	}
 
-  for await (const raw of readSseJson(response)) {
-    const event = parseStreamEvent(raw)
-    if (event !== null) {
-      yield event
-    } else if (import.meta.env.DEV) {
-      console.warn('[stream] dropped unrecognized SSE frame:', raw)
-    }
-  }
+	for await (const raw of readSseJson(response)) {
+		const event = parseStreamEvent(raw);
+		if (event !== null) {
+			yield event;
+		} else if (import.meta.env.DEV) {
+			console.warn("[stream] dropped unrecognized SSE frame:", raw);
+		}
+	}
 }
 
 function parseSseDataLines(block: string): Record<string, unknown>[] {
-  const events: Record<string, unknown>[] = []
-  for (const line of block.split('\n')) {
-    if (!line.startsWith('data: ')) {
-      continue
-    }
-    try {
-      events.push(JSON.parse(line.slice(6)) as Record<string, unknown>)
-    } catch {
-      continue
-    }
-  }
-  return events
+	const events: Record<string, unknown>[] = [];
+	for (const line of block.split("\n")) {
+		if (!line.startsWith("data: ")) {
+			continue;
+		}
+		try {
+			events.push(JSON.parse(line.slice(6)) as Record<string, unknown>);
+		} catch {}
+	}
+	return events;
 }
 
 /** Parse SSE ``data: {...}\\n\\n`` frames from a fetch Response body. */
 export async function* readSseJson(
-  response: Response,
+	response: Response,
 ): AsyncGenerator<Record<string, unknown>> {
-  if (response.body === null) {
-    return
-  }
+	if (response.body === null) {
+		return;
+	}
 
-  const reader = response.body.getReader()
-  const decoder = new TextDecoder()
-  let buffer = ''
+	const reader = response.body.getReader();
+	const decoder = new TextDecoder();
+	let buffer = "";
 
-  while (true) {
-    const { done, value } = await reader.read()
-    if (done) {
-      break
-    }
-    buffer += decoder.decode(value, { stream: true })
-    while (buffer.includes('\n\n')) {
-      const splitIndex = buffer.indexOf('\n\n')
-      const block = buffer.slice(0, splitIndex)
-      buffer = buffer.slice(splitIndex + 2)
-      for (const event of parseSseDataLines(block)) {
-        yield event
-      }
-    }
-  }
+	while (true) {
+		const { done, value } = await reader.read();
+		if (done) {
+			break;
+		}
+		buffer += decoder.decode(value, { stream: true });
+		while (buffer.includes("\n\n")) {
+			const splitIndex = buffer.indexOf("\n\n");
+			const block = buffer.slice(0, splitIndex);
+			buffer = buffer.slice(splitIndex + 2);
+			for (const event of parseSseDataLines(block)) {
+				yield event;
+			}
+		}
+	}
 
-  const trailing = buffer.trim()
-  if (trailing.length > 0) {
-    for (const event of parseSseDataLines(trailing)) {
-      yield event
-    }
-  }
+	const trailing = buffer.trim();
+	if (trailing.length > 0) {
+		for (const event of parseSseDataLines(trailing)) {
+			yield event;
+		}
+	}
 }

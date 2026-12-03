@@ -5,7 +5,7 @@ import logging
 import os
 import time
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID, uuid4
 
@@ -20,7 +20,11 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from app.api.router import api_router
 from app.auth.dependencies import CurrentUser, get_current_user
 from app.errors.exceptions import AppError
-from app.observability.logging import access_log, configure_observability_logging, outcome_from_status_code
+from app.observability.logging import (
+    access_log,
+    configure_observability_logging,
+    outcome_from_status_code,
+)
 from app.observability.metrics import inc_unhandled_exceptions
 from app.observability.sentry import init_sentry
 from app.persistence.session import (
@@ -38,7 +42,7 @@ log = logging.getLogger(__name__)
 
 def verify_langchain_openai_import() -> None:
     """Import smoke for langchain-openai (no network)."""
-    import langchain_openai  # noqa: PLC0415
+    import langchain_openai
 
     assert langchain_openai is not None
 
@@ -133,7 +137,7 @@ async def request_id_middleware(request: Request, call_next):
                     "status_code": status_code,
                     "latency_ms": latency_ms,
                     "outcome": outcome_from_status_code(status_code),
-                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                    "timestamp": datetime.now(UTC).isoformat(),
                 }
             )
         )

@@ -7,13 +7,17 @@ from unittest.mock import patch
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.graph import MergeEvent, Message
+from app.models.graph import MergeEvent
 from app.persistence.graph_repository import GraphRepository
 from app.services.merge_service import MergeService
-from tests.conftest import NON_OWNER_USER_ID, OWNER_USER_ID, seed_branch_chain, seed_thread_with_message
+from tests.conftest import (
+    NON_OWNER_USER_ID,
+    OWNER_USER_ID,
+    seed_branch_chain,
+    seed_thread_with_message,
+)
 
 
 def _owner_headers(user_id=OWNER_USER_ID) -> dict[str, str]:

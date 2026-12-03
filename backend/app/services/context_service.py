@@ -10,7 +10,6 @@ from app.observability.metrics import inc_summarizer_fallback
 from app.persistence.graph_repository import GraphRepository
 from app.settings import Settings, get_settings
 
-
 SummarizeFn = Callable[[str], Awaitable[str]]
 
 
@@ -78,7 +77,7 @@ class ContextService:
 
         try:
             summary_text = await self._summarize(prefix_text)
-        except Exception:
+        except Exception:  # noqa: BLE001
             fallback_count = min(
                 self._settings.summarizer_fallback_turns,
                 len(prefix),

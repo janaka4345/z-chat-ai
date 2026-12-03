@@ -13,8 +13,8 @@ from app.api.deps import DbSession
 from app.auth.authorization import authorize_branch_owner, authorize_thread_owner
 from app.auth.dependencies import CurrentUser, get_current_user
 from app.errors.exceptions import AppError, validation_error
-from app.request_context import request_id_ctx
 from app.persistence.graph_repository import GraphRepository
+from app.request_context import request_id_ctx
 from app.schemas.branches import (
     BranchResponse,
     ForkRequest,

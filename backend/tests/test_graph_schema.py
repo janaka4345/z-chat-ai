@@ -1,11 +1,11 @@
 import os
 from pathlib import Path
 
-from alembic import command
 from alembic.config import Config
 from sqlalchemy import inspect
 from sqlalchemy.engine import create_engine
 
+from alembic import command
 from app.models.graph import Branch, ForkEvent, MergeEvent, Message
 
 
@@ -36,7 +36,7 @@ def test_graph_tables_exist_after_migration() -> None:
     try:
         with engine.connect():
             pass
-    except Exception as exc:  # pragma: no cover - env-dependent
+    except Exception as exc:  # noqa: BLE001  # pragma: no cover - env-dependent
         import pytest
 
         pytest.skip(f"Database unavailable for integration tests: {exc}")

@@ -67,7 +67,7 @@ class MessagePipelineService:
                 async for token in self._runtime().stream_completion(llm_messages):
                     assistant_content += token
                     yield SseTokenEvent(type="token", delta=token)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 error = {
                     "kind": "stream_interrupted",
                     "message": str(exc),
