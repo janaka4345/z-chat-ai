@@ -11,6 +11,7 @@ from uuid import UUID, uuid4
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from prometheus_client import make_asgi_app
 from sqlalchemy import text
@@ -81,6 +82,21 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+
+_default_cors_origins = [
+    "http://localhost:3000",
+    "https://z-chat-ai-frontend.vercel.app",
+    "https://z-chat-ai.orynlabs.site",
+    "https://z-chzat-ai.orynlabs.site",
+]
+_extra_cors = [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[*_default_cors_origins, *_extra_cors],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 app.include_router(api_router)
 app.mount("/metrics", make_asgi_app())
