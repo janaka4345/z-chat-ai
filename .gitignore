@@ -17,3 +17,5 @@ todos.json
 
 # Local secrets — never commit API keys
 openai.json
+*.log
+.gstack-review-log-temp.json
