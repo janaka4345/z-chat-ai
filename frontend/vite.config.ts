@@ -10,7 +10,7 @@ export default defineConfig({
   plugins: [
     devtools(),
     tailwindcss(),
-    ...(process.env.VITEST ? [] : [tanstackRouter({ target: 'react', autoCodeSplitting: true })]),
+    ...(process.env.VITEST ? [] : [tanstackRouter({ target: 'react', autoCodeSplitting: false })]),
     viteReact(),
   ],
   server: {
