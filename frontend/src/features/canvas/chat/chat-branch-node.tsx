@@ -4,7 +4,6 @@ import {
   useUpdateNodeInternals,
   type NodeProps,
 } from "@xyflow/react";
-import { useQueryClient } from "@tanstack/react-query";
 import { ChevronRightIcon, GitForkIcon } from "lucide-react";
 import {
   memo,
@@ -20,11 +19,7 @@ import {
 import { MessageResponse } from "#/components/ai-elements/message.tsx";
 import { Composer } from "#/features/canvas/composer.tsx";
 import { ForkButton } from "#/features/canvas/fork-button.tsx";
-import { useMergeBackMutation } from "#/features/canvas/hooks/use-merge-back.ts";
-import { useMergePoll } from "#/features/canvas/hooks/use-merge-poll.ts";
-import { MergeBackControl } from "#/features/canvas/merge-back-control.tsx";
-import { MergeDlqBanner } from "#/features/canvas/merge-dlq-banner.tsx";
-import { MergeFailureInline } from "#/features/canvas/merge-failure-inline.tsx";
+import { MergeBackSection } from "#/features/canvas/merge-back-section.tsx";
 import {
   forkHandleId,
   FORK_DIVIDER_LABEL,
@@ -42,7 +37,6 @@ import { useMessageStream } from "#/features/canvas/hooks/use-message-stream.ts"
 import { MergeBlockMessage } from "#/features/canvas/merge-block.tsx";
 import { StreamLockStrip } from "#/features/canvas/stream-lock-strip.tsx";
 import type { BranchSummary, MessageSummary } from "#/lib/api-client.ts";
-import { queryKeys } from "#/lib/query-keys.ts";
 import { cn } from "#/lib/utils.ts";
 
 const SMART_SCROLL_THRESHOLD_PX = 100;
@@ -283,9 +277,6 @@ function ChatBranchNodeComponent({
   const prevActiveRef = useRef(isActive);
   const isNearBottomRef = useRef(true);
   const updateNodeInternals = useUpdateNodeInternals();
-  const queryClient = useQueryClient();
-  const [mergeEventId, setMergeEventId] = useState<number | null>(null);
-  const [dlqDismissed, setDlqDismissed] = useState(false);
   const [forkHandlePositions, setForkHandlePositions] = useState<
     Map<string, ForkHandlePosition>
   >(new Map());
@@ -302,50 +293,8 @@ function ChatBranchNodeComponent({
   const streamLocked =
     stream.isStreaming || (activeBranch?.is_streaming ?? false);
 
-  const mergePoll = useMergePoll(mergeEventId, parentBranchId);
-  const mergeMutation = useMergeBackMutation(
-    isActive ? data.branchId : undefined,
-    (id) => {
-      setMergeEventId(id);
-      if (id !== null) {
-        setDlqDismissed(false);
-      }
-    },
-  );
-
-  useEffect(() => {
-    setMergeEventId(null);
-    setDlqDismissed(false);
-  }, [data.branchId]);
-
-  useEffect(() => {
-    if (mergePoll.data?.status !== "succeeded") {
-      return;
-    }
-    void queryClient.invalidateQueries({
-      queryKey: queryKeys.messages(data.branchId),
-    });
-    if (threadId !== undefined) {
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.branches(threadId),
-      });
-    }
-  }, [data.branchId, mergePoll.data?.status, queryClient, threadId]);
-
   const showMergeBack =
     isActive && parentBranchId !== null && setActiveBranchId !== undefined;
-  const pollData = mergePoll.data;
-  const showDlqBanner =
-    showMergeBack &&
-    pollData?.status === "dlq" &&
-    !dlqDismissed &&
-    mergeEventId !== null;
-  const showRetryableFailure =
-    showMergeBack &&
-    pollData?.status === "pending" &&
-    pollData.last_error !== null &&
-    pollData.next_retry_at !== null;
-  const showTerminalTryAgain = pollData?.status === "dlq" && !dlqDismissed;
 
   const scrollToBottom = useCallback(() => {
     const element = scrollRef.current;
@@ -616,44 +565,13 @@ function ChatBranchNodeComponent({
               className="nodrag nopan mt-2"
               onClick={(e) => e.stopPropagation()}
             >
-              <MergeBackControl
-                mergeEventId={mergeEventId}
-                onMergeEventId={(id) => {
-                  setMergeEventId(id);
-                  if (id !== null) {
-                    setDlqDismissed(false);
-                  }
-                }}
+              <MergeBackSection
+                branchId={data.branchId}
+                parentBranchId={parentBranchId}
+                threadId={threadId}
                 isStreaming={streamLocked}
-                mergePoll={mergePoll}
-                mutation={mergeMutation.mutation}
-                onStartMerge={mergeMutation.startMerge}
-                onNavigateToParent={() => setActiveBranchId(parentBranchId)}
+                onMerged={() => setActiveBranchId(parentBranchId)}
               />
-            </div>
-          ) : null}
-          {showDlqBanner ? (
-            <div
-              className="nodrag nopan mt-2"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <MergeDlqBanner
-                onDismiss={() => {
-                  setDlqDismissed(true);
-                  setMergeEventId(null);
-                }}
-                onTryAgain={
-                  showTerminalTryAgain ? mergeMutation.startMerge : undefined
-                }
-              />
-            </div>
-          ) : null}
-          {showRetryableFailure && pollData !== undefined ? (
-            <div
-              className="nodrag nopan mt-2"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <MergeFailureInline event={pollData} showTryAgain={false} />
             </div>
           ) : null}
         </header>

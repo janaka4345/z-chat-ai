@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { MergeBlockMessage } from '#/features/canvas/merge-block.tsx'
-import { MergeDlqBanner } from '#/features/canvas/merge-dlq-banner.tsx'
+import { MergeDlqBanner } from '#/features/canvas/merge-back-section.tsx'
 import type { MessageSummary } from '#/lib/api-client.ts'
 
 const mergeBlockMessage: MessageSummary = {

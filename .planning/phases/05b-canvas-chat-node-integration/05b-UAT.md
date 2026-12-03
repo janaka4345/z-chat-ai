@@ -1,9 +1,9 @@
 ---
-status: diagnosed
+status: human_needed
 phase: 05b-canvas-chat-node-integration
 source: [05b-01-SUMMARY.md, 05b-02-SUMMARY.md, 05b-03-SUMMARY.md, 05b-04-SUMMARY.md, 05b-05-SUMMARY.md, 05b-06-SUMMARY.md, 05b-07-SUMMARY.md, 05b-MANUAL-QA.md]
 started: 2026-06-14T12:00:00Z
-updated: 2026-06-14T13:15:00Z
+updated: 2026-12-03T09:39:00Z
 ---
 
 ## Current Test
@@ -179,3 +179,20 @@ blocked: 0
   missing:
     - "Shared fix with test 2: height chain + deferred fitView after layout"
   debug_session: ""
+
+
+## Gap Closure Re-test (05b-10)
+
+retest_date: 2026-12-03T09:39:00Z
+automated_gate:
+  frontend_vitest: "passed (18 files, 71 tests)"
+  backend_pytest: "exited 0 (8 skipped — no Postgres)"
+manual_qa_status: skipped (localhost:3000 not running; user opted to skip live browser walk)
+
+- Test 1 (Overview fitView): result: skipped — localhost not running; user skipped
+- Test 2 (Single-node fitView): result: skipped — localhost not running; user skipped
+- Test 3 (Breadcrumb fitView): result: skipped — localhost not running; user skipped
+- Test 4 (Minimap fitView): result: skipped — localhost not running; user skipped
+- Test 5 (Multi-fork port picker): result: skipped — localhost not running; user skipped
+- Test 6 (Handle drift): result: skipped — localhost not running; user skipped
+- Test 10 (Two-column shell): result: skipped — localhost not running; user skipped
