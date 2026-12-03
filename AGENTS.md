@@ -15,7 +15,7 @@ Project guidance for AI assistants working in `z-chat-ai` (Branching Chat Canvas
 - **Auth (v1):** Single-user / dev-only, but per-request server-side ownership checks must exist on every endpoint so the OAuth-later swap is mechanical.
 - **LLM provider:** OpenAI only for v1 (`langchain-openai`), routed through `deepagents` so swapping later is bounded.
 - **Database:** Local Postgres in Docker only — no SQLite fallback path. Use SQLAlchemy 2.0 + Alembic migrations in repo.
-- **Frontend:** TanStack Start + React 19 + Tailwind v4 + shadcn `base-nova`. Use `#/*` alias, explicit `.ts`/`.tsx` extensions, and `import type` (`verbatimModuleSyntax`). **Never edit `frontend/src/routeTree.gen.ts`** (auto-generated).
+- **Frontend:** TanStack Router (SPA) + React 19 + Tailwind v4 + shadcn `base-nova`. Use `#/*` alias, explicit `.ts`/`.tsx` extensions, and `import type` (`verbatimModuleSyntax`). **Never edit `frontend/src/routeTree.gen.ts`** (auto-generated).
 - **Backend:** FastAPI + SQLAlchemy 2.0 + Alembic + psycopg + `deepagents` under `backend/app/` (do not grow `backend/main.py` ad hoc).
 - **Streaming + fork lock:** Forks are disallowed while a stream is active; UI must surface this clearly.
 - **Merge model:** Append-only merge block in parent thread; merges go through a durable queue + retry worker + DLQ, idempotent on a merge event key.
