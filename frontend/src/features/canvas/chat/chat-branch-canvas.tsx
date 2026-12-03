@@ -16,15 +16,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BranchBreadcrumbs } from "#/features/canvas/branch-breadcrumbs.tsx";
 import { ChatBranchNode } from "#/features/canvas/chat/chat-branch-node.tsx";
 import { getChildrenByForkMessage } from "#/features/canvas/chat/lib/branch-display.ts";
+import { useCanvasGraphLayout } from "#/features/canvas/chat/hooks/use-canvas-graph-layout.ts";
 import {
   CHAT_BRANCH_NODE_TYPE,
-  layoutVisibleChatBranchGraph,
   type ChatBranchNodeData,
-  type ChatBranchNodeDimensionMap,
 } from "#/features/canvas/chat/lib/chat-graph-layout.ts";
 import { CanvasMinimap } from "#/features/canvas/canvas-minimap.tsx";
 import {
-  CHAT_NODE_H,
   CHAT_NODE_W,
   FIT_VIEW_DURATION_MS,
 } from "#/features/canvas/constants.ts";
@@ -32,12 +30,7 @@ import {
   useActiveBranchAncestorPrefetch,
   useBranchMessageSegments,
 } from "#/features/canvas/hooks/use-branch-message-segments.ts";
-import {
-  computeActiveMobileNodeWidth,
-  useMobileChatLayout,
-} from "#/features/canvas/hooks/use-mobile-chat-layout.ts";
 import type { useActiveBranch } from "#/features/canvas/hooks/use-active-branch.ts";
-import { filterBranchesForCollapse } from "#/features/canvas/lib/depth-collapse.ts";
 import { listThreadBranches, type BranchSummary } from "#/lib/api-client.ts";
 import { queryKeys } from "#/lib/query-keys.ts";
 import { cn } from "#/lib/utils.ts";
@@ -145,18 +138,6 @@ function ChatBranchNodeWithSegments({
 }
 ChatBranchNodeWithSegments.displayName = "ChatBranchNodeWithSegments";
 
-function topologyKey(
-  branches: readonly BranchSummary[],
-  expandedBranchIds: ReadonlySet<number>,
-): string {
-  const ids = branches
-    .map((branch) => branch.id)
-    .sort((a, b) => a - b)
-    .join(",");
-  const expanded = [...expandedBranchIds].sort((a, b) => a - b).join(",");
-  return `${ids}|${expanded}`;
-}
-
 function ChatBranchCanvasViewport({
   threadId,
   activeBranchId,
@@ -175,71 +156,14 @@ function ChatBranchCanvasViewport({
   });
 
   const allBranches = branchesOverride ?? branchesQuery.data ?? [];
-  const isMobileLayout = useMobileChatLayout();
-  const [viewportWidth, setViewportWidth] = useState(
-    typeof window !== "undefined" ? window.innerWidth : 1024,
-  );
-
-  useEffect(() => {
-    const update = () => {
-      setViewportWidth(window.innerWidth);
-    };
-    update();
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
-  }, []);
-
-  const activeMobileNodeWidth = useMemo(
-    () => computeActiveMobileNodeWidth(viewportWidth),
-    [viewportWidth],
-  );
-
-  const layoutKey = useMemo(
-    () =>
-      `${topologyKey(allBranches, expandedBranchIds)}|${isMobileLayout ? (activeBranchId ?? "none") : "desktop"}|${isMobileLayout ? activeMobileNodeWidth : CHAT_NODE_W}`,
-    [
-      activeBranchId,
-      activeMobileNodeWidth,
-      allBranches,
-      expandedBranchIds,
-      isMobileLayout,
-    ],
-  );
-
-  const visibleBranches = useMemo(
-    () => filterBranchesForCollapse(allBranches, expandedBranchIds),
-    [allBranches, expandedBranchIds],
-  );
-
-  const nodeDimensions = useMemo((): ChatBranchNodeDimensionMap | undefined => {
-    if (!isMobileLayout || activeBranchId === undefined) {
-      return undefined;
-    }
-
-    const map = new Map<string, { width: number; height: number }>();
-    for (const branch of visibleBranches) {
-      const width =
-        branch.id === activeBranchId ? activeMobileNodeWidth : CHAT_NODE_W;
-      map.set(String(branch.id), { width, height: CHAT_NODE_H });
-    }
-    return map;
-  }, [activeBranchId, activeMobileNodeWidth, isMobileLayout, visibleBranches]);
-
-  const { nodes, edges } = useMemo(() => {
-    if (visibleBranches.length === 0) {
-      return { nodes: [], edges: [] };
-    }
-    return layoutVisibleChatBranchGraph(visibleBranches, nodeDimensions, {
-      allBranches,
-      expandedBranchIds,
-    });
-  }, [
-    allBranches,
-    expandedBranchIds,
+  const {
+    nodes,
+    edges,
     layoutKey,
-    nodeDimensions,
+    isMobileLayout,
+    activeMobileNodeWidth,
     visibleBranches,
-  ]);
+  } = useCanvasGraphLayout(allBranches, activeBranchId, expandedBranchIds);
 
   const { fitView } = useReactFlow();
   const updateNodeInternals = useUpdateNodeInternals();
