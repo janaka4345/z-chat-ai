@@ -1,7 +1,6 @@
 import {
   Handle,
   Position,
-  useUpdateNodeInternals,
   type NodeProps,
 } from "@xyflow/react";
 import { ChevronRightIcon, GitForkIcon } from "lucide-react";
@@ -9,7 +8,6 @@ import {
   memo,
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -26,8 +24,8 @@ import {
   getBranchTitle,
   type DisplaySegment,
 } from "#/features/canvas/chat/lib/branch-display.ts";
+import { useForkHandleSync } from "#/features/canvas/chat/hooks/use-fork-handle-sync.ts";
 import {
-  computeForkHandlePosition,
   forkHandlePositionStyle,
   type ForkHandlePosition,
 } from "#/features/canvas/chat/lib/fork-handle-clamp.ts";
@@ -273,15 +271,8 @@ function ChatBranchNodeComponent({
 }: NodeProps & { data: ChatBranchNodeData } & ChatBranchNodeExtraProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const nodeRootRef = useRef<HTMLDivElement>(null);
-  const forkBubbleRefs = useRef<Map<string, HTMLElement>>(new Map());
   const prevActiveRef = useRef(isActive);
   const isNearBottomRef = useRef(true);
-  const updateNodeInternals = useUpdateNodeInternals();
-  const [forkHandlePositions, setForkHandlePositions] = useState<
-    Map<string, ForkHandlePosition>
-  >(new Map());
-  const forkHandlePositionsRef = useRef(forkHandlePositions);
-  forkHandlePositionsRef.current = forkHandlePositions;
 
   const stream = useMessageStream(
     isActive ? data.branchId : undefined,
@@ -315,60 +306,6 @@ function ChatBranchNodeComponent({
     );
   }, []);
 
-  const registerForkBubbleRef = useCallback(
-    (messageId: string, el: HTMLElement | null) => {
-      if (el === null) {
-        forkBubbleRefs.current.delete(messageId);
-      } else {
-        forkBubbleRefs.current.set(messageId, el);
-      }
-    },
-    [],
-  );
-
-  const recomputeForkHandlePositions = useCallback((): boolean => {
-    const scrollEl = scrollRef.current;
-    const nodeEl = nodeRootRef.current;
-    if (scrollEl === null || nodeEl === null) {
-      return false;
-    }
-
-    const next = new Map<string, ForkHandlePosition>();
-    for (const [messageId, bubbleEl] of forkBubbleRefs.current) {
-      next.set(
-        messageId,
-        computeForkHandlePosition(bubbleEl, scrollEl, nodeEl),
-      );
-    }
-
-    const prev = forkHandlePositionsRef.current;
-    let changed = prev.size !== next.size;
-    if (!changed) {
-      for (const [messageId, position] of next) {
-        const prior = prev.get(messageId);
-        if (
-          prior === undefined ||
-          prior.clamp !== position.clamp ||
-          Math.abs(prior.topPx - position.topPx) > 0.5
-        ) {
-          changed = true;
-          break;
-        }
-      }
-    }
-
-    if (changed) {
-      setForkHandlePositions(next);
-    }
-    return changed;
-  }, []);
-
-  const syncForkHandlePositions = useCallback(() => {
-    if (recomputeForkHandlePositions()) {
-      updateNodeInternals(String(data.branchId));
-    }
-  }, [data.branchId, recomputeForkHandlePositions, updateNodeInternals]);
-
   const forkSourceMessageIds = useMemo(() => {
     const ids = new Set<string>();
     for (const branch of branches) {
@@ -382,9 +319,24 @@ function ChatBranchNodeComponent({
     return [...ids];
   }, [branches, data.branchId]);
 
-  useLayoutEffect(() => {
-    syncForkHandlePositions();
-  }, [forkSourceMessageIds, syncForkHandlePositions]);
+  const handleScrollNearBottom = useCallback(() => {
+    if (isActive) {
+      isNearBottomRef.current = checkNearBottom();
+    }
+  }, [checkNearBottom, isActive]);
+
+  const {
+    forkHandlePositions,
+    registerForkBubbleRef,
+    refreshNodeInternals,
+  } = useForkHandleSync({
+    branchId: data.branchId,
+    scrollRef,
+    nodeRootRef,
+    forkSourceMessageIds,
+    syncDeps: [childrenByForkMessage, isActive, segments],
+    onScroll: handleScrollNearBottom,
+  });
 
   useEffect(() => {
     isNearBottomRef.current = checkNearBottom();
@@ -405,78 +357,6 @@ function ChatBranchNodeComponent({
     prevActiveRef.current = isActive;
   }, [isActive, scrollToBottom, segments, stream.streamingText]);
 
-  useEffect(() => {
-    updateNodeInternals(String(data.branchId));
-  }, [
-    childrenByForkMessage,
-    data.branchId,
-    isActive,
-    segments,
-    updateNodeInternals,
-  ]);
-
-  useEffect(() => {
-    syncForkHandlePositions();
-  }, [
-    childrenByForkMessage,
-    data.branchId,
-    isActive,
-    segments,
-    syncForkHandlePositions,
-  ]);
-
-  useEffect(() => {
-    const element = scrollRef.current;
-    if (element === null) {
-      return;
-    }
-
-    let rafId: number | null = null;
-    const onScroll = () => {
-      if (isActive) {
-        isNearBottomRef.current = checkNearBottom();
-      }
-      const positionsChanged = recomputeForkHandlePositions();
-      if (!positionsChanged) {
-        return;
-      }
-      if (rafId !== null) {
-        cancelAnimationFrame(rafId);
-      }
-      rafId = requestAnimationFrame(() => {
-        updateNodeInternals(String(data.branchId));
-        rafId = null;
-      });
-    };
-
-    element.addEventListener("scroll", onScroll);
-    return () => {
-      element.removeEventListener("scroll", onScroll);
-      if (rafId !== null) {
-        cancelAnimationFrame(rafId);
-      }
-    };
-  }, [
-    checkNearBottom,
-    data.branchId,
-    isActive,
-    recomputeForkHandlePositions,
-    updateNodeInternals,
-  ]);
-
-  useEffect(() => {
-    const onResize = () => {
-      if (recomputeForkHandlePositions()) {
-        updateNodeInternals(String(data.branchId));
-      }
-    };
-
-    window.addEventListener("resize", onResize);
-    return () => {
-      window.removeEventListener("resize", onResize);
-    };
-  }, [data.branchId, recomputeForkHandlePositions, updateNodeInternals]);
-
   const handleSend = useCallback(
     async (content: string) => {
       scrollToBottom();
@@ -487,10 +367,10 @@ function ChatBranchNodeComponent({
 
   const handleForkSuccess = useCallback(
     (childBranchId: number) => {
-      updateNodeInternals(String(data.branchId));
+      refreshNodeInternals();
       onForkSuccess?.(childBranchId);
     },
-    [data.branchId, onForkSuccess, updateNodeInternals],
+    [onForkSuccess, refreshNodeInternals],
   );
 
   const handleExpandClick = (event: MouseEvent<HTMLButtonElement>) => {
