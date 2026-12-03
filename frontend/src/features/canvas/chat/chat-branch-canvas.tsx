@@ -38,7 +38,6 @@ import {
 } from "#/features/canvas/hooks/use-mobile-chat-layout.ts";
 import type { useActiveBranch } from "#/features/canvas/hooks/use-active-branch.ts";
 import { filterBranchesForCollapse } from "#/features/canvas/lib/depth-collapse.ts";
-import { registerCanvasFitView } from "#/features/canvas/lib/branch-navigation.ts";
 import { listThreadBranches, type BranchSummary } from "#/lib/api-client.ts";
 import { queryKeys } from "#/lib/query-keys.ts";
 import { cn } from "#/lib/utils.ts";
@@ -273,10 +272,6 @@ function ChatBranchCanvasViewport({
     },
     [onActiveBranchChange],
   );
-
-  useEffect(() => {
-    return registerCanvasFitView(fitViewToBranch);
-  }, [fitViewToBranch]);
 
   useEffect(() => {
     if (

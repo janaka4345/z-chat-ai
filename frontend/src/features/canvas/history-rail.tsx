@@ -12,7 +12,6 @@ import { queryKeys } from '#/lib/query-keys.ts'
 import { cn } from '#/lib/utils.ts'
 
 import type { useActiveBranch } from '#/features/canvas/hooks/use-active-branch.ts'
-import { navigateToBranch } from '#/features/canvas/lib/branch-navigation.ts'
 
 type HistoryRailProps = ReturnType<typeof useActiveBranch>
 
@@ -188,7 +187,7 @@ export function HistoryRail({
                   branchesQuery={branchesQuery}
                   activeBranchId={activeBranchId}
                   onSelectBranch={(branchId) =>
-                    navigateToBranch(setActiveBranchId, branchId)
+                    setActiveBranchId(branchId)
                   }
                 />
               )}
