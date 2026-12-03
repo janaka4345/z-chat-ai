@@ -83,7 +83,7 @@ class Settings(BaseSettings):
             return self.database_url
 
         parsed = urlsplit(self.database_url)
-        if parsed.scheme == "postgresql":
+        if parsed.scheme in ("postgresql", "postgres"):
             return urlunsplit(
                 (
                     "postgresql+psycopg_async",

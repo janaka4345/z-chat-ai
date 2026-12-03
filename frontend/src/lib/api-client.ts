@@ -94,9 +94,11 @@ export class ApiClientError extends Error {
 async function parseJsonResponse<T>(response: Response): Promise<T> {
 	const text = await response.text();
 	let body: unknown = null;
+	let parsedJson = false;
 	if (text.length > 0) {
 		try {
 			body = JSON.parse(text) as unknown;
+			parsedJson = true;
 		} catch {
 			body = text;
 		}
@@ -111,6 +113,14 @@ async function parseJsonResponse<T>(response: Response): Promise<T> {
 				? (body as { message: string }).message
 				: response.statusText || `Request failed (${response.status})`;
 		throw new ApiClientError(message, response.status, body);
+	}
+
+	if (text.length > 0 && !parsedJson) {
+		throw new ApiClientError(
+			`Expected JSON response from API (status ${response.status})`,
+			response.status,
+			body,
+		);
 	}
 
 	return body as T;
@@ -169,6 +179,13 @@ async function fetchAllKeysetPages<
 		appendKeysetParams(params, cursor);
 		const response = await apiFetch(`${path}?${params.toString()}`);
 		const page = await parseJsonResponse<T[]>(response);
+		if (!Array.isArray(page)) {
+			throw new ApiClientError(
+				"Expected array response for paginated list",
+				response.status,
+				page,
+			);
+		}
 		all.push(...page);
 		if (page.length < LIST_PAGE_LIMIT) {
 			break;
