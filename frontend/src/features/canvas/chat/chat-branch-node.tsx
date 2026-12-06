@@ -1,4 +1,4 @@
-import { Handle, type NodeProps, Position, useReactFlow } from "@xyflow/react";
+import { Handle, type NodeProps, Position } from "@xyflow/react";
 import { ChevronRightIcon, GitForkIcon } from "lucide-react";
 import {
 	type MouseEvent,
@@ -11,6 +11,7 @@ import {
 } from "react";
 
 import { MessageResponse } from "#/components/ai-elements/message.tsx";
+import { useCtrlWheelCanvasZoom } from "#/features/canvas/chat/hooks/use-ctrl-wheel-canvas-zoom.ts";
 import { useForkHandleSync } from "#/features/canvas/chat/hooks/use-fork-handle-sync.ts";
 import {
 	type DisplaySegment,
@@ -34,18 +35,6 @@ import type { BranchSummary, MessageSummary } from "#/lib/api-client.ts";
 import { cn } from "#/lib/utils.ts";
 
 const SMART_SCROLL_THRESHOLD_PX = 100;
-const MIN_CANVAS_ZOOM = 0.5;
-const MAX_CANVAS_ZOOM = 2;
-
-function computeCtrlWheelNextZoom(
-	currentZoom: number,
-	deltaY: number,
-	deltaMode: number,
-): number {
-	const factor = deltaMode === 1 ? 0.05 : deltaMode ? 1 : 0.002;
-	const nextZoom = currentZoom * 2 ** (-deltaY * factor);
-	return Math.min(MAX_CANVAS_ZOOM, Math.max(MIN_CANVAS_ZOOM, nextZoom));
-}
 
 export type ChatBranchNodeExtraProps = {
 	isActive?: boolean;
@@ -289,7 +278,6 @@ function ChatBranchNodeComponent({
 	const scrollRef = useRef<HTMLDivElement>(null);
 	const nodeRootRef = useRef<HTMLDivElement>(null);
 	const isNearBottomRef = useRef(true);
-	const { getViewport, setViewport } = useReactFlow();
 
 	const stream = useMessageStream(data.branchId, threadId);
 
@@ -347,32 +335,7 @@ function ChatBranchNodeComponent({
 			onScroll: handleScrollNearBottom,
 		});
 
-	useEffect(() => {
-		const scrollEl = scrollRef.current;
-		if (scrollEl === null) {
-			return;
-		}
-		const handleWheel = (event: WheelEvent) => {
-			if (!event.ctrlKey && !event.metaKey) {
-				return;
-			}
-			event.preventDefault();
-			const viewport = getViewport();
-			const nextZoom = computeCtrlWheelNextZoom(
-				viewport.zoom,
-				event.deltaY,
-				event.deltaMode,
-			);
-			if (nextZoom === viewport.zoom) {
-				return;
-			}
-			void setViewport({ ...viewport, zoom: nextZoom });
-		};
-		scrollEl.addEventListener("wheel", handleWheel, { passive: false });
-		return () => {
-			scrollEl.removeEventListener("wheel", handleWheel);
-		};
-	}, [getViewport, setViewport]);
+	useCtrlWheelCanvasZoom(scrollRef);
 
 	useEffect(() => {
 		isNearBottomRef.current = checkNearBottom();
@@ -388,7 +351,7 @@ function ChatBranchNodeComponent({
 		}
 	}, [scrollToBottom, segments, stream.streamingText]);
 
-	const handleFocusCapture = useCallback(() => {
+	const focusSelf = useCallback(() => {
 		if (!isActive) {
 			onFocusBranch?.(data.branchId);
 		}
@@ -396,13 +359,11 @@ function ChatBranchNodeComponent({
 
 	const handleSend = useCallback(
 		async (content: string) => {
-			if (!isActive) {
-				onFocusBranch?.(data.branchId);
-			}
+			focusSelf();
 			scrollToBottom();
 			await stream.send(content);
 		},
-		[data.branchId, isActive, onFocusBranch, scrollToBottom, stream],
+		[focusSelf, scrollToBottom, stream],
 	);
 
 	const handleForkSuccess = useCallback(
@@ -424,7 +385,7 @@ function ChatBranchNodeComponent({
 			data-testid="chat-branch-node"
 			data-branch-id={data.branchId}
 			data-active={isActive ? "true" : "false"}
-			onFocusCapture={handleFocusCapture}
+			onFocusCapture={focusSelf}
 			style={{ width: nodeWidth }}
 			className={cn(
 				"relative flex h-[480px] max-h-[480px] flex-col overflow-hidden rounded-[10px] border border-[#E2E5EA] bg-white shadow-sm",
@@ -532,10 +493,6 @@ function ChatBranchNodeComponent({
 					) : null}
 					{!isLoadingMessages && !isMessagesError
 						? segments.map((segment) => {
-								if (segment.kind === "fork-divider") {
-									return null;
-								}
-
 								const childBranchIds =
 									childrenByForkMessage.get(segment.message.id) ?? [];
 								const isForkSource =
@@ -586,9 +543,7 @@ function ChatBranchNodeComponent({
 					className="nodrag nopan shrink-0 border-t border-[#E2E5EA] px-3 py-3"
 					onClick={(event) => {
 						event.stopPropagation();
-						if (!isActive) {
-							onFocusBranch?.(data.branchId);
-						}
+						focusSelf();
 					}}
 				>
 					{stream.streamError !== null ? (

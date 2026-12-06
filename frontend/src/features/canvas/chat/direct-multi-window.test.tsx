@@ -396,9 +396,11 @@ describe("direct multi-window interaction & stable chat nodes", () => {
 		scrollContainer.dispatchEvent(plainWheel);
 		expect(setViewportSpy).not.toHaveBeenCalled();
 
-		// Ctrl+wheel zooms the canvas
+		// Ctrl+wheel zooms the canvas around the pointer position
 		const ctrlWheel = new WheelEvent("wheel", {
 			deltaY: -100,
+			clientX: 300,
+			clientY: 200,
 			ctrlKey: true,
 			bubbles: true,
 			cancelable: true,
@@ -409,6 +411,8 @@ describe("direct multi-window interaction & stable chat nodes", () => {
 			expect.objectContaining({ zoom: expect.any(Number) }),
 		);
 		expect(currentViewport.zoom).toBeGreaterThan(1);
+		expect(currentViewport.x).toBeLessThan(0);
+		expect(currentViewport.y).toBeLessThan(0);
 	});
 
 	it("does not trigger automatic fitView when clicking or typing in an already-visible window, while initial load and breadcrumbs still pan", async () => {

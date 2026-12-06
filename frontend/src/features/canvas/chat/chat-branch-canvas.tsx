@@ -31,6 +31,8 @@ import {
 import {
 	CHAT_NODE_W,
 	FIT_VIEW_DURATION_MS,
+	MAX_CANVAS_ZOOM,
+	MIN_CANVAS_ZOOM,
 } from "#/features/canvas/constants.ts";
 import {
 	useActiveBranchAncestorPrefetch,
@@ -376,6 +378,8 @@ function ChatBranchCanvasViewport({
 					edges={edges}
 					nodeTypes={CHAT_CANVAS_NODE_TYPES}
 					edgeTypes={CHAT_CANVAS_EDGE_TYPES}
+					minZoom={MIN_CANVAS_ZOOM}
+					maxZoom={MAX_CANVAS_ZOOM}
 					nodesDraggable={false}
 					nodesConnectable={false}
 					elementsSelectable

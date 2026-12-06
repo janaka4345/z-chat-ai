@@ -30,12 +30,7 @@ describe("buildBranchDisplaySegments", () => {
 			CHAT_TEST_MESSAGES,
 		);
 
-		const messageIds = segments
-			.filter(
-				(segment): segment is Extract<typeof segment, { kind: "message" }> =>
-					segment.kind === "message",
-			)
-			.map((segment) => segment.message.id);
+		const messageIds = segments.map((segment) => segment.message.id);
 
 		expect(messageIds).toEqual(["2-1", "2-2"]);
 		expect(
@@ -43,9 +38,6 @@ describe("buildBranchDisplaySegments", () => {
 				(segment) => segment.kind === "message" && segment.inherited === false,
 			),
 		).toBe(true);
-		expect(segments.some((segment) => segment.kind === "fork-divider")).toBe(
-			false,
-		);
 	});
 
 	it("shows only own messages on root without divider", () => {
@@ -61,9 +53,6 @@ describe("buildBranchDisplaySegments", () => {
 				(segment) => segment.kind === "message" && segment.inherited === false,
 			),
 		).toBe(true);
-		expect(segments.some((segment) => segment.kind === "fork-divider")).toBe(
-			false,
-		);
 	});
 
 	it("passes merge_block messages through in the local segment list", () => {

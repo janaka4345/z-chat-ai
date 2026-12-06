@@ -1,7 +1,5 @@
 import type { BranchSummary, MessageSummary } from "#/lib/api-client.ts";
 
-export const FORK_DIVIDER_LABEL = "Continued from fork";
-
 const FORK_ORIGIN_SNIPPET_MAX_CHARS = 60;
 
 export type ForkOriginInfo = {
@@ -11,9 +9,11 @@ export type ForkOriginInfo = {
 	sourceSnippet: string | null;
 };
 
-export type DisplaySegment =
-	| { kind: "message"; message: MessageSummary; inherited: boolean }
-	| { kind: "fork-divider" };
+export type DisplaySegment = {
+	kind: "message";
+	message: MessageSummary;
+	inherited: boolean;
+};
 
 export function forkHandleId(messageId: string): string {
 	return `fork-${messageId}`;
