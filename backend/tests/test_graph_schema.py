@@ -27,6 +27,9 @@ def test_message_and_branch_stream_columns_in_metadata() -> None:
     assert Message.__tablename__ == "messages"
     assert "is_streaming" in Branch.__table__.columns
     assert "stream_started_at" in Branch.__table__.columns
+    for col_name in ("pos_x", "pos_y", "width", "height"):
+        assert col_name in Branch.__table__.columns
+        assert Branch.__table__.columns[col_name].nullable is True
     index_names = {index.name for index in Message.__table__.indexes}
     assert "ix_messages_branch_id_created_at" in index_names
 
@@ -54,5 +57,14 @@ def test_graph_tables_exist_after_migration() -> None:
         "fork_events",
     }.issubset(table_names)
 
-    branch_columns = {col["name"] for col in inspector.get_columns("branches")}
-    assert {"is_streaming", "stream_started_at"}.issubset(branch_columns)
+    branch_columns = {col["name"]: col for col in inspector.get_columns("branches")}
+    assert {
+        "is_streaming",
+        "stream_started_at",
+        "pos_x",
+        "pos_y",
+        "width",
+        "height",
+    }.issubset(branch_columns.keys())
+    for col_name in ("pos_x", "pos_y", "width", "height"):
+        assert branch_columns[col_name]["nullable"] is True

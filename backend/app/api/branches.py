@@ -16,6 +16,7 @@ from app.errors.exceptions import AppError, validation_error
 from app.persistence.graph_repository import GraphRepository
 from app.request_context import request_id_ctx
 from app.schemas.branches import (
+    BranchLayoutBatchRequest,
     BranchResponse,
     ForkRequest,
     ForkResponse,
@@ -68,6 +69,38 @@ async def list_thread_branches(
         )
     except ValueError as exc:
         raise validation_error(message=str(exc)) from exc
+    return [
+        BranchResponse.model_validate(branch).model_copy(
+            update={"fork_source_message_id": fork_source_message_id},
+        )
+        for branch, fork_source_message_id in branch_rows
+    ]
+
+
+@router.patch(
+    "/threads/{thread_id}/branches/layout",
+    response_model=list[BranchResponse],
+)
+async def update_thread_branches_layout(
+    thread_id: uuid.UUID,
+    body: BranchLayoutBatchRequest,
+    user: Annotated[CurrentUser, Depends(get_current_user)],
+    session: DbSession,
+) -> list[BranchResponse]:
+    route = f"PATCH /api/v1/threads/{thread_id}/branches/layout"
+    await authorize_thread_owner(
+        session,
+        thread_id,
+        user,
+        request_id=_request_id(),
+        route=route,
+    )
+    repo = GraphRepository()
+    branch_rows = await repo.update_branches_layout(
+        session,
+        thread_id=thread_id,
+        updates=body.updates,
+    )
     return [
         BranchResponse.model_validate(branch).model_copy(
             update={"fork_source_message_id": fork_source_message_id},

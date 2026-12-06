@@ -15,6 +15,18 @@ export type BranchSummary = {
 	is_streaming: boolean;
 	stream_started_at: string | null;
 	fork_source_message_id: string | null;
+	pos_x?: number | null;
+	pos_y?: number | null;
+	width?: number | null;
+	height?: number | null;
+};
+
+export type BranchLayoutUpdateItem = {
+	branch_id: number;
+	pos_x: number;
+	pos_y: number;
+	width?: number | null;
+	height?: number | null;
 };
 
 export type CreateThreadResult = {
@@ -218,6 +230,21 @@ export async function listThreadBranches(
 	return fetchAllKeysetPages<BranchSummary>(
 		`/api/v1/threads/${threadId}/branches`,
 	);
+}
+
+export async function updateThreadBranchesLayout(
+	threadId: string,
+	updates: readonly BranchLayoutUpdateItem[],
+): Promise<BranchSummary[]> {
+	const response = await apiFetch(
+		`/api/v1/threads/${threadId}/branches/layout`,
+		{
+			method: "PATCH",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ updates }),
+		},
+	);
+	return parseJsonResponse<BranchSummary[]>(response);
 }
 
 export async function listBranchMessages(

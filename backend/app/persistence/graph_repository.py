@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 
@@ -15,6 +15,7 @@ from app.errors.exceptions import (
     validation_error,
 )
 from app.models.graph import Branch, Edge, ForkEvent, MergeEvent, Message, Thread
+from app.schemas.branches import BranchLayoutUpdateItem
 
 
 @asynccontextmanager
@@ -516,6 +517,46 @@ class GraphRepository:
 
         result = await session.execute(stmt)
         return list(result.all())
+
+    async def update_branches_layout(
+        self,
+        session: AsyncSession,
+        *,
+        thread_id: uuid.UUID,
+        updates: Sequence[BranchLayoutUpdateItem],
+    ) -> list[tuple[Branch, uuid.UUID | None]]:
+        """Atomically persist layout coordinates/dimensions for branches in a thread."""
+        async with _managed_transaction(session):
+            updates_by_id = {item.branch_id: item for item in updates}
+            stmt = (
+                select(Branch, ForkEvent.source_message_id)
+                .outerjoin(ForkEvent, ForkEvent.child_branch_id == Branch.id)
+                .where(
+                    Branch.thread_id == thread_id,
+                    Branch.id.in_(list(updates_by_id.keys())),
+                )
+                .order_by(Branch.created_at.asc(), Branch.id.asc())
+            )
+            rows = list((await session.execute(stmt)).all())
+            found_ids = {branch.id for branch, _ in rows}
+            missing_ids = sorted(set(updates_by_id.keys()) - found_ids)
+            if missing_ids:
+                raise validation_error(
+                    message="One or more branches do not belong to this thread",
+                    details={"missing_branch_ids": missing_ids},
+                )
+
+            for branch, _ in rows:
+                item = updates_by_id[branch.id]
+                branch.pos_x = item.pos_x
+                branch.pos_y = item.pos_y
+                if item.width is not None:
+                    branch.width = item.width
+                if item.height is not None:
+                    branch.height = item.height
+
+            await session.flush()
+            return rows
 
     async def fork_from_message(
         self,

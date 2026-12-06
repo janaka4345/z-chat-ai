@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import time
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID, uuid4
 
 from fastapi import Depends, FastAPI, Request
@@ -155,6 +156,16 @@ async def app_error_handler(_request: Request, exc: AppError) -> JSONResponse:
     )
 
 
+def _sanitize_validation_value(value: Any) -> Any:
+    if isinstance(value, float) and not math.isfinite(value):
+        return str(value)
+    if isinstance(value, dict):
+        return {k: _sanitize_validation_value(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_sanitize_validation_value(item) for item in value]
+    return value
+
+
 @app.exception_handler(RequestValidationError)
 async def request_validation_error_handler(
     _request: Request, exc: RequestValidationError
@@ -164,7 +175,7 @@ async def request_validation_error_handler(
         content={
             "code": "VALIDATION_ERROR",
             "message": "Validation error",
-            "details": {"errors": exc.errors()},
+            "details": {"errors": _sanitize_validation_value(exc.errors())},
         },
     )
 

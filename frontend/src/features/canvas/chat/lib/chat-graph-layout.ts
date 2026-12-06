@@ -1,7 +1,11 @@
 import { Graph, layout } from "@dagrejs/dagre";
 import { type Edge, type Node, Position } from "@xyflow/react";
 import { forkHandleId } from "#/features/canvas/chat/lib/branch-display.ts";
-import { CHAT_NODE_H, CHAT_NODE_W } from "#/features/canvas/constants.ts";
+import {
+	CHAT_NODE_H,
+	CHAT_NODE_W,
+	CHAT_WINDOW_DRAG_HANDLE_CLASS,
+} from "#/features/canvas/constants.ts";
 import { branchHasCollapsedDescendants } from "#/features/canvas/lib/depth-collapse.ts";
 import type { BranchSummary } from "#/lib/api-client.ts";
 
@@ -131,7 +135,8 @@ export function layoutChatBranchGraph(
 				},
 				sourcePosition,
 				targetPosition,
-				draggable: false,
+				draggable: true,
+				dragHandle: `.${CHAT_WINDOW_DRAG_HANDLE_CLASS}`,
 			};
 		}),
 		edges,

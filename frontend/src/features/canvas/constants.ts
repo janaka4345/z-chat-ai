@@ -6,3 +6,5 @@ export const CHAT_NODE_H = 480;
 export const MOBILE_CHAT_BREAKPOINT_PX = 768;
 export const MIN_CANVAS_ZOOM = 0.5;
 export const MAX_CANVAS_ZOOM = 2;
+export const CHAT_WINDOW_DRAG_HANDLE_CLASS = "chat-window-drag-handle";
+export const LAYOUT_SAVE_DEBOUNCE_MS = 400;

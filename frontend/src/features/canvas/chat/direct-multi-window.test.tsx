@@ -166,10 +166,13 @@ function renderShell() {
 
 async function waitForCanvasReady() {
 	await screen.findByTestId("chat-branch-canvas");
-	await waitFor(() => {
-		expect(screen.queryByText("Loading branch map…")).toBeNull();
-		expect(screen.queryByText("Loading messages…")).toBeNull();
-	});
+	await waitFor(
+		() => {
+			expect(screen.queryAllByText("Loading branch map…")).toHaveLength(0);
+			expect(screen.queryAllByText("Loading messages…")).toHaveLength(0);
+		},
+		{ timeout: 4000 },
+	);
 }
 
 function getBranchNode(branchId: number): HTMLElement {

@@ -87,7 +87,8 @@ describe("layoutVisibleChatBranchGraph", () => {
 		expect(CHAT_NODE_H).toBe(480);
 
 		for (const node of nodes) {
-			expect(node.draggable).toBe(false);
+			expect(node.draggable).toBe(true);
+			expect(node.dragHandle).toBe(".chat-window-drag-handle");
 			expect(typeof node.position.x).toBe("number");
 			expect(typeof node.position.y).toBe("number");
 		}

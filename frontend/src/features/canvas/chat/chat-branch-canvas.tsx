@@ -11,9 +11,11 @@ import {
 	ReactFlowProvider,
 	useReactFlow,
 	useUpdateNodeInternals,
+	type XYPosition,
 } from "@xyflow/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { TooltipProvider } from "#/components/ui/tooltip.tsx";
 import { BranchBreadcrumbs } from "#/features/canvas/branch-breadcrumbs.tsx";
 import { CanvasMinimap } from "#/features/canvas/canvas-minimap.tsx";
 import { ChatBranchNode } from "#/features/canvas/chat/chat-branch-node.tsx";
@@ -23,6 +25,7 @@ import {
 	useChatCanvasContext,
 } from "#/features/canvas/chat/chat-canvas-context.tsx";
 import { useCanvasGraphLayout } from "#/features/canvas/chat/hooks/use-canvas-graph-layout.ts";
+import { useSubtreeDragAndPersist } from "#/features/canvas/chat/hooks/use-subtree-drag-and-persist.ts";
 import { getChildrenByForkMessage } from "#/features/canvas/chat/lib/branch-display.ts";
 import {
 	CHAT_BRANCH_NODE_TYPE,
@@ -266,13 +269,34 @@ function ChatBranchCanvasViewport({
 		return widths;
 	}, [activeBranchId, activeMobileNodeWidth, isMobileLayout, visibleBranches]);
 
+	const fallbackPositions = useMemo(() => {
+		const map = new Map<number, XYPosition>();
+		for (const node of nodes) {
+			map.set(node.data.branchId, node.position);
+		}
+		return map;
+	}, [nodes]);
+
+	const {
+		resolvedPositions,
+		onNodesChange,
+		onNodeDragStart,
+		onNodeDrag,
+		onNodeDragStop,
+	} = useSubtreeDragAndPersist({
+		threadId,
+		allBranches,
+		fallbackPositions,
+	});
+
 	const displayNodes = useMemo(
 		() =>
 			nodes.map((node) => ({
 				...node,
+				position: resolvedPositions.get(node.data.branchId) ?? node.position,
 				selected: node.data.branchId === activeBranchId,
 			})),
-		[nodes, activeBranchId],
+		[nodes, activeBranchId, resolvedPositions],
 	);
 
 	const canvasContextValue = useMemo<ChatCanvasContextValue>(
@@ -380,10 +404,14 @@ function ChatBranchCanvasViewport({
 					edgeTypes={CHAT_CANVAS_EDGE_TYPES}
 					minZoom={MIN_CANVAS_ZOOM}
 					maxZoom={MAX_CANVAS_ZOOM}
-					nodesDraggable={false}
+					nodesDraggable
 					nodesConnectable={false}
 					elementsSelectable
 					onlyRenderVisibleElements
+					onNodesChange={onNodesChange}
+					onNodeDragStart={onNodeDragStart}
+					onNodeDrag={onNodeDrag}
+					onNodeDragStop={onNodeDragStop}
 					onNodeClick={handleNodeClick}
 					proOptions={{ hideAttribution: true }}
 					className="h-full min-h-0 flex-1 rounded-[10px] bg-[#F4F5F7] pt-8"
@@ -418,13 +446,15 @@ export function ChatBranchCanvas(props: ChatBranchCanvasProps) {
 			className={cn("h-full min-h-[320px] w-full", props.className)}
 			data-testid="chat-branch-canvas"
 		>
-			<ReactFlowProvider>
-				<ChatBranchCanvasViewport
-					{...props}
-					expandedBranchIds={expandedBranchIds}
-					onToggleExpand={onToggleExpand}
-				/>
-			</ReactFlowProvider>
+			<TooltipProvider>
+				<ReactFlowProvider>
+					<ChatBranchCanvasViewport
+						{...props}
+						expandedBranchIds={expandedBranchIds}
+						onToggleExpand={onToggleExpand}
+					/>
+				</ReactFlowProvider>
+			</TooltipProvider>
 		</div>
 	);
 }

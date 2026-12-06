@@ -99,6 +99,11 @@ async def test_list_branches_includes_fork_source_message_id(
 
     assert by_id[branch.id]["fork_source_message_id"] is None
     assert by_id[child_branch_id]["fork_source_message_id"] == str(message.id)
+    for item in branches:
+        assert item["pos_x"] is None
+        assert item["pos_y"] is None
+        assert item["width"] is None
+        assert item["height"] is None
 
 
 @pytest.mark.asyncio

@@ -18,6 +18,22 @@ class BranchResponse(BaseModel):
     is_streaming: bool
     stream_started_at: datetime | None
     fork_source_message_id: uuid.UUID | None = None
+    pos_x: float | None = None
+    pos_y: float | None = None
+    width: float | None = None
+    height: float | None = None
+
+
+class BranchLayoutUpdateItem(BaseModel):
+    branch_id: int
+    pos_x: float = Field(allow_inf_nan=False)
+    pos_y: float = Field(allow_inf_nan=False)
+    width: float | None = Field(default=None, gt=0, le=10_000, allow_inf_nan=False)
+    height: float | None = Field(default=None, gt=0, le=10_000, allow_inf_nan=False)
+
+
+class BranchLayoutBatchRequest(BaseModel):
+    updates: list[BranchLayoutUpdateItem] = Field(min_length=1, max_length=500)
 
 
 class ForkRequest(BaseModel):

@@ -7,6 +7,12 @@ export function makeChatTestBranch(
 	parent_branch_id: number | null,
 	path: string,
 	fork_source_message_id: string | null = null,
+	layout?: {
+		pos_x?: number | null;
+		pos_y?: number | null;
+		width?: number | null;
+		height?: number | null;
+	},
 ): BranchSummary {
 	return {
 		id,
@@ -17,6 +23,10 @@ export function makeChatTestBranch(
 		is_streaming: false,
 		stream_started_at: null,
 		fork_source_message_id,
+		pos_x: layout?.pos_x ?? null,
+		pos_y: layout?.pos_y ?? null,
+		width: layout?.width ?? null,
+		height: layout?.height ?? null,
 	};
 }
 
