@@ -80,18 +80,29 @@ describe("resolveBranchDimensions", () => {
 		expect(resolved.get(1)).toEqual({ width: 610, height: 700 });
 	});
 
-	it("applies mobile active width override when on mobile layout", () => {
+	it("applies mobile active width override unless an active resize override is present", () => {
 		const root = makeChatTestBranch(1, null, "root", null, {
 			width: 500,
 			height: 600,
 		});
 
-		const resolved = resolveBranchDimensions([root], new Map(), {
+		const mobileOverride = {
 			isMobileLayout: true,
 			activeBranchId: 1,
 			activeMobileNodeWidth: 320,
-		});
+		};
 
+		const resolved = resolveBranchDimensions([root], new Map(), mobileOverride);
 		expect(resolved.get(1)).toEqual({ width: 320, height: 600 });
+
+		const activeResize = new Map<number, { width: number; height: number }>([
+			[1, { width: 440, height: 520 }],
+		]);
+		const resolvedWithOverride = resolveBranchDimensions(
+			[root],
+			activeResize,
+			mobileOverride,
+		);
+		expect(resolvedWithOverride.get(1)).toEqual({ width: 440, height: 520 });
 	});
 });

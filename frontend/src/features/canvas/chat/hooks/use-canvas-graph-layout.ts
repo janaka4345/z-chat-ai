@@ -4,6 +4,7 @@ import {
 	type ChatBranchNodeDimensionMap,
 	layoutVisibleChatBranchGraph,
 } from "#/features/canvas/chat/lib/chat-graph-layout.ts";
+import { resolveBranchDimensions } from "#/features/canvas/chat/lib/window-dimensions.ts";
 import { CHAT_NODE_H, CHAT_NODE_W } from "#/features/canvas/constants.ts";
 import {
 	computeActiveMobileNodeWidth,
@@ -72,26 +73,29 @@ export function useCanvasGraphLayout(
 	const nodeDimensions = useMemo((): ChatBranchNodeDimensionMap | undefined => {
 		const hasCustomDimensions = visibleBranches.some(
 			(branch) =>
-				(typeof branch.width === "number" && branch.width > 0) ||
-				(typeof branch.height === "number" && branch.height > 0),
+				(typeof branch.width === "number" &&
+					Number.isFinite(branch.width) &&
+					branch.width > 0) ||
+				(typeof branch.height === "number" &&
+					Number.isFinite(branch.height) &&
+					branch.height > 0),
 		);
 		if (!isMobileLayout && !hasCustomDimensions) {
 			return undefined;
 		}
 
+		const resolved = resolveBranchDimensions(visibleBranches, new Map(), {
+			isMobileLayout,
+			activeBranchId,
+			activeMobileNodeWidth,
+		});
 		const map = new Map<string, { width: number; height: number }>();
 		for (const branch of visibleBranches) {
-			const width =
-				isMobileLayout && branch.id === activeBranchId
-					? activeMobileNodeWidth
-					: typeof branch.width === "number" && branch.width > 0
-						? branch.width
-						: CHAT_NODE_W;
-			const height =
-				typeof branch.height === "number" && branch.height > 0
-					? branch.height
-					: CHAT_NODE_H;
-			map.set(String(branch.id), { width, height });
+			const dims = resolved.get(branch.id);
+			map.set(String(branch.id), {
+				width: dims?.width ?? CHAT_NODE_W,
+				height: dims?.height ?? CHAT_NODE_H,
+			});
 		}
 		return map;
 	}, [activeBranchId, activeMobileNodeWidth, isMobileLayout, visibleBranches]);

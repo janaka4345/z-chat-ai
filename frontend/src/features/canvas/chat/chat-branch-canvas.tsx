@@ -266,6 +266,15 @@ function ChatBranchCanvasViewport({
 		return map;
 	}, [nodes]);
 
+	const mobileWidthOverride = useMemo(
+		() => ({
+			isMobileLayout,
+			activeBranchId,
+			activeMobileNodeWidth,
+		}),
+		[activeBranchId, activeMobileNodeWidth, isMobileLayout],
+	);
+
 	const {
 		resolvedPositions,
 		resolvedDimensions,
@@ -279,9 +288,7 @@ function ChatBranchCanvasViewport({
 		threadId,
 		allBranches,
 		fallbackPositions,
-		isMobileLayout,
-		activeBranchId,
-		activeMobileNodeWidth,
+		mobileWidthOverride,
 	});
 
 	const displayNodes = useMemo(

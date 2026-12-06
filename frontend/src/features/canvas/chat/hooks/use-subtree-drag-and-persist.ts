@@ -16,6 +16,7 @@ import {
 } from "#/features/canvas/chat/lib/subtree-drag.ts";
 import {
 	clampWindowDimensions,
+	type MobileWidthOverride,
 	type ResizedWindowDimensions,
 	resolveBranchDimensions,
 } from "#/features/canvas/chat/lib/window-dimensions.ts";
@@ -41,13 +42,25 @@ type PendingLayoutUpdate = {
 	height?: number;
 };
 
+function pruneMapKeys<T>(
+	prev: Map<number, T>,
+	keys: readonly number[],
+): Map<number, T> {
+	let changed = false;
+	const next = new Map(prev);
+	for (const key of keys) {
+		if (next.delete(key)) {
+			changed = true;
+		}
+	}
+	return changed ? next : prev;
+}
+
 export type UseSubtreeDragAndPersistOptions = {
 	threadId?: string;
 	allBranches: readonly BranchSummary[];
 	fallbackPositions: ReadonlyMap<number, XYPosition>;
-	isMobileLayout?: boolean;
-	activeBranchId?: number;
-	activeMobileNodeWidth?: number;
+	mobileWidthOverride?: MobileWidthOverride;
 	debounceMs?: number;
 };
 
@@ -60,9 +73,7 @@ export function useSubtreeDragAndPersist({
 	threadId,
 	allBranches,
 	fallbackPositions,
-	isMobileLayout,
-	activeBranchId,
-	activeMobileNodeWidth,
+	mobileWidthOverride,
 	debounceMs = LAYOUT_SAVE_DEBOUNCE_MS,
 }: UseSubtreeDragAndPersistOptions) {
 	const queryClient = useQueryClient();
@@ -160,26 +171,8 @@ export function useSubtreeDragAndPersist({
 				);
 
 				if (syncedIds.length > 0 && threadIdRef.current === targetThreadId) {
-					setPositionOverrides((prev) => {
-						let changed = false;
-						const next = new Map(prev);
-						for (const id of syncedIds) {
-							if (next.delete(id)) {
-								changed = true;
-							}
-						}
-						return changed ? next : prev;
-					});
-					setDimensionOverrides((prev) => {
-						let changed = false;
-						const next = new Map(prev);
-						for (const id of syncedIds) {
-							if (next.delete(id)) {
-								changed = true;
-							}
-						}
-						return changed ? next : prev;
-					});
+					setPositionOverrides((prev) => pruneMapKeys(prev, syncedIds));
+					setDimensionOverrides((prev) => pruneMapKeys(prev, syncedIds));
 				}
 			} catch {
 				toast.error("Couldn't save window layout");
@@ -217,18 +210,12 @@ export function useSubtreeDragAndPersist({
 
 	const resolvedDimensions = useMemo(
 		() =>
-			resolveBranchDimensions(allBranches, dimensionOverrides, {
-				isMobileLayout,
-				activeBranchId,
-				activeMobileNodeWidth,
-			}),
-		[
-			activeBranchId,
-			activeMobileNodeWidth,
-			allBranches,
-			dimensionOverrides,
-			isMobileLayout,
-		],
+			resolveBranchDimensions(
+				allBranches,
+				dimensionOverrides,
+				mobileWidthOverride,
+			),
+		[allBranches, dimensionOverrides, mobileWidthOverride],
 	);
 
 	const resolvedPositionsRef = useRef(resolvedPositions);
