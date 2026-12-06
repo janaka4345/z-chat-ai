@@ -5,12 +5,15 @@ type CanvasMinimapProps = {
 };
 
 function MinimapNode({
+	id,
 	x,
 	y,
 	width,
 	height,
 	color,
 	selected,
+	className,
+	onClick,
 }: MiniMapNodeProps) {
 	return (
 		<rect
@@ -22,6 +25,9 @@ function MinimapNode({
 			fill={color}
 			stroke={selected ? "#0D9488" : "#E2E5EA"}
 			strokeWidth={selected ? 2 : 1}
+			className={className}
+			data-testid={`minimap-node-${id}`}
+			onClick={(event) => onClick?.(event, id)}
 		/>
 	);
 }

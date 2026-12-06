@@ -3,6 +3,7 @@ import "@xyflow/react/dist/style.css";
 import { useQuery } from "@tanstack/react-query";
 import {
 	Background,
+	type EdgeTypes,
 	type Node,
 	type NodeProps,
 	type NodeTypes,
@@ -16,6 +17,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BranchBreadcrumbs } from "#/features/canvas/branch-breadcrumbs.tsx";
 import { CanvasMinimap } from "#/features/canvas/canvas-minimap.tsx";
 import { ChatBranchNode } from "#/features/canvas/chat/chat-branch-node.tsx";
+import {
+	ChatCanvasContext,
+	type ChatCanvasContextValue,
+	useChatCanvasContext,
+} from "#/features/canvas/chat/chat-canvas-context.tsx";
 import { useCanvasGraphLayout } from "#/features/canvas/chat/hooks/use-canvas-graph-layout.ts";
 import { getChildrenByForkMessage } from "#/features/canvas/chat/lib/branch-display.ts";
 import {
@@ -26,7 +32,6 @@ import {
 	CHAT_NODE_W,
 	FIT_VIEW_DURATION_MS,
 } from "#/features/canvas/constants.ts";
-import type { useActiveBranch } from "#/features/canvas/hooks/use-active-branch.ts";
 import {
 	useActiveBranchAncestorPrefetch,
 	useBranchMessageSegments,
@@ -84,59 +89,67 @@ function CanvasBreadcrumbOverlay({
 	);
 }
 
-type ChatBranchNodeWithSegmentsProps = NodeProps & {
-	data: ChatBranchNodeData;
-	threadId?: string;
-	activeBranchId?: number;
-	nodeWidth?: number;
-	branches: readonly BranchSummary[];
-	childrenByForkMessage: Map<string, number[]>;
-	onNavigateToChild: (branchId: number) => void;
-	setActiveBranchId: ReturnType<typeof useActiveBranch>["setActiveBranchId"];
-	onForkSuccess: (childBranchId: number) => void;
-	onToggleExpand: (branchId: number) => void;
-};
-
-function ChatBranchNodeWithSegments({
-	threadId,
-	activeBranchId,
-	nodeWidth,
-	branches,
-	childrenByForkMessage,
-	onNavigateToChild,
-	setActiveBranchId,
-	onForkSuccess,
-	onToggleExpand,
-	...props
-}: ChatBranchNodeWithSegmentsProps) {
-	const { segments, isLoading, isError, refetch } = useBranchMessageSegments({
+function ChatBranchNodeWithContext(
+	props: NodeProps & { data: ChatBranchNodeData },
+) {
+	const {
 		threadId,
-		branchId: props.data.branchId,
-		branches,
 		activeBranchId,
-		enabled: true,
-	});
+		nodeWidthsByBranchId,
+		branches,
+		childrenByForkMessage,
+		onFocusBranch,
+		onNavigateToBranch,
+		onForkSuccess,
+		onToggleExpand,
+	} = useChatCanvasContext();
+
+	const { segments, forkOrigin, isLoading, isError, refetch } =
+		useBranchMessageSegments({
+			threadId,
+			branchId: props.data.branchId,
+			branches,
+			activeBranchId,
+			enabled: true,
+		});
+
+	const setActiveBranchId = useCallback(
+		(id: number | undefined) => {
+			if (id !== undefined) {
+				onFocusBranch(id);
+			}
+		},
+		[onFocusBranch],
+	);
 
 	return (
 		<ChatBranchNode
 			{...props}
 			isActive={props.data.branchId === activeBranchId}
-			nodeWidth={nodeWidth}
+			nodeWidth={nodeWidthsByBranchId.get(props.data.branchId) ?? CHAT_NODE_W}
 			threadId={threadId}
 			segments={segments}
+			forkOrigin={forkOrigin}
 			isLoadingMessages={isLoading}
 			isMessagesError={isError}
 			onRetryMessages={refetch}
 			childrenByForkMessage={childrenByForkMessage}
 			branches={branches}
 			setActiveBranchId={setActiveBranchId}
-			onNavigateToChild={onNavigateToChild}
+			onFocusBranch={onFocusBranch}
+			onNavigateToChild={onNavigateToBranch}
 			onForkSuccess={onForkSuccess}
 			onToggleExpand={onToggleExpand}
 		/>
 	);
 }
-ChatBranchNodeWithSegments.displayName = "ChatBranchNodeWithSegments";
+ChatBranchNodeWithContext.displayName = "ChatBranchNodeWithContext";
+
+export const CHAT_CANVAS_NODE_TYPES: NodeTypes = {
+	[CHAT_BRANCH_NODE_TYPE]: ChatBranchNodeWithContext,
+};
+
+export const CHAT_CANVAS_EDGE_TYPES: EdgeTypes = {};
 
 function ChatBranchCanvasViewport({
 	threadId,
@@ -168,8 +181,6 @@ function ChatBranchCanvasViewport({
 	const { fitView } = useReactFlow();
 	const updateNodeInternals = useUpdateNodeInternals();
 	const overviewFitThreadRef = useRef<string | undefined>(undefined);
-	const prevActiveBranchIdRef = useRef<number | undefined>(undefined);
-	const prevLayoutKeyRef = useRef<string | undefined>(undefined);
 
 	const fitViewDuration = prefersReducedMotion() ? 0 : FIT_VIEW_DURATION_MS;
 
@@ -190,11 +201,19 @@ function ChatBranchCanvasViewport({
 		[fitView, fitViewDuration, nodes],
 	);
 
-	const navigateToBranch = useCallback(
+	const focusBranch = useCallback(
 		(branchId: number) => {
 			onActiveBranchChange(branchId);
 		},
 		[onActiveBranchChange],
+	);
+
+	const navigateToBranch = useCallback(
+		(branchId: number) => {
+			onActiveBranchChange(branchId);
+			fitViewToBranch(branchId);
+		},
+		[fitViewToBranch, onActiveBranchChange],
 	);
 
 	useEffect(() => {
@@ -254,39 +273,29 @@ function ChatBranchCanvasViewport({
 		[nodes, activeBranchId],
 	);
 
-	const nodeTypes = useMemo<NodeTypes>(() => {
-		const ChatBranchNodeWithHandlers = (
-			props: NodeProps & { data: ChatBranchNodeData },
-		) => (
-			<ChatBranchNodeWithSegments
-				{...props}
-				threadId={threadId}
-				activeBranchId={activeBranchId}
-				nodeWidth={nodeWidthsByBranchId.get(props.data.branchId) ?? CHAT_NODE_W}
-				branches={allBranches}
-				childrenByForkMessage={childrenByForkMessage}
-				onNavigateToChild={navigateToBranch}
-				setActiveBranchId={(id) => {
-					if (id !== undefined) {
-						navigateToBranch(id);
-					}
-				}}
-				onForkSuccess={navigateToBranch}
-				onToggleExpand={onToggleExpand}
-			/>
-		);
-		ChatBranchNodeWithHandlers.displayName = "ChatBranchNodeWithHandlers";
-		return { [CHAT_BRANCH_NODE_TYPE]: ChatBranchNodeWithHandlers };
-	}, [
-		activeBranchId,
-		allBranches,
-		childrenByForkMessage,
-		fitViewToBranch,
-		navigateToBranch,
-		nodeWidthsByBranchId,
-		onToggleExpand,
-		threadId,
-	]);
+	const canvasContextValue = useMemo<ChatCanvasContextValue>(
+		() => ({
+			threadId,
+			activeBranchId,
+			nodeWidthsByBranchId,
+			branches: allBranches,
+			childrenByForkMessage,
+			onFocusBranch: focusBranch,
+			onNavigateToBranch: navigateToBranch,
+			onForkSuccess: focusBranch,
+			onToggleExpand,
+		}),
+		[
+			activeBranchId,
+			allBranches,
+			childrenByForkMessage,
+			focusBranch,
+			navigateToBranch,
+			nodeWidthsByBranchId,
+			onToggleExpand,
+			threadId,
+		],
+	);
 
 	useEffect(() => {
 		if (nodes.length === 0 || threadId === undefined) {
@@ -295,47 +304,17 @@ function ChatBranchCanvasViewport({
 
 		if (overviewFitThreadRef.current !== threadId) {
 			overviewFitThreadRef.current = threadId;
-			prevActiveBranchIdRef.current = undefined;
-			prevLayoutKeyRef.current = undefined;
 			scheduleFitView(() => {
 				void fitView({ padding: 0.2, duration: fitViewDuration });
 			});
 		}
 	}, [fitView, fitViewDuration, nodes.length, threadId]);
 
-	useEffect(() => {
-		if (
-			nodes.length === 0 ||
-			threadId === undefined ||
-			activeBranchId === undefined ||
-			overviewFitThreadRef.current !== threadId
-		) {
-			return;
-		}
-
-		if (prevActiveBranchIdRef.current === undefined) {
-			prevActiveBranchIdRef.current = activeBranchId;
-			prevLayoutKeyRef.current = layoutKey;
-			return;
-		}
-
-		const branchChanged = prevActiveBranchIdRef.current !== activeBranchId;
-		const layoutChanged = prevLayoutKeyRef.current !== layoutKey;
-		prevActiveBranchIdRef.current = activeBranchId;
-		prevLayoutKeyRef.current = layoutKey;
-
-		if (!branchChanged && !layoutChanged) {
-			return;
-		}
-
-		fitViewToBranch(activeBranchId);
-	}, [activeBranchId, fitViewToBranch, layoutKey, nodes.length, threadId]);
-
 	const handleNodeClick = useCallback(
 		(_event: React.MouseEvent, node: Node<ChatBranchNodeData>) => {
-			navigateToBranch(node.data.branchId);
+			focusBranch(node.data.branchId);
 		},
-		[navigateToBranch],
+		[focusBranch],
 	);
 
 	const handleMinimapSelect = useCallback(
@@ -385,28 +364,31 @@ function ChatBranchCanvasViewport({
 	}
 
 	return (
-		<div className="relative flex h-full min-h-0 flex-1 flex-col">
-			<CanvasBreadcrumbOverlay
-				branches={allBranches}
-				activeBranchId={activeBranchId}
-				onSelectBranch={navigateToBranch}
-			/>
-			<ReactFlow
-				nodes={displayNodes}
-				edges={edges}
-				nodeTypes={nodeTypes}
-				nodesDraggable={false}
-				nodesConnectable={false}
-				elementsSelectable
-				onlyRenderVisibleElements
-				onNodeClick={handleNodeClick}
-				proOptions={{ hideAttribution: true }}
-				className="h-full min-h-0 flex-1 rounded-[10px] bg-[#F4F5F7] pt-8"
-			>
-				<Background color="#E2E5EA" gap={24} />
-				<CanvasMinimap onBranchSelect={handleMinimapSelect} />
-			</ReactFlow>
-		</div>
+		<ChatCanvasContext.Provider value={canvasContextValue}>
+			<div className="relative flex h-full min-h-0 flex-1 flex-col">
+				<CanvasBreadcrumbOverlay
+					branches={allBranches}
+					activeBranchId={activeBranchId}
+					onSelectBranch={navigateToBranch}
+				/>
+				<ReactFlow
+					nodes={displayNodes}
+					edges={edges}
+					nodeTypes={CHAT_CANVAS_NODE_TYPES}
+					edgeTypes={CHAT_CANVAS_EDGE_TYPES}
+					nodesDraggable={false}
+					nodesConnectable={false}
+					elementsSelectable
+					onlyRenderVisibleElements
+					onNodeClick={handleNodeClick}
+					proOptions={{ hideAttribution: true }}
+					className="h-full min-h-0 flex-1 rounded-[10px] bg-[#F4F5F7] pt-8"
+				>
+					<Background color="#E2E5EA" gap={24} />
+					<CanvasMinimap onBranchSelect={handleMinimapSelect} />
+				</ReactFlow>
+			</div>
+		</ChatCanvasContext.Provider>
 	);
 }
 

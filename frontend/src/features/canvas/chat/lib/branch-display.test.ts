@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
 	buildBranchDisplaySegments,
 	buildFullMessageList,
-	FORK_DIVIDER_LABEL,
 	getChildrenByForkMessage,
+	getForkOriginInfo,
 } from "#/features/canvas/chat/lib/branch-display.ts";
 import {
 	CHAT_TEST_BRANCHES,
@@ -23,72 +23,29 @@ describe("getChildrenByForkMessage", () => {
 });
 
 describe("buildBranchDisplaySegments", () => {
-	it("includes inherited messages through and including fork source message", () => {
+	it("returns only own messages for child branches without inherited messages or fork divider", () => {
 		const segments = buildBranchDisplaySegments(
 			2,
 			CHAT_TEST_BRANCHES,
 			CHAT_TEST_MESSAGES,
 		);
 
-		const messageSegments = segments.filter(
-			(segment): segment is Extract<typeof segment, { kind: "message" }> =>
-				segment.kind === "message",
-		);
-		const inheritedIds = messageSegments
-			.filter((segment) => segment.inherited)
+		const messageIds = segments
+			.filter(
+				(segment): segment is Extract<typeof segment, { kind: "message" }> =>
+					segment.kind === "message",
+			)
 			.map((segment) => segment.message.id);
 
-		expect(inheritedIds).toEqual(["1-1", "1-2"]);
+		expect(messageIds).toEqual(["2-1", "2-2"]);
 		expect(
-			messageSegments.some(
-				(segment) => !segment.inherited && segment.message.id === "2-2",
+			segments.every(
+				(segment) => segment.kind === "message" && segment.inherited === false,
 			),
 		).toBe(true);
-	});
-
-	it("inserts fork-divider between inherited prefix and local messages", () => {
-		const segments = buildBranchDisplaySegments(
-			2,
-			CHAT_TEST_BRANCHES,
-			CHAT_TEST_MESSAGES,
-		);
-
-		const dividerIndex = segments.findIndex(
-			(segment) => segment.kind === "fork-divider",
-		);
-		expect(dividerIndex).toBeGreaterThan(0);
-		expect(segments[dividerIndex - 1]).toMatchObject({
-			kind: "message",
-			inherited: true,
-			message: { id: "1-2" },
-		});
-		expect(segments[dividerIndex + 1]).toMatchObject({
-			kind: "message",
-			inherited: false,
-			message: { id: "2-1" },
-		});
-	});
-
-	it("includes inherited prefix, divider, and own messages for child branches", () => {
-		const segments = buildBranchDisplaySegments(
-			2,
-			CHAT_TEST_BRANCHES,
-			CHAT_TEST_MESSAGES,
-		);
-
-		expect(segments[0]).toMatchObject({
-			kind: "message",
-			message: { id: "1-1" },
-			inherited: true,
-		});
 		expect(segments.some((segment) => segment.kind === "fork-divider")).toBe(
-			true,
+			false,
 		);
-		expect(segments.at(-1)).toMatchObject({
-			kind: "message",
-			message: { id: "2-2" },
-			inherited: false,
-		});
 	});
 
 	it("shows only own messages on root without divider", () => {
@@ -131,9 +88,47 @@ describe("buildBranchDisplaySegments", () => {
 	});
 });
 
-describe("fork divider copy", () => {
-	it("matches UI-SPEC label for Continued from fork", () => {
-		expect(FORK_DIVIDER_LABEL).toBe("Continued from fork");
+describe("getForkOriginInfo", () => {
+	it("returns null for root branches", () => {
+		expect(
+			getForkOriginInfo(1, CHAT_TEST_BRANCHES, CHAT_TEST_MESSAGES),
+		).toBeNull();
+	});
+
+	it("returns parent title and source message snippet for child branches", () => {
+		const info = getForkOriginInfo(4, CHAT_TEST_BRANCHES, CHAT_TEST_MESSAGES);
+
+		expect(info).toEqual({
+			parentBranchId: 2,
+			parentTitle: "Branch a",
+			sourceMessageId: "2-2",
+			sourceSnippet: "Adam combines momentum and per-parameter scaling.",
+		});
+	});
+
+	it("truncates long parent source messages into a compact single-line snippet", () => {
+		const longMessage = makeChatTestMessage(
+			"1-2",
+			1,
+			"assistant",
+			"First line with lots of detail that keeps going well past sixty characters so it should truncate cleanly\nsecond line",
+		);
+		const info = getForkOriginInfo(2, CHAT_TEST_BRANCHES, [longMessage]);
+
+		expect(info?.sourceSnippet).toBe(
+			"First line with lots of detail that keeps going well past si…",
+		);
+	});
+
+	it("returns null sourceSnippet when parent message is not yet loaded", () => {
+		const info = getForkOriginInfo(2, CHAT_TEST_BRANCHES, []);
+
+		expect(info).toEqual({
+			parentBranchId: 1,
+			parentTitle: "Branch root",
+			sourceMessageId: "1-2",
+			sourceSnippet: null,
+		});
 	});
 });
 

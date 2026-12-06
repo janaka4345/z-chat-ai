@@ -1,16 +1,14 @@
-import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 
 import {
 	buildBranchDisplaySegments,
 	type DisplaySegment,
+	type ForkOriginInfo,
 	getChildrenByForkMessage,
+	getForkOriginInfo,
 } from "#/features/canvas/chat/lib/branch-display.ts";
-import {
-	type BranchSummary,
-	listBranchMessages,
-	type MessageSummary,
-} from "#/lib/api-client.ts";
+import { type BranchSummary, listBranchMessages } from "#/lib/api-client.ts";
 import { queryKeys } from "#/lib/query-keys.ts";
 
 export { getChildrenByForkMessage };
@@ -45,20 +43,6 @@ function isInActiveAncestorChain(
 	return buildAncestorChain(activeBranchId, branches).includes(branchId);
 }
 
-function flattenChainMessages(
-	chain: readonly number[],
-	messagesByBranchId: ReadonlyMap<number, MessageSummary[]>,
-): MessageSummary[] {
-	const flat: MessageSummary[] = [];
-	for (const id of chain) {
-		const messages = messagesByBranchId.get(id);
-		if (messages !== undefined) {
-			flat.push(...messages);
-		}
-	}
-	return flat;
-}
-
 /** Prefetch messages for the active branch ancestor chain (D-01). */
 export function useActiveBranchAncestorPrefetch(
 	activeBranchId: number | undefined,
@@ -91,6 +75,7 @@ export type UseBranchMessageSegmentsOptions = {
 
 export type UseBranchMessageSegmentsResult = {
 	segments: DisplaySegment[];
+	forkOrigin: ForkOriginInfo | null;
 	isLoading: boolean;
 	isError: boolean;
 	refetch: () => void;
@@ -103,11 +88,11 @@ export function useBranchMessageSegments({
 	activeBranchId,
 	enabled,
 }: UseBranchMessageSegmentsOptions): UseBranchMessageSegmentsResult {
-	const segmentChain = useMemo(
-		() => buildAncestorChain(branchId, branches),
+	const branch = useMemo(
+		() => branches.find((item) => item.id === branchId),
 		[branchId, branches],
 	);
-	const ancestorIds = useMemo(() => segmentChain.slice(0, -1), [segmentChain]);
+	const parentBranchId = branch?.parent_branch_id ?? null;
 
 	const queryEnabled =
 		enabled || isInActiveAncestorChain(branchId, activeBranchId, branches);
@@ -118,55 +103,44 @@ export function useBranchMessageSegments({
 		enabled: queryEnabled,
 	});
 
-	const ancestorQueries = useQueries({
-		queries: ancestorIds.map((ancestorId) => ({
-			queryKey: queryKeys.messages(ancestorId),
-			queryFn: () => listBranchMessages(ancestorId),
-			enabled: queryEnabled,
-		})),
+	const parentMessagesQuery = useQuery({
+		queryKey: queryKeys.messages(parentBranchId ?? 0),
+		queryFn: () => listBranchMessages(parentBranchId!),
+		enabled: queryEnabled && parentBranchId !== null,
 	});
 
-	const messagesByBranchId = useMemo(() => {
-		const map = new Map<number, MessageSummary[]>();
-		if (ownMessagesQuery.data !== undefined) {
-			map.set(branchId, ownMessagesQuery.data);
-		}
-		ancestorIds.forEach((ancestorId, index) => {
-			const data = ancestorQueries[index]?.data;
-			if (data !== undefined) {
-				map.set(ancestorId, data);
-			}
-		});
-		return map;
-	}, [ancestorIds, ancestorQueries, branchId, ownMessagesQuery.data]);
+	const segments = useMemo(
+		() =>
+			buildBranchDisplaySegments(
+				branchId,
+				branches,
+				ownMessagesQuery.data ?? [],
+			),
+		[branchId, branches, ownMessagesQuery.data],
+	);
 
-	const segments = useMemo(() => {
-		const flatMessages = flattenChainMessages(segmentChain, messagesByBranchId);
-		return buildBranchDisplaySegments(branchId, branches, flatMessages);
-	}, [branchId, branches, messagesByBranchId, segmentChain]);
+	const forkOrigin = useMemo(
+		() => getForkOriginInfo(branchId, branches, parentMessagesQuery.data ?? []),
+		[branchId, branches, parentMessagesQuery.data],
+	);
 
 	const childrenByForkMessage = useMemo(
 		() => getChildrenByForkMessage(branches),
 		[branches],
 	);
 
-	const isLoading =
-		ownMessagesQuery.isLoading ||
-		ancestorQueries.some((query) => query.isLoading);
-	const isError =
-		ownMessagesQuery.isError || ancestorQueries.some((query) => query.isError);
-
 	const refetch = () => {
 		void ownMessagesQuery.refetch();
-		for (const query of ancestorQueries) {
-			void query.refetch();
+		if (parentBranchId !== null) {
+			void parentMessagesQuery.refetch();
 		}
 	};
 
 	return {
 		segments,
-		isLoading,
-		isError,
+		forkOrigin,
+		isLoading: ownMessagesQuery.isLoading,
+		isError: ownMessagesQuery.isError,
 		refetch,
 		childrenByForkMessage,
 	};

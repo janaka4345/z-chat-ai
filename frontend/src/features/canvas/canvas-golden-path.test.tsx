@@ -105,8 +105,9 @@ async function waitForCanvasReady() {
 }
 
 function getActiveChatNode(): HTMLElement {
-	const composer = screen.getByLabelText("Message this branch");
-	const node = composer.closest('[data-testid="chat-branch-node"]');
+	const node = document.querySelector(
+		'[data-testid="chat-branch-node"][data-active="true"]',
+	);
 	if (node === null) {
 		throw new Error("Active chat node not found");
 	}
@@ -128,7 +129,9 @@ function getForkButtonForMessage(
 }
 
 function sendComposerMessage(content: string) {
-	const composer = screen.getByLabelText("Message this branch");
+	const composer = within(getActiveChatNode()).getByLabelText(
+		"Message this branch",
+	);
 	fireEvent.change(composer, { target: { value: content } });
 	fireEvent.keyDown(composer, { key: "Enter", shiftKey: false });
 }
@@ -350,7 +353,7 @@ describe("canvas golden path (CAN5B-12)", () => {
 		});
 	});
 
-	it("renders inherited fork divider on child branch nodes", async () => {
+	it("renders compact fork-origin chip and own messages only on child branch nodes", async () => {
 		branchesState = [
 			makeChatTestBranch(1, null, "root"),
 			makeChatTestBranch(2, 1, "root.a", "1-2"),
@@ -364,8 +367,17 @@ describe("canvas golden path (CAN5B-12)", () => {
 		mockSearch = { thread: FIXTURE_THREAD_ID, branch: 2 };
 
 		renderGoldenPathShell();
+		await waitForCanvasReady();
 
-		expect(await screen.findByLabelText("Continued from fork")).toBeTruthy();
+		const activeNode = getActiveChatNode();
+		expect(within(activeNode).getByTestId("fork-origin-chip")).toBeTruthy();
+		expect(
+			within(activeNode).queryByLabelText("Continued from fork"),
+		).toBeNull();
+		expect(within(activeNode).getByText("What about optimizers?")).toBeTruthy();
+		expect(
+			within(activeNode).queryByText("Rephrase the chatbot value prop"),
+		).toBeNull();
 	});
 
 	it("streams assistant reply on the active node composer send", async () => {
@@ -403,7 +415,7 @@ describe("canvas golden path (CAN5B-12)", () => {
 			expect(mockSearch.branch).toBe(2);
 		});
 
-		expect(await screen.findByLabelText("Continued from fork")).toBeTruthy();
+		expect(await screen.findByTestId("fork-origin-chip")).toBeTruthy();
 	});
 
 	it("streams only on the activated child branch after fork", async () => {
@@ -416,7 +428,7 @@ describe("canvas golden path (CAN5B-12)", () => {
 
 		renderGoldenPathShell();
 		await waitForCanvasReady();
-		await screen.findByLabelText("Message this branch");
+		await within(getActiveChatNode()).findByLabelText("Message this branch");
 
 		sendComposerMessage("Child detour");
 
@@ -473,7 +485,7 @@ describe("canvas golden path (CAN5B-12)", () => {
 
 		renderGoldenPathShell();
 		await waitForCanvasReady();
-		await screen.findByLabelText("Message this branch");
+		await within(getActiveChatNode()).findByLabelText("Message this branch");
 
 		fireEvent.click(within(getActiveChatNode()).getByLabelText("Merge back"));
 
@@ -488,7 +500,7 @@ describe("canvas golden path (CAN5B-12)", () => {
 		expect(screen.getByText("Merged summary from child.")).toBeTruthy();
 	});
 
-	it("renders send composer only on the active node", async () => {
+	it("renders send composer on every visible node with active focus highlight", async () => {
 		branchesState = [
 			makeChatTestBranch(1, null, "root"),
 			makeChatTestBranch(2, 1, "root.a", "1-2"),
@@ -504,21 +516,16 @@ describe("canvas golden path (CAN5B-12)", () => {
 		renderGoldenPathShell();
 		await waitForCanvasReady();
 
-		const composers = screen.getAllByLabelText("Message this branch");
-		expect(composers).toHaveLength(1);
-
-		const activeNode = composers[0]!.closest(
-			'[data-testid="chat-branch-node"]',
-		);
-		expect(activeNode).toBeTruthy();
-
 		const nodes = screen.getAllByTestId("chat-branch-node");
-		expect(nodes.length).toBeGreaterThan(1);
-		for (const node of nodes) {
-			if (node === activeNode) {
-				continue;
-			}
-			expect(within(node).queryByLabelText("Message this branch")).toBeNull();
-		}
+		expect(nodes).toHaveLength(2);
+
+		const composers = screen.getAllByLabelText("Message this branch");
+		expect(composers).toHaveLength(2);
+
+		const activeNodes = nodes.filter(
+			(node) => node.getAttribute("data-active") === "true",
+		);
+		expect(activeNodes).toHaveLength(1);
+		expect(activeNodes[0]!.getAttribute("data-branch-id")).toBe("1");
 	});
 });

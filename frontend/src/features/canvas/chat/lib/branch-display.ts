@@ -2,6 +2,15 @@ import type { BranchSummary, MessageSummary } from "#/lib/api-client.ts";
 
 export const FORK_DIVIDER_LABEL = "Continued from fork";
 
+const FORK_ORIGIN_SNIPPET_MAX_CHARS = 60;
+
+export type ForkOriginInfo = {
+	parentBranchId: number;
+	parentTitle: string;
+	sourceMessageId: string;
+	sourceSnippet: string | null;
+};
+
 export type DisplaySegment =
 	| { kind: "message"; message: MessageSummary; inherited: boolean }
 	| { kind: "fork-divider" };
@@ -77,48 +86,51 @@ export function buildBranchDisplaySegments(
 		return [];
 	}
 
-	const ownMessages = getOwnMessages(branchId, messages);
+	return getOwnMessages(branchId, messages).map((message) => ({
+		kind: "message" as const,
+		message,
+		inherited: false,
+	}));
+}
 
+function formatForkOriginSnippet(content: string | null): string | null {
+	if (content === null) {
+		return null;
+	}
+	const collapsed = content.replace(/\s+/g, " ").trim();
+	if (collapsed.length === 0) {
+		return null;
+	}
+	if (collapsed.length <= FORK_ORIGIN_SNIPPET_MAX_CHARS) {
+		return collapsed;
+	}
+	return `${collapsed.slice(0, FORK_ORIGIN_SNIPPET_MAX_CHARS)}…`;
+}
+
+export function getForkOriginInfo(
+	branchId: number,
+	branches: readonly BranchSummary[],
+	parentMessages: readonly MessageSummary[],
+): ForkOriginInfo | null {
+	const branch = branches.find((item) => item.id === branchId);
 	if (
+		branch === undefined ||
 		branch.parent_branch_id === null ||
 		branch.fork_source_message_id === null
 	) {
-		return ownMessages.map((message) => ({
-			kind: "message" as const,
-			message,
-			inherited: false,
-		}));
+		return null;
 	}
 
-	const parent = branches.find((item) => item.id === branch.parent_branch_id);
-	if (parent === undefined) {
-		return ownMessages.map((message) => ({
-			kind: "message" as const,
-			message,
-			inherited: false,
-		}));
-	}
-
-	const parentFull = buildFullMessageList(parent.id, branches, messages);
-	const forkIndex = parentFull.findIndex(
+	const sourceMessage = parentMessages.find(
 		(message) => message.id === branch.fork_source_message_id,
 	);
-	const prefix =
-		forkIndex >= 0 ? parentFull.slice(0, forkIndex + 1) : parentFull;
 
-	return [
-		...prefix.map((message) => ({
-			kind: "message" as const,
-			message,
-			inherited: true,
-		})),
-		{ kind: "fork-divider" as const },
-		...ownMessages.map((message) => ({
-			kind: "message" as const,
-			message,
-			inherited: false,
-		})),
-	];
+	return {
+		parentBranchId: branch.parent_branch_id,
+		parentTitle: getBranchTitle(branch.parent_branch_id, branches),
+		sourceMessageId: branch.fork_source_message_id,
+		sourceSnippet: formatForkOriginSnippet(sourceMessage?.content ?? null),
+	};
 }
 
 export function getBranchTitle(

@@ -1,4 +1,4 @@
-import { Handle, type NodeProps, Position } from "@xyflow/react";
+import { Handle, type NodeProps, Position, useReactFlow } from "@xyflow/react";
 import { ChevronRightIcon, GitForkIcon } from "lucide-react";
 import {
 	type MouseEvent,
@@ -14,7 +14,7 @@ import { MessageResponse } from "#/components/ai-elements/message.tsx";
 import { useForkHandleSync } from "#/features/canvas/chat/hooks/use-fork-handle-sync.ts";
 import {
 	type DisplaySegment,
-	FORK_DIVIDER_LABEL,
+	type ForkOriginInfo,
 	forkHandleId,
 	getBranchTitle,
 } from "#/features/canvas/chat/lib/branch-display.ts";
@@ -34,18 +34,32 @@ import type { BranchSummary, MessageSummary } from "#/lib/api-client.ts";
 import { cn } from "#/lib/utils.ts";
 
 const SMART_SCROLL_THRESHOLD_PX = 100;
+const MIN_CANVAS_ZOOM = 0.5;
+const MAX_CANVAS_ZOOM = 2;
+
+function computeCtrlWheelNextZoom(
+	currentZoom: number,
+	deltaY: number,
+	deltaMode: number,
+): number {
+	const factor = deltaMode === 1 ? 0.05 : deltaMode ? 1 : 0.002;
+	const nextZoom = currentZoom * 2 ** (-deltaY * factor);
+	return Math.min(MAX_CANVAS_ZOOM, Math.max(MIN_CANVAS_ZOOM, nextZoom));
+}
 
 export type ChatBranchNodeExtraProps = {
 	isActive?: boolean;
 	nodeWidth?: number;
 	threadId?: string;
 	segments?: readonly DisplaySegment[];
+	forkOrigin?: ForkOriginInfo | null;
 	isLoadingMessages?: boolean;
 	isMessagesError?: boolean;
 	onRetryMessages?: () => void;
 	childrenByForkMessage?: ReadonlyMap<string, readonly number[]>;
 	branches?: readonly BranchSummary[];
 	setActiveBranchId?: ReturnType<typeof useActiveBranch>["setActiveBranchId"];
+	onFocusBranch?: (branchId: number) => void;
 	onNavigateToChild?: (childBranchId: number) => void;
 	onForkSuccess?: (childBranchId: number) => void;
 	onToggleExpand?: (branchId: number) => void;
@@ -98,7 +112,6 @@ function ChatMessageBubble({
 	branches,
 	onNavigateToChild,
 	readOnly = false,
-	isActive = false,
 	threadId,
 	branchId,
 	isStreaming = false,
@@ -112,7 +125,6 @@ function ChatMessageBubble({
 	branches: readonly BranchSummary[];
 	onNavigateToChild?: (childBranchId: number) => void;
 	readOnly?: boolean;
-	isActive?: boolean;
 	threadId?: string;
 	branchId?: number;
 	isStreaming?: boolean;
@@ -134,7 +146,6 @@ function ChatMessageBubble({
 		childBranchIds.length > 0;
 
 	const showForkButton =
-		isActive &&
 		!readOnly &&
 		message.role === "assistant" &&
 		threadId !== undefined &&
@@ -234,17 +245,25 @@ function MessageListSkeleton() {
 	);
 }
 
-function ForkDivider() {
+function ForkOriginChip({ forkOrigin }: { forkOrigin: ForkOriginInfo }) {
+	const fullTitle =
+		forkOrigin.sourceSnippet !== null
+			? `Forked from ${forkOrigin.parentTitle}: ${forkOrigin.sourceSnippet}`
+			: `Forked from ${forkOrigin.parentTitle}`;
+
 	return (
 		<div
-			className="flex items-center gap-2 py-1"
-			aria-label="Continued from fork"
+			data-testid="fork-origin-chip"
+			title={fullTitle}
+			className="mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-[6px] border border-[#E2E5EA] bg-[#F4F5F7] px-2 py-0.5 text-[11px] leading-[1.4] text-[#5C6B7A]"
 		>
-			<div className="h-px flex-1 bg-[#E2E5EA]" />
-			<span className="shrink-0 font-mono text-[10px] font-semibold uppercase tracking-wide text-[#5C6B7A]">
-				{FORK_DIVIDER_LABEL}
+			<GitForkIcon className="size-3 shrink-0 text-[#0D9488]" aria-hidden />
+			<span className="shrink-0 font-mono font-semibold text-[#0F1419]">
+				{forkOrigin.parentTitle}
 			</span>
-			<div className="h-px flex-1 bg-[#E2E5EA]" />
+			{forkOrigin.sourceSnippet !== null ? (
+				<span className="truncate">· {forkOrigin.sourceSnippet}</span>
+			) : null}
 		</div>
 	);
 }
@@ -255,25 +274,24 @@ function ChatBranchNodeComponent({
 	nodeWidth = 360,
 	threadId,
 	segments = [],
+	forkOrigin = null,
 	isLoadingMessages = false,
 	isMessagesError = false,
 	onRetryMessages,
 	childrenByForkMessage = new Map(),
 	branches = [],
 	setActiveBranchId,
+	onFocusBranch,
 	onNavigateToChild,
 	onForkSuccess,
 	onToggleExpand,
 }: NodeProps & { data: ChatBranchNodeData } & ChatBranchNodeExtraProps) {
 	const scrollRef = useRef<HTMLDivElement>(null);
 	const nodeRootRef = useRef<HTMLDivElement>(null);
-	const prevActiveRef = useRef(isActive);
 	const isNearBottomRef = useRef(true);
+	const { getViewport, setViewport } = useReactFlow();
 
-	const stream = useMessageStream(
-		isActive ? data.branchId : undefined,
-		isActive ? threadId : undefined,
-	);
+	const stream = useMessageStream(data.branchId, threadId);
 
 	const activeBranch = branches.find((branch) => branch.id === data.branchId);
 	const parentBranchId = activeBranch?.parent_branch_id ?? null;
@@ -281,7 +299,7 @@ function ChatBranchNodeComponent({
 		stream.isStreaming || (activeBranch?.is_streaming ?? false);
 
 	const showMergeBack =
-		isActive && parentBranchId !== null && setActiveBranchId !== undefined;
+		parentBranchId !== null && setActiveBranchId !== undefined;
 
 	const scrollToBottom = useCallback(() => {
 		const element = scrollRef.current;
@@ -316,10 +334,8 @@ function ChatBranchNodeComponent({
 	}, [branches, data.branchId]);
 
 	const handleScrollNearBottom = useCallback(() => {
-		if (isActive) {
-			isNearBottomRef.current = checkNearBottom();
-		}
-	}, [checkNearBottom, isActive]);
+		isNearBottomRef.current = checkNearBottom();
+	}, [checkNearBottom]);
 
 	const { forkHandlePositions, registerForkBubbleRef, refreshNodeInternals } =
 		useForkHandleSync({
@@ -332,30 +348,61 @@ function ChatBranchNodeComponent({
 		});
 
 	useEffect(() => {
+		const scrollEl = scrollRef.current;
+		if (scrollEl === null) {
+			return;
+		}
+		const handleWheel = (event: WheelEvent) => {
+			if (!event.ctrlKey && !event.metaKey) {
+				return;
+			}
+			event.preventDefault();
+			const viewport = getViewport();
+			const nextZoom = computeCtrlWheelNextZoom(
+				viewport.zoom,
+				event.deltaY,
+				event.deltaMode,
+			);
+			if (nextZoom === viewport.zoom) {
+				return;
+			}
+			void setViewport({ ...viewport, zoom: nextZoom });
+		};
+		scrollEl.addEventListener("wheel", handleWheel, { passive: false });
+		return () => {
+			scrollEl.removeEventListener("wheel", handleWheel);
+		};
+	}, [getViewport, setViewport]);
+
+	useEffect(() => {
 		isNearBottomRef.current = checkNearBottom();
 	}, [checkNearBottom, segments, stream.streamingText]);
 
 	useEffect(() => {
-		if (!isActive || scrollRef.current === null) {
-			prevActiveRef.current = isActive;
+		if (scrollRef.current === null) {
 			return;
 		}
 
-		if (!prevActiveRef.current && isActive) {
-			scrollToBottom();
-		} else if (isActive && isNearBottomRef.current) {
+		if (isNearBottomRef.current) {
 			scrollToBottom();
 		}
+	}, [scrollToBottom, segments, stream.streamingText]);
 
-		prevActiveRef.current = isActive;
-	}, [isActive, scrollToBottom, segments, stream.streamingText]);
+	const handleFocusCapture = useCallback(() => {
+		if (!isActive) {
+			onFocusBranch?.(data.branchId);
+		}
+	}, [data.branchId, isActive, onFocusBranch]);
 
 	const handleSend = useCallback(
 		async (content: string) => {
+			if (!isActive) {
+				onFocusBranch?.(data.branchId);
+			}
 			scrollToBottom();
 			await stream.send(content);
 		},
-		[scrollToBottom, stream],
+		[data.branchId, isActive, onFocusBranch, scrollToBottom, stream],
 	);
 
 	const handleForkSuccess = useCallback(
@@ -375,12 +422,13 @@ function ChatBranchNodeComponent({
 		<div
 			ref={nodeRootRef}
 			data-testid="chat-branch-node"
+			data-branch-id={data.branchId}
+			data-active={isActive ? "true" : "false"}
+			onFocusCapture={handleFocusCapture}
 			style={{ width: nodeWidth }}
 			className={cn(
-				"relative flex h-[480px] max-h-[480px] flex-col overflow-hidden rounded-[10px] border border-[#E2E5EA] bg-white shadow-sm transition-opacity",
-				isActive
-					? "ring-2 ring-[#0D9488] ring-offset-2 ring-offset-[#F4F5F7]"
-					: "opacity-[0.85]",
+				"relative flex h-[480px] max-h-[480px] flex-col overflow-hidden rounded-[10px] border border-[#E2E5EA] bg-white shadow-sm",
+				isActive && "ring-2 ring-[#0D9488] ring-offset-2 ring-offset-[#F4F5F7]",
 			)}
 		>
 			<Handle
@@ -411,10 +459,8 @@ function ChatBranchNodeComponent({
 			})}
 
 			<div
-				className={cn(
-					"flex min-h-0 flex-1 flex-col",
-					!isActive && "pointer-events-none",
-				)}
+				data-testid="chat-branch-node-content"
+				className="flex min-h-0 flex-1 flex-col"
 			>
 				<header className="relative shrink-0 border-b border-[#E2E5EA] px-4 py-3">
 					<p className="truncate pr-10 font-serif text-[18px] font-semibold leading-[1.25] text-[#0F1419]">
@@ -423,6 +469,9 @@ function ChatBranchNodeComponent({
 					<p className="truncate font-mono text-[12px] font-normal tabular-nums leading-[1.4] text-[#5C6B7A]">
 						{data.path}
 					</p>
+					{forkOrigin !== null ? (
+						<ForkOriginChip forkOrigin={forkOrigin} />
+					) : null}
 					{data.hasCollapsedChildren ? (
 						<button
 							type="button"
@@ -451,14 +500,10 @@ function ChatBranchNodeComponent({
 
 				<div
 					ref={scrollRef}
-					className={cn(
-						"nodrag nopan min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3",
-						isActive && "nowheel",
-					)}
-					aria-live={isActive && stream.isStreaming ? "polite" : undefined}
-					aria-relevant={
-						isActive && stream.isStreaming ? "additions text" : undefined
-					}
+					data-testid="chat-message-scroll-area"
+					className="nodrag nopan nowheel min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3"
+					aria-live={stream.isStreaming ? "polite" : undefined}
+					aria-relevant={stream.isStreaming ? "additions text" : undefined}
 				>
 					{isLoadingMessages ? (
 						<div className="space-y-2">
@@ -486,9 +531,9 @@ function ChatBranchNodeComponent({
 						</div>
 					) : null}
 					{!isLoadingMessages && !isMessagesError
-						? segments.map((segment, index) => {
+						? segments.map((segment) => {
 								if (segment.kind === "fork-divider") {
-									return <ForkDivider key={`divider-${index}`} />;
+									return null;
 								}
 
 								const childBranchIds =
@@ -500,12 +545,7 @@ function ChatBranchNodeComponent({
 									childBranchIds.length > 0;
 
 								return (
-									<div
-										key={segment.message.id}
-										className={cn(
-											isForkSource && !isActive && "pointer-events-auto",
-										)}
-									>
+									<div key={segment.message.id} draggable={false}>
 										<ChatMessageBubble
 											message={segment.message}
 											isForkSource={isForkSource}
@@ -513,7 +553,6 @@ function ChatBranchNodeComponent({
 											branches={branches}
 											onNavigateToChild={onNavigateToChild}
 											readOnly={segment.inherited}
-											isActive={isActive}
 											threadId={threadId}
 											branchId={data.branchId}
 											isStreaming={streamLocked}
@@ -526,7 +565,7 @@ function ChatBranchNodeComponent({
 							})
 						: null}
 
-					{isActive && stream.isStreaming && stream.streamingText.length > 0 ? (
+					{stream.isStreaming && stream.streamingText.length > 0 ? (
 						<div className="flex w-full justify-start">
 							<div className="max-w-[85%] rounded-[8px] border border-[#E2E5EA] border-l-[3px] border-l-[#0D9488] bg-white px-3 py-2 text-[15px] leading-[1.5] text-[#0F1419]">
 								<MessageResponse isAnimating>
@@ -536,44 +575,45 @@ function ChatBranchNodeComponent({
 						</div>
 					) : null}
 
-					{isActive &&
-					stream.isStreaming &&
-					stream.streamingText.length === 0 ? (
+					{stream.isStreaming && stream.streamingText.length === 0 ? (
 						<p className="text-[15px] text-[#5C6B7A]" aria-busy="true">
 							Assistant is responding…
 						</p>
 					) : null}
 				</div>
 
-				{isActive ? (
-					<div
-						className="nodrag nopan shrink-0 border-t border-[#E2E5EA] px-3 py-3"
-						onClick={(event) => event.stopPropagation()}
-					>
-						{stream.streamError !== null ? (
-							<p
-								className="mb-2 rounded-md border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[13px] leading-[1.4] text-[#B91C1C]"
-								role="alert"
-							>
-								{stream.streamError}
-							</p>
-						) : null}
-						{stream.streamWarning !== null ? (
-							<p
-								className="mb-2 rounded-md border border-[#E2E5EA] bg-[#F4F5F7] px-3 py-2 text-[13px] leading-[1.4] text-[#5C6B7A]"
-								role="status"
-							>
-								{stream.streamWarning}
-							</p>
-						) : null}
-						<StreamLockStrip visible={streamLocked} />
-						<Composer
-							onSend={handleSend}
-							disabled={streamLocked}
-							isStreaming={stream.isStreaming}
-						/>
-					</div>
-				) : null}
+				<div
+					className="nodrag nopan shrink-0 border-t border-[#E2E5EA] px-3 py-3"
+					onClick={(event) => {
+						event.stopPropagation();
+						if (!isActive) {
+							onFocusBranch?.(data.branchId);
+						}
+					}}
+				>
+					{stream.streamError !== null ? (
+						<p
+							className="mb-2 rounded-md border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[13px] leading-[1.4] text-[#B91C1C]"
+							role="alert"
+						>
+							{stream.streamError}
+						</p>
+					) : null}
+					{stream.streamWarning !== null ? (
+						<p
+							className="mb-2 rounded-md border border-[#E2E5EA] bg-[#F4F5F7] px-3 py-2 text-[13px] leading-[1.4] text-[#5C6B7A]"
+							role="status"
+						>
+							{stream.streamWarning}
+						</p>
+					) : null}
+					<StreamLockStrip visible={streamLocked} />
+					<Composer
+						onSend={handleSend}
+						disabled={streamLocked}
+						isStreaming={stream.isStreaming}
+					/>
+				</div>
 			</div>
 		</div>
 	);

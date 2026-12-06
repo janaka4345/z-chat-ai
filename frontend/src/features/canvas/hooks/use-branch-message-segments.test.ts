@@ -133,7 +133,7 @@ describe("useBranchMessageSegments", () => {
 		expect(result.current.segments.length).toBeGreaterThan(0);
 	});
 
-	it("useQuery enabled when inactive branch first mounts with enabled=true (D-02)", async () => {
+	it("returns only own messages and forkOrigin metadata for child branches", async () => {
 		const listBranchMessages = vi.spyOn(apiClient, "listBranchMessages");
 		listBranchMessages.mockImplementation(async (branchId: number) =>
 			CHAT_TEST_MESSAGES.filter((message) => message.branch_id === branchId),
@@ -157,10 +157,22 @@ describe("useBranchMessageSegments", () => {
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 		expect(listBranchMessages).toHaveBeenCalledWith(5);
 		expect(
-			result.current.segments.some(
-				(segment) => segment.kind === "fork-divider",
+			result.current.segments.every(
+				(segment) =>
+					segment.kind === "message" &&
+					segment.inherited === false &&
+					segment.message.branch_id === 5,
 			),
 		).toBe(true);
+		await waitFor(() => {
+			expect(result.current.forkOrigin).toEqual({
+				parentBranchId: 1,
+				parentTitle: "Branch root",
+				sourceMessageId: "1-4",
+				sourceSnippet:
+					"Happy to help! Fork any assistant reply to explore a tangent…",
+			});
+		});
 	});
 
 	it("shared queryKeys.messages prevents duplicate fetches for same branchId", async () => {
