@@ -70,15 +70,28 @@ export function useCanvasGraphLayout(
 	);
 
 	const nodeDimensions = useMemo((): ChatBranchNodeDimensionMap | undefined => {
-		if (!isMobileLayout || activeBranchId === undefined) {
+		const hasCustomDimensions = visibleBranches.some(
+			(branch) =>
+				(typeof branch.width === "number" && branch.width > 0) ||
+				(typeof branch.height === "number" && branch.height > 0),
+		);
+		if (!isMobileLayout && !hasCustomDimensions) {
 			return undefined;
 		}
 
 		const map = new Map<string, { width: number; height: number }>();
 		for (const branch of visibleBranches) {
 			const width =
-				branch.id === activeBranchId ? activeMobileNodeWidth : CHAT_NODE_W;
-			map.set(String(branch.id), { width, height: CHAT_NODE_H });
+				isMobileLayout && branch.id === activeBranchId
+					? activeMobileNodeWidth
+					: typeof branch.width === "number" && branch.width > 0
+						? branch.width
+						: CHAT_NODE_W;
+			const height =
+				typeof branch.height === "number" && branch.height > 0
+					? branch.height
+					: CHAT_NODE_H;
+			map.set(String(branch.id), { width, height });
 		}
 		return map;
 	}, [activeBranchId, activeMobileNodeWidth, isMobileLayout, visibleBranches]);

@@ -3,6 +3,7 @@ import type {
 	Node,
 	OnNodeDrag,
 	OnNodesChange,
+	ResizeParams,
 	XYPosition,
 } from "@xyflow/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -13,6 +14,11 @@ import {
 	resolveBranchPositions,
 	translateSubtreePositions,
 } from "#/features/canvas/chat/lib/subtree-drag.ts";
+import {
+	clampWindowDimensions,
+	type ResizedWindowDimensions,
+	resolveBranchDimensions,
+} from "#/features/canvas/chat/lib/window-dimensions.ts";
 import { LAYOUT_SAVE_DEBOUNCE_MS } from "#/features/canvas/constants.ts";
 import {
 	type BranchLayoutUpdateItem,
@@ -28,31 +34,47 @@ type DragSession = {
 	basePositions: Map<number, XYPosition>;
 };
 
+type PendingLayoutUpdate = {
+	x: number;
+	y: number;
+	width?: number;
+	height?: number;
+};
+
 export type UseSubtreeDragAndPersistOptions = {
 	threadId?: string;
 	allBranches: readonly BranchSummary[];
 	fallbackPositions: ReadonlyMap<number, XYPosition>;
+	isMobileLayout?: boolean;
+	activeBranchId?: number;
+	activeMobileNodeWidth?: number;
 	debounceMs?: number;
 };
 
 /**
  * Manages draggable chat window coordinates, subtree delta translation
- * (with `Alt`-drag single-window override), and debounced batch layout
- * persistence to Postgres.
+ * (with `Alt`-drag single-window override), per-window resize dimensions,
+ * and debounced batch layout persistence to Postgres.
  */
 export function useSubtreeDragAndPersist({
 	threadId,
 	allBranches,
 	fallbackPositions,
+	isMobileLayout,
+	activeBranchId,
+	activeMobileNodeWidth,
 	debounceMs = LAYOUT_SAVE_DEBOUNCE_MS,
 }: UseSubtreeDragAndPersistOptions) {
 	const queryClient = useQueryClient();
 	const [positionOverrides, setPositionOverrides] = useState<
 		Map<number, XYPosition>
 	>(() => new Map());
+	const [dimensionOverrides, setDimensionOverrides] = useState<
+		Map<number, ResizedWindowDimensions>
+	>(() => new Map());
 
 	const dragSessionRef = useRef<DragSession | null>(null);
-	const pendingUpdatesRef = useRef<Map<number, XYPosition>>(new Map());
+	const pendingUpdatesRef = useRef<Map<number, PendingLayoutUpdate>>(new Map());
 	const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const threadIdRef = useRef(threadId);
 	threadIdRef.current = threadId;
@@ -89,10 +111,12 @@ export function useSubtreeDragAndPersist({
 			pendingUpdatesRef.current.clear();
 
 			const updates: BranchLayoutUpdateItem[] = snapshot.map(
-				([branch_id, pos]) => ({
+				([branch_id, entry]) => ({
 					branch_id,
-					pos_x: pos.x,
-					pos_y: pos.y,
+					pos_x: entry.x,
+					pos_y: entry.y,
+					...(entry.width !== undefined ? { width: entry.width } : {}),
+					...(entry.height !== undefined ? { height: entry.height } : {}),
 				}),
 			);
 
@@ -146,6 +170,16 @@ export function useSubtreeDragAndPersist({
 						}
 						return changed ? next : prev;
 					});
+					setDimensionOverrides((prev) => {
+						let changed = false;
+						const next = new Map(prev);
+						for (const id of syncedIds) {
+							if (next.delete(id)) {
+								changed = true;
+							}
+						}
+						return changed ? next : prev;
+					});
 				}
 			} catch {
 				toast.error("Couldn't save window layout");
@@ -166,6 +200,7 @@ export function useSubtreeDragAndPersist({
 		latestMoveSeqByBranchRef.current.clear();
 		latestAppliedSeqByBranchRef.current.clear();
 		setPositionOverrides(new Map());
+		setDimensionOverrides(new Map());
 	}, [flushPendingUpdates, threadId]);
 
 	useEffect(() => {
@@ -178,6 +213,22 @@ export function useSubtreeDragAndPersist({
 		() =>
 			resolveBranchPositions(allBranches, fallbackPositions, positionOverrides),
 		[allBranches, fallbackPositions, positionOverrides],
+	);
+
+	const resolvedDimensions = useMemo(
+		() =>
+			resolveBranchDimensions(allBranches, dimensionOverrides, {
+				isMobileLayout,
+				activeBranchId,
+				activeMobileNodeWidth,
+			}),
+		[
+			activeBranchId,
+			activeMobileNodeWidth,
+			allBranches,
+			dimensionOverrides,
+			isMobileLayout,
+		],
 	);
 
 	const resolvedPositionsRef = useRef(resolvedPositions);
@@ -254,7 +305,12 @@ export function useSubtreeDragAndPersist({
 				for (const id of movedBranchIds) {
 					const pos = nextPositions.get(id);
 					if (pos !== undefined) {
-						pendingUpdatesRef.current.set(id, pos);
+						const existing = pendingUpdatesRef.current.get(id);
+						pendingUpdatesRef.current.set(id, {
+							...existing,
+							x: pos.x,
+							y: pos.y,
+						});
 					}
 				}
 				scheduleFlush();
@@ -314,11 +370,71 @@ export function useSubtreeDragAndPersist({
 		[applyDragPosition],
 	);
 
+	const applyNodeResize = useCallback(
+		(branchId: number, params: ResizeParams, commitToSave: boolean) => {
+			if (
+				!Number.isFinite(params.width) ||
+				!Number.isFinite(params.height) ||
+				!Number.isFinite(params.x) ||
+				!Number.isFinite(params.y)
+			) {
+				return;
+			}
+			const clamped = clampWindowDimensions({
+				width: params.width,
+				height: params.height,
+			});
+
+			moveSeqRef.current += 1;
+			const seq = moveSeqRef.current;
+			latestMoveSeqByBranchRef.current.set(branchId, seq);
+
+			setDimensionOverrides((prev) => {
+				const next = new Map(prev);
+				next.set(branchId, clamped);
+				return next;
+			});
+			setPositionOverrides((prev) => {
+				const next = new Map(prev);
+				next.set(branchId, { x: params.x, y: params.y });
+				return next;
+			});
+
+			if (commitToSave) {
+				pendingUpdatesRef.current.set(branchId, {
+					x: params.x,
+					y: params.y,
+					width: clamped.width,
+					height: clamped.height,
+				});
+				scheduleFlush();
+			}
+		},
+		[scheduleFlush],
+	);
+
+	const onNodeResize = useCallback(
+		(branchId: number, params: ResizeParams) => {
+			applyNodeResize(branchId, params, false);
+		},
+		[applyNodeResize],
+	);
+
+	const onNodeResizeEnd = useCallback(
+		(branchId: number, params: ResizeParams) => {
+			applyNodeResize(branchId, params, true);
+		},
+		[applyNodeResize],
+	);
+
 	return {
 		resolvedPositions,
+		resolvedDimensions,
 		onNodesChange,
 		onNodeDragStart,
 		onNodeDrag,
 		onNodeDragStop,
+		onNodeResize,
+		onNodeResizeEnd,
 	};
 }

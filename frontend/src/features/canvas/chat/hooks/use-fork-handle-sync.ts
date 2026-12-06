@@ -151,10 +151,48 @@ export function useForkHandleSync({
 		};
 
 		window.addEventListener("resize", handleResize);
+
+		let observer: ResizeObserver | null = null;
+		let rafId: number | null = null;
+		const nodeEl = nodeRootRef.current;
+		const scrollEl = scrollRef.current;
+
+		if (
+			typeof ResizeObserver !== "undefined" &&
+			(nodeEl !== null || scrollEl !== null)
+		) {
+			observer = new ResizeObserver(() => {
+				recomputeForkHandlePositions();
+				if (rafId !== null) {
+					cancelAnimationFrame(rafId);
+				}
+				rafId = requestAnimationFrame(() => {
+					updateNodeInternals(String(branchId));
+					rafId = null;
+				});
+			});
+			if (nodeEl !== null) {
+				observer.observe(nodeEl);
+			}
+			if (scrollEl !== null) {
+				observer.observe(scrollEl);
+			}
+		}
+
 		return () => {
 			window.removeEventListener("resize", handleResize);
+			observer?.disconnect();
+			if (rafId !== null) {
+				cancelAnimationFrame(rafId);
+			}
 		};
-	}, [branchId, recomputeForkHandlePositions, updateNodeInternals]);
+	}, [
+		branchId,
+		nodeRootRef,
+		recomputeForkHandlePositions,
+		scrollRef,
+		updateNodeInternals,
+	]);
 
 	const refreshNodeInternals = useCallback(() => {
 		updateNodeInternals(String(branchId));

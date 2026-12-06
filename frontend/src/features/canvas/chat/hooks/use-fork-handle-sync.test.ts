@@ -80,4 +80,105 @@ describe("useForkHandleSync", () => {
 		});
 		expect(updateNodeInternalsMock).toHaveBeenCalledWith("7");
 	});
+
+	it("recomputes handle positions and refreshes node internals when container resizes", () => {
+		let resizeCallback: ResizeObserverCallback | null = null;
+		const observeMock = vi.fn();
+		const disconnectMock = vi.fn();
+		class ResizeObserverStub {
+			constructor(cb: ResizeObserverCallback) {
+				resizeCallback = cb;
+			}
+			observe = observeMock;
+			unobserve = vi.fn();
+			disconnect = disconnectMock;
+		}
+		vi.stubGlobal("ResizeObserver", ResizeObserverStub);
+		vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+			cb(0);
+			return 1;
+		});
+
+		const scrollEl = document.createElement("div");
+		const nodeEl = document.createElement("div");
+		const bubbleEl = document.createElement("div");
+
+		let scrollBottom = 400;
+		vi.spyOn(scrollEl, "getBoundingClientRect").mockImplementation(() => ({
+			top: 100,
+			bottom: scrollBottom,
+			left: 0,
+			right: 300,
+			width: 300,
+			height: scrollBottom - 100,
+			x: 0,
+			y: 100,
+			toJSON: () => ({}),
+		}));
+		vi.spyOn(nodeEl, "getBoundingClientRect").mockReturnValue({
+			top: 50,
+			bottom: 500,
+			left: 0,
+			right: 300,
+			width: 300,
+			height: 450,
+			x: 0,
+			y: 50,
+			toJSON: () => ({}),
+		});
+		vi.spyOn(bubbleEl, "getBoundingClientRect").mockReturnValue({
+			top: 320,
+			bottom: 380,
+			left: 10,
+			right: 290,
+			width: 280,
+			height: 60,
+			x: 10,
+			y: 320,
+			toJSON: () => ({}),
+		});
+
+		const scrollRef = { current: scrollEl };
+		const nodeRootRef = { current: nodeEl };
+
+		const { result, rerender, unmount } = renderHook(
+			({ ids }: { ids: string[] }) =>
+				useForkHandleSync({
+					branchId: 9,
+					scrollRef,
+					nodeRootRef,
+					forkSourceMessageIds: ids,
+					syncDeps: [],
+				}),
+			{ initialProps: { ids: [] as string[] } },
+		);
+
+		act(() => {
+			result.current.registerForkBubbleRef("msg-2", bubbleEl);
+		});
+		rerender({ ids: ["msg-2"] });
+
+		expect(result.current.forkHandlePositions.get("msg-2")).toEqual({
+			topPx: 300,
+			clamp: "visible",
+		});
+
+		updateNodeInternalsMock.mockClear();
+
+		// Shrink scroll area so bubble is now below the visible scroll viewport
+		scrollBottom = 280;
+		act(() => {
+			resizeCallback?.([], {} as ResizeObserver);
+		});
+
+		expect(result.current.forkHandlePositions.get("msg-2")).toEqual({
+			topPx: 230,
+			clamp: "below",
+		});
+		expect(updateNodeInternalsMock).toHaveBeenCalledWith("9");
+
+		unmount();
+		expect(disconnectMock).toHaveBeenCalled();
+		vi.unstubAllGlobals();
+	});
 });

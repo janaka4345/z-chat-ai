@@ -100,13 +100,15 @@ function ChatBranchNodeWithContext(
 	const {
 		threadId,
 		activeBranchId,
-		nodeWidthsByBranchId,
+		nodeDimensionsByBranchId,
 		branches,
 		childrenByForkMessage,
 		onFocusBranch,
 		onNavigateToBranch,
 		onForkSuccess,
 		onToggleExpand,
+		onNodeResize,
+		onNodeResizeEnd,
 	} = useChatCanvasContext();
 
 	const { segments, forkOrigin, isLoading, isError, refetch } =
@@ -127,11 +129,14 @@ function ChatBranchNodeWithContext(
 		[onFocusBranch],
 	);
 
+	const dims = nodeDimensionsByBranchId.get(props.data.branchId);
+
 	return (
 		<ChatBranchNode
 			{...props}
 			isActive={props.data.branchId === activeBranchId}
-			nodeWidth={nodeWidthsByBranchId.get(props.data.branchId) ?? CHAT_NODE_W}
+			nodeWidth={dims?.width ?? CHAT_NODE_W}
+			nodeHeight={dims?.height}
 			threadId={threadId}
 			segments={segments}
 			forkOrigin={forkOrigin}
@@ -145,6 +150,8 @@ function ChatBranchNodeWithContext(
 			onNavigateToChild={onNavigateToBranch}
 			onForkSuccess={onForkSuccess}
 			onToggleExpand={onToggleExpand}
+			onNodeResize={onNodeResize}
+			onNodeResizeEnd={onNodeResizeEnd}
 		/>
 	);
 }
@@ -174,14 +181,8 @@ function ChatBranchCanvasViewport({
 	});
 
 	const allBranches = branchesOverride ?? branchesQuery.data ?? [];
-	const {
-		nodes,
-		edges,
-		layoutKey,
-		isMobileLayout,
-		activeMobileNodeWidth,
-		visibleBranches,
-	} = useCanvasGraphLayout(allBranches, activeBranchId, expandedBranchIds);
+	const { nodes, edges, layoutKey, isMobileLayout, activeMobileNodeWidth } =
+		useCanvasGraphLayout(allBranches, activeBranchId, expandedBranchIds);
 
 	const { fitView } = useReactFlow();
 	const updateNodeInternals = useUpdateNodeInternals();
@@ -257,18 +258,6 @@ function ChatBranchCanvasViewport({
 
 	useActiveBranchAncestorPrefetch(activeBranchId, allBranches);
 
-	const nodeWidthsByBranchId = useMemo(() => {
-		const widths = new Map<number, number>();
-		for (const branch of visibleBranches) {
-			const width =
-				isMobileLayout && branch.id === activeBranchId
-					? activeMobileNodeWidth
-					: CHAT_NODE_W;
-			widths.set(branch.id, width);
-		}
-		return widths;
-	}, [activeBranchId, activeMobileNodeWidth, isMobileLayout, visibleBranches]);
-
 	const fallbackPositions = useMemo(() => {
 		const map = new Map<number, XYPosition>();
 		for (const node of nodes) {
@@ -279,37 +268,50 @@ function ChatBranchCanvasViewport({
 
 	const {
 		resolvedPositions,
+		resolvedDimensions,
 		onNodesChange,
 		onNodeDragStart,
 		onNodeDrag,
 		onNodeDragStop,
+		onNodeResize,
+		onNodeResizeEnd,
 	} = useSubtreeDragAndPersist({
 		threadId,
 		allBranches,
 		fallbackPositions,
+		isMobileLayout,
+		activeBranchId,
+		activeMobileNodeWidth,
 	});
 
 	const displayNodes = useMemo(
 		() =>
-			nodes.map((node) => ({
-				...node,
-				position: resolvedPositions.get(node.data.branchId) ?? node.position,
-				selected: node.data.branchId === activeBranchId,
-			})),
-		[nodes, activeBranchId, resolvedPositions],
+			nodes.map((node) => {
+				const dims = resolvedDimensions.get(node.data.branchId);
+				return {
+					...node,
+					position: resolvedPositions.get(node.data.branchId) ?? node.position,
+					width: dims?.width ?? CHAT_NODE_W,
+					...(dims?.height !== undefined ? { height: dims.height } : {}),
+					selected: node.data.branchId === activeBranchId,
+				};
+			}),
+		[nodes, activeBranchId, resolvedDimensions, resolvedPositions],
 	);
 
 	const canvasContextValue = useMemo<ChatCanvasContextValue>(
 		() => ({
 			threadId,
 			activeBranchId,
-			nodeWidthsByBranchId,
+			nodeDimensionsByBranchId: resolvedDimensions,
 			branches: allBranches,
 			childrenByForkMessage,
 			onFocusBranch: focusBranch,
 			onNavigateToBranch: navigateToBranch,
 			onForkSuccess: focusBranch,
 			onToggleExpand,
+			onNodeResize,
+			onNodeResizeEnd,
 		}),
 		[
 			activeBranchId,
@@ -317,8 +319,10 @@ function ChatBranchCanvasViewport({
 			childrenByForkMessage,
 			focusBranch,
 			navigateToBranch,
-			nodeWidthsByBranchId,
+			onNodeResize,
+			onNodeResizeEnd,
 			onToggleExpand,
+			resolvedDimensions,
 			threadId,
 		],
 	);
