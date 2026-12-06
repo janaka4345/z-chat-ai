@@ -38,6 +38,15 @@ def _request_id() -> str:
     return request_id_ctx.get() or ""
 
 
+def _to_branch_response(
+    branch: object,
+    fork_source_message_id: uuid.UUID | None,
+) -> BranchResponse:
+    return BranchResponse.model_validate(branch).model_copy(
+        update={"fork_source_message_id": fork_source_message_id},
+    )
+
+
 @router.get(
     "/threads/{thread_id}/branches",
     response_model=list[BranchResponse],
@@ -70,9 +79,7 @@ async def list_thread_branches(
     except ValueError as exc:
         raise validation_error(message=str(exc)) from exc
     return [
-        BranchResponse.model_validate(branch).model_copy(
-            update={"fork_source_message_id": fork_source_message_id},
-        )
+        _to_branch_response(branch, fork_source_message_id)
         for branch, fork_source_message_id in branch_rows
     ]
 
@@ -102,9 +109,7 @@ async def update_thread_branches_layout(
         updates=body.updates,
     )
     return [
-        BranchResponse.model_validate(branch).model_copy(
-            update={"fork_source_message_id": fork_source_message_id},
-        )
+        _to_branch_response(branch, fork_source_message_id)
         for branch, fork_source_message_id in branch_rows
     ]
 

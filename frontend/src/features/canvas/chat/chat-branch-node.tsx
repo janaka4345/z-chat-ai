@@ -1,9 +1,5 @@
 import { Handle, type NodeProps, Position } from "@xyflow/react";
-import {
-	ChevronRightIcon,
-	GitForkIcon,
-	GripHorizontalIcon,
-} from "lucide-react";
+import { GitForkIcon } from "lucide-react";
 import {
 	type MouseEvent,
 	memo,
@@ -15,11 +11,7 @@ import {
 } from "react";
 
 import { MessageResponse } from "#/components/ai-elements/message.tsx";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "#/components/ui/tooltip.tsx";
+import { ChatBranchHeader } from "#/features/canvas/chat/chat-branch-header.tsx";
 import { useCtrlWheelCanvasZoom } from "#/features/canvas/chat/hooks/use-ctrl-wheel-canvas-zoom.ts";
 import { useForkHandleSync } from "#/features/canvas/chat/hooks/use-fork-handle-sync.ts";
 import {
@@ -34,11 +26,9 @@ import {
 	forkHandlePositionStyle,
 } from "#/features/canvas/chat/lib/fork-handle-clamp.ts";
 import { Composer } from "#/features/canvas/composer.tsx";
-import { CHAT_WINDOW_DRAG_HANDLE_CLASS } from "#/features/canvas/constants.ts";
 import { ForkButton } from "#/features/canvas/fork-button.tsx";
 import type { useActiveBranch } from "#/features/canvas/hooks/use-active-branch.ts";
 import { useMessageStream } from "#/features/canvas/hooks/use-message-stream.ts";
-import { MergeBackSection } from "#/features/canvas/merge-back-section.tsx";
 import { MergeBlockMessage } from "#/features/canvas/merge-block.tsx";
 import { StreamLockStrip } from "#/features/canvas/stream-lock-strip.tsx";
 import type { BranchSummary, MessageSummary } from "#/lib/api-client.ts";
@@ -244,29 +234,6 @@ function MessageListSkeleton() {
 	);
 }
 
-function ForkOriginChip({ forkOrigin }: { forkOrigin: ForkOriginInfo }) {
-	const fullTitle =
-		forkOrigin.sourceSnippet !== null
-			? `Forked from ${forkOrigin.parentTitle}: ${forkOrigin.sourceSnippet}`
-			: `Forked from ${forkOrigin.parentTitle}`;
-
-	return (
-		<div
-			data-testid="fork-origin-chip"
-			title={fullTitle}
-			className="mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-[6px] border border-[#E2E5EA] bg-[#F4F5F7] px-2 py-0.5 text-[11px] leading-[1.4] text-[#5C6B7A]"
-		>
-			<GitForkIcon className="size-3 shrink-0 text-[#0D9488]" aria-hidden />
-			<span className="shrink-0 font-mono font-semibold text-[#0F1419]">
-				{forkOrigin.parentTitle}
-			</span>
-			{forkOrigin.sourceSnippet !== null ? (
-				<span className="truncate">· {forkOrigin.sourceSnippet}</span>
-			) : null}
-		</div>
-	);
-}
-
 function ChatBranchNodeComponent({
 	data,
 	isActive = false,
@@ -433,66 +400,19 @@ function ChatBranchNodeComponent({
 				data-testid="chat-branch-node-content"
 				className="flex min-h-0 flex-1 flex-col"
 			>
-				<Tooltip>
-					<TooltipTrigger
-						render={
-							<header
-								data-testid="chat-window-drag-handle"
-								tabIndex={0}
-								className={cn(
-									CHAT_WINDOW_DRAG_HANDLE_CLASS,
-									"relative shrink-0 cursor-grab select-none border-b border-[#E2E5EA] px-4 py-3 active:cursor-grabbing",
-								)}
-							>
-								<div className="flex items-start gap-2 pr-10">
-									<GripHorizontalIcon
-										className="mt-1 size-4 shrink-0 text-[#5C6B7A]"
-										aria-hidden
-									/>
-									<div className="min-w-0 flex-1">
-										<p className="truncate font-serif text-[18px] font-semibold leading-[1.25] text-[#0F1419]">
-											{data.title}
-										</p>
-										<p className="truncate font-mono text-[12px] font-normal tabular-nums leading-[1.4] text-[#5C6B7A]">
-											{data.path}
-										</p>
-									</div>
-								</div>
-								{forkOrigin !== null ? (
-									<ForkOriginChip forkOrigin={forkOrigin} />
-								) : null}
-								{data.hasCollapsedChildren ? (
-									<button
-										type="button"
-										className="nodrag nopan absolute right-2 top-2 flex min-h-11 min-w-11 items-center justify-center rounded-md text-[#5C6B7A] hover:bg-[#F4F5F7] hover:text-[#0F1419]"
-										aria-label="Expand nested branches"
-										onClick={handleExpandClick}
-									>
-										<ChevronRightIcon className="size-4" aria-hidden />
-									</button>
-								) : null}
-								{showMergeBack && parentBranchId !== null ? (
-									<div
-										className="nodrag nopan mt-2"
-										onClick={(e) => e.stopPropagation()}
-									>
-										<MergeBackSection
-											branchId={data.branchId}
-											parentBranchId={parentBranchId}
-											threadId={threadId}
-											isStreaming={streamLocked}
-											onMerged={() => setActiveBranchId(parentBranchId)}
-										/>
-									</div>
-								) : null}
-							</header>
-						}
-					/>
-					<TooltipContent side="top" role="tooltip">
-						Drag to move window and sub-branches · Hold Alt to move only this
-						window
-					</TooltipContent>
-				</Tooltip>
+				<ChatBranchHeader
+					branchId={data.branchId}
+					title={data.title}
+					path={data.path}
+					forkOrigin={forkOrigin}
+					hasCollapsedChildren={data.hasCollapsedChildren}
+					showMergeBack={showMergeBack}
+					parentBranchId={parentBranchId}
+					threadId={threadId}
+					streamLocked={streamLocked}
+					onExpandClick={handleExpandClick}
+					onMerged={(parentId) => setActiveBranchId?.(parentId)}
+				/>
 
 				<div
 					ref={scrollRef}

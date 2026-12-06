@@ -57,26 +57,122 @@ export function useSubtreeDragAndPersist({
 	const threadIdRef = useRef(threadId);
 	threadIdRef.current = threadId;
 
-	const cancelPendingSave = useCallback(() => {
-		if (debounceTimerRef.current !== null) {
-			clearTimeout(debounceTimerRef.current);
-			debounceTimerRef.current = null;
-		}
-		pendingUpdatesRef.current.clear();
-	}, []);
+	// Monotonic sequence counters guard against out-of-order PATCH responses
+	// and allow pruning local overrides once the latest save is in cache.
+	const moveSeqRef = useRef(0);
+	const latestMoveSeqByBranchRef = useRef<Map<number, number>>(new Map());
+	const latestAppliedSeqByBranchRef = useRef<Map<number, number>>(new Map());
+
+	const flushPendingUpdates = useCallback(
+		async (explicitThreadId?: string) => {
+			if (debounceTimerRef.current !== null) {
+				clearTimeout(debounceTimerRef.current);
+				debounceTimerRef.current = null;
+			}
+			const targetThreadId = explicitThreadId ?? threadIdRef.current;
+			if (
+				targetThreadId === undefined ||
+				pendingUpdatesRef.current.size === 0
+			) {
+				pendingUpdatesRef.current.clear();
+				return;
+			}
+
+			const snapshot = Array.from(pendingUpdatesRef.current.entries());
+			const batchSeqByBranch = new Map<number, number>();
+			for (const [branchId] of snapshot) {
+				batchSeqByBranch.set(
+					branchId,
+					latestMoveSeqByBranchRef.current.get(branchId) ?? moveSeqRef.current,
+				);
+			}
+			pendingUpdatesRef.current.clear();
+
+			const updates: BranchLayoutUpdateItem[] = snapshot.map(
+				([branch_id, pos]) => ({
+					branch_id,
+					pos_x: pos.x,
+					pos_y: pos.y,
+				}),
+			);
+
+			try {
+				const saved = await updateThreadBranchesLayout(targetThreadId, updates);
+				const savedById = new Map(saved.map((branch) => [branch.id, branch]));
+				const syncedIds: number[] = [];
+
+				queryClient.setQueryData<BranchSummary[]>(
+					queryKeys.branches(targetThreadId),
+					(previous) => {
+						if (previous === undefined) {
+							return previous;
+						}
+						return previous.map((branch) => {
+							const updated = savedById.get(branch.id);
+							if (updated === undefined) {
+								return branch;
+							}
+							const batchSeq = batchSeqByBranch.get(branch.id) ?? 0;
+							const appliedSeq =
+								latestAppliedSeqByBranchRef.current.get(branch.id) ?? 0;
+							if (batchSeq < appliedSeq) {
+								return branch;
+							}
+							latestAppliedSeqByBranchRef.current.set(branch.id, batchSeq);
+							const latestMoveSeq =
+								latestMoveSeqByBranchRef.current.get(branch.id) ?? 0;
+							if (batchSeq >= latestMoveSeq) {
+								syncedIds.push(branch.id);
+							}
+							return {
+								...branch,
+								pos_x: updated.pos_x,
+								pos_y: updated.pos_y,
+								width: updated.width,
+								height: updated.height,
+							};
+						});
+					},
+				);
+
+				if (syncedIds.length > 0 && threadIdRef.current === targetThreadId) {
+					setPositionOverrides((prev) => {
+						let changed = false;
+						const next = new Map(prev);
+						for (const id of syncedIds) {
+							if (next.delete(id)) {
+								changed = true;
+							}
+						}
+						return changed ? next : prev;
+					});
+				}
+			} catch {
+				toast.error("Couldn't save window layout");
+			}
+		},
+		[queryClient],
+	);
 
 	const prevThreadIdRef = useRef(threadId);
 	useEffect(() => {
-		if (prevThreadIdRef.current === threadId) {
+		const previousThreadId = prevThreadIdRef.current;
+		if (previousThreadId === threadId) {
 			return;
 		}
 		prevThreadIdRef.current = threadId;
+		void flushPendingUpdates(previousThreadId);
 		dragSessionRef.current = null;
-		cancelPendingSave();
+		latestMoveSeqByBranchRef.current.clear();
+		latestAppliedSeqByBranchRef.current.clear();
 		setPositionOverrides(new Map());
-	}, [cancelPendingSave, threadId]);
+	}, [flushPendingUpdates, threadId]);
 
-	useEffect(() => cancelPendingSave, [cancelPendingSave]);
+	useEffect(() => {
+		return () => {
+			void flushPendingUpdates(threadIdRef.current);
+		};
+	}, [flushPendingUpdates]);
 
 	const resolvedPositions = useMemo(
 		() =>
@@ -89,52 +185,6 @@ export function useSubtreeDragAndPersist({
 
 	const allBranchesRef = useRef(allBranches);
 	allBranchesRef.current = allBranches;
-
-	const flushPendingUpdates = useCallback(async () => {
-		debounceTimerRef.current = null;
-		const targetThreadId = threadIdRef.current;
-		if (targetThreadId === undefined || pendingUpdatesRef.current.size === 0) {
-			pendingUpdatesRef.current.clear();
-			return;
-		}
-
-		const updates: BranchLayoutUpdateItem[] = Array.from(
-			pendingUpdatesRef.current.entries(),
-		).map(([branch_id, pos]) => ({
-			branch_id,
-			pos_x: pos.x,
-			pos_y: pos.y,
-		}));
-		pendingUpdatesRef.current.clear();
-
-		try {
-			const saved = await updateThreadBranchesLayout(targetThreadId, updates);
-			const savedById = new Map(saved.map((branch) => [branch.id, branch]));
-			queryClient.setQueryData<BranchSummary[]>(
-				queryKeys.branches(targetThreadId),
-				(previous) => {
-					if (previous === undefined) {
-						return previous;
-					}
-					return previous.map((branch) => {
-						const updated = savedById.get(branch.id);
-						if (updated === undefined) {
-							return branch;
-						}
-						return {
-							...branch,
-							pos_x: updated.pos_x,
-							pos_y: updated.pos_y,
-							width: updated.width,
-							height: updated.height,
-						};
-					});
-				},
-			);
-		} catch {
-			toast.error("Couldn't save window layout");
-		}
-	}, [queryClient]);
 
 	const scheduleFlush = useCallback(() => {
 		if (debounceTimerRef.current !== null) {
@@ -185,12 +235,16 @@ export function useSubtreeDragAndPersist({
 				{ altKey: session.altKey },
 			);
 
+			moveSeqRef.current += 1;
+			const seq = moveSeqRef.current;
+
 			setPositionOverrides((prev) => {
 				const merged = new Map(prev);
 				for (const id of movedBranchIds) {
 					const pos = nextPositions.get(id);
 					if (pos !== undefined) {
 						merged.set(id, pos);
+						latestMoveSeqByBranchRef.current.set(id, seq);
 					}
 				}
 				return merged;
@@ -238,15 +292,23 @@ export function useSubtreeDragAndPersist({
 	const onNodesChange = useCallback<OnNodesChange<Node<ChatBranchNodeData>>>(
 		(changes) => {
 			for (const change of changes) {
-				if (change.type !== "position" || change.position === undefined) {
+				if (
+					change.type !== "position" ||
+					change.position === undefined ||
+					change.dragging !== true
+				) {
 					continue;
 				}
 				const branchId = Number(change.id);
-				if (!Number.isFinite(branchId)) {
+				const session = dragSessionRef.current;
+				if (
+					!Number.isFinite(branchId) ||
+					session === null ||
+					session.branchId !== branchId
+				) {
 					continue;
 				}
-				const altKey = dragSessionRef.current?.altKey ?? false;
-				applyDragPosition(branchId, change.position, altKey, false);
+				applyDragPosition(branchId, change.position, session.altKey, false);
 			}
 		},
 		[applyDragPosition],
