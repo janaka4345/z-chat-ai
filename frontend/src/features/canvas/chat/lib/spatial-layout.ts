@@ -77,76 +77,53 @@ export function computeForkSpawnPosition({
 	const rightX = parentRect.x + parentRect.width + horizontalGap;
 	const leftX = parentRect.x - childSize.width - horizontalGap;
 
-	const makeCandidate = (x: number, y: number): SpatialRect => ({
-		x,
-		y,
-		width: childSize.width,
-		height: childSize.height,
-	});
+	const probeSlot = (x: number, y: number): number | null => {
+		const overlaps = findOverlappingRects(
+			{ x, y, width: childSize.width, height: childSize.height },
+			existingRects,
+			SPATIAL_COLLISION_GAP,
+		);
+		if (overlaps.length === 0) {
+			return null;
+		}
+		return (
+			Math.max(...overlaps.map((rect) => rect.y + rect.height)) + verticalGap
+		);
+	};
 
-	const rightBaseOverlaps = findOverlappingRects(
-		makeCandidate(rightX, baseY),
-		existingRects,
-		SPATIAL_COLLISION_GAP,
-	);
-	if (rightBaseOverlaps.length === 0) {
+	const rightNextY = probeSlot(rightX, baseY);
+	if (rightNextY === null) {
 		return { x: rightX, y: baseY };
 	}
 
-	const maxRightBottom = Math.max(
-		...rightBaseOverlaps.map((rect) => rect.y + rect.height),
-	);
-	const shiftedRightY = maxRightBottom + verticalGap;
 	if (
-		shiftedRightY - baseY <= childSize.height + verticalGap &&
-		findOverlappingRects(
-			makeCandidate(rightX, shiftedRightY),
-			existingRects,
-			SPATIAL_COLLISION_GAP,
-		).length === 0
+		rightNextY - baseY <= childSize.height + verticalGap &&
+		probeSlot(rightX, rightNextY) === null
 	) {
-		return { x: rightX, y: shiftedRightY };
+		return { x: rightX, y: rightNextY };
 	}
 
-	const leftBaseOverlaps = findOverlappingRects(
-		makeCandidate(leftX, baseY),
-		existingRects,
-		SPATIAL_COLLISION_GAP,
-	);
-	if (leftBaseOverlaps.length === 0) {
+	const leftNextY = probeSlot(leftX, baseY);
+	if (leftNextY === null) {
 		return { x: leftX, y: baseY };
 	}
 
-	let nextRightY = shiftedRightY;
-	let nextLeftY =
-		Math.max(...leftBaseOverlaps.map((rect) => rect.y + rect.height)) +
-		verticalGap;
+	let nextRightY = rightNextY;
+	let nextLeftY = leftNextY;
 
 	const maxIterations = existingRects.length * 2 + 16;
 	for (let step = 0; step < maxIterations; step += 1) {
-		const rightOverlaps = findOverlappingRects(
-			makeCandidate(rightX, nextRightY),
-			existingRects,
-			SPATIAL_COLLISION_GAP,
-		);
-		if (rightOverlaps.length === 0) {
+		const blockedRightNext = probeSlot(rightX, nextRightY);
+		if (blockedRightNext === null) {
 			return { x: rightX, y: nextRightY };
 		}
-		nextRightY =
-			Math.max(...rightOverlaps.map((rect) => rect.y + rect.height)) +
-			verticalGap;
+		nextRightY = blockedRightNext;
 
-		const leftOverlaps = findOverlappingRects(
-			makeCandidate(leftX, nextLeftY),
-			existingRects,
-			SPATIAL_COLLISION_GAP,
-		);
-		if (leftOverlaps.length === 0) {
+		const blockedLeftNext = probeSlot(leftX, nextLeftY);
+		if (blockedLeftNext === null) {
 			return { x: leftX, y: nextLeftY };
 		}
-		nextLeftY =
-			Math.max(...leftOverlaps.map((rect) => rect.y + rect.height)) +
-			verticalGap;
+		nextLeftY = blockedLeftNext;
 	}
 
 	return { x: rightX, y: nextRightY };

@@ -1,6 +1,6 @@
 import "@xyflow/react/dist/style.css";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
 	Background,
 	type EdgeTypes,
@@ -22,8 +22,8 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { toast } from "sonner";
 
+import { Button } from "#/components/ui/button.tsx";
 import { TooltipProvider } from "#/components/ui/tooltip.tsx";
 import { BranchBreadcrumbs } from "#/features/canvas/branch-breadcrumbs.tsx";
 import { CanvasMinimap } from "#/features/canvas/canvas-minimap.tsx";
@@ -31,10 +31,10 @@ import { ChatBranchNode } from "#/features/canvas/chat/chat-branch-node.tsx";
 import {
 	ChatCanvasContext,
 	type ChatCanvasContextValue,
-	type ForkSpawnEvent,
 	useChatCanvasContext,
 } from "#/features/canvas/chat/chat-canvas-context.tsx";
 import { useCanvasGraphLayout } from "#/features/canvas/chat/hooks/use-canvas-graph-layout.ts";
+import { useForkSpawnAndAutoArrange } from "#/features/canvas/chat/hooks/use-fork-spawn-and-auto-arrange.ts";
 import { useSubtreeDragAndPersist } from "#/features/canvas/chat/hooks/use-subtree-drag-and-persist.ts";
 import { getChildrenByForkMessage } from "#/features/canvas/chat/lib/branch-display.ts";
 import {
@@ -42,14 +42,6 @@ import {
 	type ChatBranchNodeData,
 } from "#/features/canvas/chat/lib/chat-graph-layout.ts";
 import {
-	computeForkSpawnPosition,
-	computeTreeAutoArrangeLayout,
-	isRectInsideViewport,
-	type SpatialRect,
-	type SpatialSize,
-} from "#/features/canvas/chat/lib/spatial-layout.ts";
-import {
-	CHAT_NODE_H,
 	CHAT_NODE_W,
 	FIT_VIEW_DURATION_MS,
 	MAX_CANVAS_ZOOM,
@@ -59,11 +51,7 @@ import {
 	useActiveBranchAncestorPrefetch,
 	useBranchMessageSegments,
 } from "#/features/canvas/hooks/use-branch-message-segments.ts";
-import {
-	type BranchSummary,
-	listThreadBranches,
-	type MessageSummary,
-} from "#/lib/api-client.ts";
+import { type BranchSummary, listThreadBranches } from "#/lib/api-client.ts";
 import { queryKeys } from "#/lib/query-keys.ts";
 import { cn } from "#/lib/utils.ts";
 
@@ -114,16 +102,18 @@ function CanvasBreadcrumbOverlay({
 				activeBranchId={activeBranchId}
 				onSelectBranch={onSelectBranch}
 			/>
-			<button
+			<Button
 				type="button"
+				variant="outline"
+				size="xs"
 				data-testid="auto-arrange-button"
 				aria-label="Auto-arrange"
 				onClick={onAutoArrange}
-				className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-[6px] border border-[#E2E5EA] bg-white px-2 text-[11px] font-semibold tracking-[0.02em] text-[#5C6B7A] transition-colors hover:border-[#0D9488]/40 hover:bg-[#F4F5F7] hover:text-[#0F1419]"
+				className="h-6 shrink-0 gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
 			>
 				<LayoutGridIcon className="size-3 shrink-0" aria-hidden />
 				<span>Auto-arrange</span>
-			</button>
+			</Button>
 		</div>
 	);
 }
@@ -208,13 +198,14 @@ function ChatBranchCanvasViewport({
 	branchesOverride,
 	expandedBranchIds,
 	onToggleExpand,
+	onEnsureBranchExpanded,
 	canvasContainerRef,
 }: ChatBranchCanvasProps & {
 	expandedBranchIds: ReadonlySet<number>;
 	onToggleExpand: (branchId: number) => void;
+	onEnsureBranchExpanded: (branchId: number) => void;
 	canvasContainerRef: RefObject<HTMLDivElement | null>;
 }) {
-	const queryClient = useQueryClient();
 	const branchesQuery = useQuery({
 		queryKey: queryKeys.branches(threadId ?? ""),
 		queryFn: () => listThreadBranches(threadId!),
@@ -231,12 +222,9 @@ function ChatBranchCanvasViewport({
 		visibleBranches,
 	} = useCanvasGraphLayout(allBranches, activeBranchId, expandedBranchIds);
 
-	const { fitView, getViewport, setCenter } = useReactFlow();
+	const { fitView } = useReactFlow();
 	const updateNodeInternals = useUpdateNodeInternals();
 	const overviewFitThreadRef = useRef<string | undefined>(undefined);
-	const [pendingFocusBranchId, setPendingFocusBranchId] = useState<
-		number | null
-	>(null);
 
 	const fitViewDuration = prefersReducedMotion() ? 0 : FIT_VIEW_DURATION_MS;
 
@@ -342,151 +330,23 @@ function ChatBranchCanvasViewport({
 		mobileWidthOverride,
 	});
 
-	const handleComposerFocused = useCallback((branchId: number) => {
-		setPendingFocusBranchId((current) =>
-			current === branchId ? null : current,
-		);
-	}, []);
-
-	const handleForkSuccess = useCallback(
-		({ branch, parentBranchId, sourceMessageOffsetY }: ForkSpawnEvent) => {
-			const parentPos = resolvedPositions.get(parentBranchId) ??
-				fallbackPositions.get(parentBranchId) ?? { x: 0, y: 0 };
-			const parentDims = resolvedDimensions.get(parentBranchId);
-			const parentRect: SpatialRect = {
-				x: parentPos.x,
-				y: parentPos.y,
-				width: parentDims?.width ?? CHAT_NODE_W,
-				height: parentDims?.height ?? CHAT_NODE_H,
-			};
-
-			const existingRects: SpatialRect[] = visibleBranches.map((visible) => {
-				const pos = resolvedPositions.get(visible.id) ??
-					fallbackPositions.get(visible.id) ?? { x: 0, y: 0 };
-				const dims = resolvedDimensions.get(visible.id);
-				return {
-					x: pos.x,
-					y: pos.y,
-					width: dims?.width ?? CHAT_NODE_W,
-					height: dims?.height ?? CHAT_NODE_H,
-				};
-			});
-
-			const spawnPos = computeForkSpawnPosition({
-				parentRect,
-				childSize: { width: CHAT_NODE_W, height: CHAT_NODE_H },
-				sourceMessageOffsetY,
-				existingRects,
-			});
-
-			applyBatchPositions(new Map([[branch.id, spawnPos]]), {
-				immediate: true,
-				upsertBranch: branch,
-			});
-			setPendingFocusBranchId(branch.id);
-			focusBranch(branch.id);
-
-			const containerEl = canvasContainerRef.current;
-			if (containerEl !== null) {
-				const containerRect = containerEl.getBoundingClientRect();
-				if (containerRect.width > 0 && containerRect.height > 0) {
-					const viewport = getViewport();
-					const spawnedRect: SpatialRect = {
-						x: spawnPos.x,
-						y: spawnPos.y,
-						width: CHAT_NODE_W,
-						height: CHAT_NODE_H,
-					};
-					if (
-						!isRectInsideViewport(spawnedRect, viewport, {
-							width: containerRect.width,
-							height: containerRect.height,
-						})
-					) {
-						void setCenter(
-							spawnPos.x + CHAT_NODE_W / 2,
-							spawnPos.y + CHAT_NODE_H / 2,
-							{
-								zoom: viewport.zoom,
-								duration: fitViewDuration,
-							},
-						);
-					}
-				}
-			}
-		},
-		[
-			applyBatchPositions,
-			canvasContainerRef,
-			fallbackPositions,
-			fitViewDuration,
-			focusBranch,
-			getViewport,
-			resolvedDimensions,
-			resolvedPositions,
-			setCenter,
-			visibleBranches,
-		],
-	);
-
-	const handleAutoArrange = useCallback(() => {
-		if (visibleBranches.length === 0) {
-			return;
-		}
-
-		const previousPositions = new Map<number, XYPosition>();
-		const dimensionsByBranchId = new Map<number, SpatialSize>();
-		const sourceMessageOrderByParent = new Map<
-			number,
-			ReadonlyMap<string, number>
-		>();
-
-		for (const branch of visibleBranches) {
-			const currentPos = resolvedPositions.get(branch.id) ??
-				fallbackPositions.get(branch.id) ?? { x: 0, y: 0 };
-			previousPositions.set(branch.id, { ...currentPos });
-
-			const dims = resolvedDimensions.get(branch.id);
-			dimensionsByBranchId.set(branch.id, {
-				width: dims?.width ?? CHAT_NODE_W,
-				height: dims?.height ?? CHAT_NODE_H,
-			});
-
-			const cachedMessages = queryClient.getQueryData<MessageSummary[]>(
-				queryKeys.messages(branch.id),
-			);
-			if (cachedMessages !== undefined && cachedMessages.length > 0) {
-				const orderMap = new Map<string, number>();
-				cachedMessages.forEach((msg, index) => {
-					orderMap.set(msg.id, index);
-				});
-				sourceMessageOrderByParent.set(branch.id, orderMap);
-			}
-		}
-
-		const arrangedPositions = computeTreeAutoArrangeLayout(visibleBranches, {
-			dimensionsByBranchId,
-			sourceMessageOrderByParent,
-		});
-
-		applyBatchPositions(arrangedPositions, { immediate: true });
-
-		toast.success("Canvas auto-arranged", {
-			action: {
-				label: "Undo",
-				onClick: () => {
-					applyBatchPositions(previousPositions, { immediate: true });
-				},
-			},
-		});
-	}, [
-		applyBatchPositions,
-		fallbackPositions,
-		queryClient,
-		resolvedDimensions,
-		resolvedPositions,
+	const {
+		pendingFocusBranchId,
+		handleComposerFocused,
+		handleForkSuccess,
+		handleAutoArrange,
+	} = useForkSpawnAndAutoArrange({
+		threadId,
 		visibleBranches,
-	]);
+		resolvedPositions,
+		fallbackPositions,
+		resolvedDimensions,
+		canvasContainerRef,
+		fitViewDuration,
+		onFocusBranch: focusBranch,
+		onEnsureBranchExpanded,
+		applyBatchPositions,
+	});
 
 	const displayNodes = useMemo(
 		() =>
@@ -656,6 +516,17 @@ export function ChatBranchCanvas(props: ChatBranchCanvasProps) {
 		});
 	}, []);
 
+	const onEnsureBranchExpanded = useCallback((branchId: number) => {
+		setExpandedBranchIds((prev) => {
+			if (prev.has(branchId)) {
+				return prev;
+			}
+			const next = new Set(prev);
+			next.add(branchId);
+			return next;
+		});
+	}, []);
+
 	return (
 		<div
 			ref={canvasContainerRef}
@@ -668,6 +539,7 @@ export function ChatBranchCanvas(props: ChatBranchCanvasProps) {
 						{...props}
 						expandedBranchIds={expandedBranchIds}
 						onToggleExpand={onToggleExpand}
+						onEnsureBranchExpanded={onEnsureBranchExpanded}
 						canvasContainerRef={canvasContainerRef}
 					/>
 				</ReactFlowProvider>

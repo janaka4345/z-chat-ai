@@ -417,9 +417,9 @@ export function useSubtreeDragAndPersist({
 	const applyBatchPositions = useCallback(
 		(
 			positions: ReadonlyMap<number, XYPosition>,
-			options?: { immediate?: boolean; upsertBranch?: BranchSummary },
+			options?: { immediate?: boolean },
 		) => {
-			if (positions.size === 0 && options?.upsertBranch === undefined) {
+			if (positions.size === 0) {
 				return;
 			}
 			moveSeqRef.current += 1;
@@ -433,30 +433,6 @@ export function useSubtreeDragAndPersist({
 				}
 				return merged;
 			});
-
-			const targetThreadId = threadIdRef.current;
-			if (options?.upsertBranch !== undefined && targetThreadId !== undefined) {
-				const created = options.upsertBranch;
-				const pos = positions.get(created.id);
-				const nextBranch: BranchSummary = {
-					...created,
-					...(pos !== undefined ? { pos_x: pos.x, pos_y: pos.y } : {}),
-				};
-				queryClient.setQueryData<BranchSummary[]>(
-					queryKeys.branches(targetThreadId),
-					(previous) => {
-						if (previous === undefined) {
-							return [nextBranch];
-						}
-						if (previous.some((branch) => branch.id === nextBranch.id)) {
-							return previous.map((branch) =>
-								branch.id === nextBranch.id ? nextBranch : branch,
-							);
-						}
-						return [...previous, nextBranch];
-					},
-				);
-			}
 
 			for (const [branchId, pos] of positions) {
 				const existing = pendingUpdatesRef.current.get(branchId);
@@ -473,7 +449,7 @@ export function useSubtreeDragAndPersist({
 				scheduleFlush();
 			}
 		},
-		[flushPendingUpdates, queryClient, scheduleFlush],
+		[flushPendingUpdates, scheduleFlush],
 	);
 
 	return {

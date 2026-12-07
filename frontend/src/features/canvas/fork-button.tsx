@@ -120,7 +120,7 @@ export function ForkButton({
 			{mutation.isPending ? (
 				<Loader2Icon className="size-4 animate-spin" aria-hidden />
 			) : isStreaming ? (
-				<LockIcon className="size-3.5 text-[#5C6B7A]" aria-hidden />
+				<LockIcon className="size-3.5 text-muted-foreground" aria-hidden />
 			) : (
 				<GitForkIcon className="size-4" aria-hidden />
 			)}

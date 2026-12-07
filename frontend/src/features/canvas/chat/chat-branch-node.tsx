@@ -5,6 +5,7 @@ import {
 	Position,
 	type ResizeDragEvent,
 	type ResizeParams,
+	useReactFlow,
 } from "@xyflow/react";
 import { GitForkIcon } from "lucide-react";
 import {
@@ -132,6 +133,7 @@ function ChatMessageBubble({
 	onForkSuccess,
 	registerForkBubbleRef,
 	getNodeRootRect,
+	getCanvasZoom,
 }: {
 	message: MessageSummary;
 	isForkSource: boolean;
@@ -146,6 +148,7 @@ function ChatMessageBubble({
 	onForkSuccess?: (event: ForkSpawnEvent) => void;
 	registerForkBubbleRef?: (messageId: string, el: HTMLElement | null) => void;
 	getNodeRootRect?: () => DOMRect | null;
+	getCanvasZoom?: () => number;
 }) {
 	const [pickerOpen, setPickerOpen] = useState(false);
 	const bubbleRef = useRef<HTMLDivElement | null>(null);
@@ -164,7 +167,7 @@ function ChatMessageBubble({
 	const showForkButton =
 		!readOnly &&
 		message.role === "assistant" &&
-		message.kind !== "merge_block" &&
+		(message.kind === "chat" || message.kind === "message") &&
 		threadId !== undefined &&
 		branchId !== undefined &&
 		setActiveBranchId !== undefined;
@@ -176,7 +179,12 @@ function ChatMessageBubble({
 		if (bubbleEl !== null && rootRect !== null) {
 			const bubbleRect = bubbleEl.getBoundingClientRect();
 			if (bubbleRect.height > 0 && rootRect.height > 0) {
-				sourceMessageOffsetY = Math.max(0, bubbleRect.top - rootRect.top);
+				const rawZoom = getCanvasZoom?.() ?? 1;
+				const zoom = Number.isFinite(rawZoom) && rawZoom > 0 ? rawZoom : 1;
+				sourceMessageOffsetY = Math.max(
+					0,
+					(bubbleRect.top - rootRect.top) / zoom,
+				);
 			}
 		}
 		onForkSuccess?.({
@@ -302,6 +310,7 @@ function ChatBranchNodeComponent({
 	onNodeResize,
 	onNodeResizeEnd,
 }: NodeProps & { data: ChatBranchNodeData } & ChatBranchNodeExtraProps) {
+	const { getViewport } = useReactFlow();
 	const scrollRef = useRef<HTMLDivElement>(null);
 	const nodeRootRef = useRef<HTMLDivElement>(null);
 	const composerTextareaRef = useRef<HTMLTextAreaElement>(null);
@@ -412,6 +421,8 @@ function ChatBranchNodeComponent({
 		() => nodeRootRef.current?.getBoundingClientRect() ?? null,
 		[],
 	);
+
+	const getCanvasZoom = useCallback(() => getViewport().zoom, [getViewport]);
 
 	useEffect(() => {
 		if (!shouldAutoFocusComposer) {
@@ -585,6 +596,7 @@ function ChatBranchNodeComponent({
 												onForkSuccess={handleForkSuccess}
 												registerForkBubbleRef={registerForkBubbleRef}
 												getNodeRootRect={getNodeRootRect}
+												getCanvasZoom={getCanvasZoom}
 											/>
 										</div>
 									);
