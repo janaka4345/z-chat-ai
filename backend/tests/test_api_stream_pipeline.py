@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator, Iterator
 from typing import Any
 
@@ -275,3 +276,224 @@ async def test_messages_non_owner_forbidden(
     )
     assert response.status_code == 403
     assert response.json()["code"] == "FORBIDDEN"
+
+
+@pytest.mark.asyncio
+async def test_concurrent_streaming_across_sibling_branches(
+    api_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    _thread, root_branch, seed_message = await seed_thread_with_message(db_session)
+
+    fork_a_resp = await api_client.post(
+        f"/api/v1/branches/{root_branch.id}/fork",
+        headers=_owner_headers(),
+        json={
+            "source_message_id": str(seed_message.id),
+            "client_request_id": "concurrent-stream-fork-a",
+        },
+    )
+    fork_b_resp = await api_client.post(
+        f"/api/v1/branches/{root_branch.id}/fork",
+        headers=_owner_headers(),
+        json={
+            "source_message_id": str(seed_message.id),
+            "client_request_id": "concurrent-stream-fork-b",
+        },
+    )
+    assert fork_a_resp.status_code == 201
+    assert fork_b_resp.status_code == 201
+    branch_a_id = fork_a_resp.json()["branch"]["id"]
+    branch_b_id = fork_b_resp.json()["branch"]["id"]
+
+    a_started = asyncio.Event()
+    b_started = asyncio.Event()
+
+    async def barrier_stream(messages: list[Any]) -> AsyncIterator[str]:
+        last_content = str(messages[-1]["content"])
+        if last_content == "prompt-a":
+            yield "alpha-"
+            a_started.set()
+            await asyncio.wait_for(b_started.wait(), timeout=5.0)
+            yield "done-a"
+        elif last_content == "prompt-b":
+            yield "beta-"
+            b_started.set()
+            await asyncio.wait_for(a_started.wait(), timeout=5.0)
+            yield "done-b"
+        else:
+            yield "unexpected"
+
+    set_agent_runtime(AgentRuntime(stream_fn=barrier_stream))
+
+    async def run_stream(branch_id: int, prompt: str) -> list[dict[str, Any]]:
+        async with api_client.stream(
+            "POST",
+            f"/api/v1/branches/{branch_id}/messages",
+            headers=_owner_headers(),
+            json={"content": prompt},
+        ) as response:
+            assert response.status_code == 200
+            return await consume_sse(response)
+
+    events_a, events_b = await asyncio.gather(
+        run_stream(branch_a_id, "prompt-a"),
+        run_stream(branch_b_id, "prompt-b"),
+    )
+
+    tokens_a = "".join(e["delta"] for e in events_a if e["type"] == "token")
+    tokens_b = "".join(e["delta"] for e in events_b if e["type"] == "token")
+    assert tokens_a == "alpha-done-a"
+    assert tokens_b == "beta-done-b"
+    assert sum(1 for e in events_a if e["type"] == "done") == 1
+    assert sum(1 for e in events_b if e["type"] == "done") == 1
+
+    db_session.expire_all()
+    branch_a = await db_session.get(Branch, branch_a_id)
+    branch_b = await db_session.get(Branch, branch_b_id)
+    assert branch_a is not None and branch_a.is_streaming is False
+    assert branch_b is not None and branch_b.is_streaming is False
+
+    msgs_a = (
+        await db_session.execute(
+            select(Message)
+            .where(Message.branch_id == branch_a_id)
+            .order_by(Message.created_at.asc())
+        )
+    ).scalars().all()
+    msgs_b = (
+        await db_session.execute(
+            select(Message)
+            .where(Message.branch_id == branch_b_id)
+            .order_by(Message.created_at.asc())
+        )
+    ).scalars().all()
+
+    assert [(m.role, m.content) for m in msgs_a] == [
+        ("user", "prompt-a"),
+        ("assistant", "alpha-done-a"),
+    ]
+    assert [(m.role, m.content) for m in msgs_b] == [
+        ("user", "prompt-b"),
+        ("assistant", "beta-done-b"),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_per_branch_stream_lock_and_fork_isolation_across_siblings(
+    api_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    _thread, root_branch, seed_message = await seed_thread_with_message(db_session)
+
+    fork_a_resp = await api_client.post(
+        f"/api/v1/branches/{root_branch.id}/fork",
+        headers=_owner_headers(),
+        json={
+            "source_message_id": str(seed_message.id),
+            "client_request_id": "iso-fork-a",
+        },
+    )
+    fork_b_resp = await api_client.post(
+        f"/api/v1/branches/{root_branch.id}/fork",
+        headers=_owner_headers(),
+        json={
+            "source_message_id": str(seed_message.id),
+            "client_request_id": "iso-fork-b",
+        },
+    )
+    branch_a_id = fork_a_resp.json()["branch"]["id"]
+    branch_b_id = fork_b_resp.json()["branch"]["id"]
+
+    msg_a = Message(branch_id=branch_a_id, role="assistant", content="branch a reply")
+    msg_b = Message(branch_id=branch_b_id, role="assistant", content="branch b reply")
+    db_session.add_all([msg_a, msg_b])
+    await db_session.commit()
+
+    a_in_flight = asyncio.Event()
+    release_a = asyncio.Event()
+
+    async def gated_stream(messages: list[Any]) -> AsyncIterator[str]:
+        last_content = str(messages[-1]["content"])
+        if last_content == "hold-a":
+            yield "chunk-a"
+            a_in_flight.set()
+            await asyncio.wait_for(release_a.wait(), timeout=5.0)
+            yield "-end"
+        else:
+            yield "reply-b"
+
+    set_agent_runtime(AgentRuntime(stream_fn=gated_stream))
+
+    async def stream_branch_a() -> list[dict[str, Any]]:
+        async with api_client.stream(
+            "POST",
+            f"/api/v1/branches/{branch_a_id}/messages",
+            headers=_owner_headers(),
+            json={"content": "hold-a"},
+        ) as response:
+            assert response.status_code == 200
+            return await consume_sse(response)
+
+    task_a = asyncio.create_task(stream_branch_a())
+    try:
+        await asyncio.wait_for(a_in_flight.wait(), timeout=5.0)
+
+        # Duplicate send on streaming branch A is rejected with 409
+        dup_send = await api_client.post(
+            f"/api/v1/branches/{branch_a_id}/messages",
+            headers=_owner_headers(),
+            json={"content": "duplicate-a"},
+        )
+        assert dup_send.status_code == 409
+        assert dup_send.json()["code"] == "STREAM_LOCK_ACTIVE"
+
+        # Forking streaming branch A is rejected with 409
+        fork_a_locked = await api_client.post(
+            f"/api/v1/branches/{branch_a_id}/fork",
+            headers=_owner_headers(),
+            json={
+                "source_message_id": str(msg_a.id),
+                "client_request_id": "fork-a-while-streaming",
+            },
+        )
+        assert fork_a_locked.status_code == 409
+        assert fork_a_locked.json()["code"] == "STREAM_LOCK_ACTIVE"
+
+        # Non-streaming sibling branch B remains forkable
+        fork_b_ok = await api_client.post(
+            f"/api/v1/branches/{branch_b_id}/fork",
+            headers=_owner_headers(),
+            json={
+                "source_message_id": str(msg_b.id),
+                "client_request_id": "fork-b-while-a-streaming",
+            },
+        )
+        assert fork_b_ok.status_code == 201
+
+        # Non-streaming sibling branch B remains sendable
+        async with api_client.stream(
+            "POST",
+            f"/api/v1/branches/{branch_b_id}/messages",
+            headers=_owner_headers(),
+            json={"content": "quick-b"},
+        ) as resp_b:
+            assert resp_b.status_code == 200
+            events_b = await consume_sse(resp_b)
+        assert "".join(e["delta"] for e in events_b if e["type"] == "token") == "reply-b"
+    finally:
+        release_a.set()
+
+    events_a = await task_a
+    assert "".join(e["delta"] for e in events_a if e["type"] == "token") == "chunk-a-end"
+
+    # Once branch A finishes, its fork lock is released
+    fork_a_after = await api_client.post(
+        f"/api/v1/branches/{branch_a_id}/fork",
+        headers=_owner_headers(),
+        json={
+            "source_message_id": str(msg_a.id),
+            "client_request_id": "fork-a-after-stream",
+        },
+    )
+    assert fork_a_after.status_code == 201

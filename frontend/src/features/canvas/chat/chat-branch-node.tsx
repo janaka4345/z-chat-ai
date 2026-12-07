@@ -52,7 +52,10 @@ import {
 	type ForkSuccessPayload,
 } from "#/features/canvas/fork-button.tsx";
 import type { useActiveBranch } from "#/features/canvas/hooks/use-active-branch.ts";
-import { useMessageStream } from "#/features/canvas/hooks/use-message-stream.ts";
+import {
+	type BranchStreamState,
+	IDLE_BRANCH_STREAM_STATE,
+} from "#/features/canvas/hooks/use-branch-stream-manager.ts";
 import { MergeBlockMessage } from "#/features/canvas/merge-block.tsx";
 import { StreamLockStrip } from "#/features/canvas/stream-lock-strip.tsx";
 import type { BranchSummary, MessageSummary } from "#/lib/api-client.ts";
@@ -72,6 +75,8 @@ export type ChatBranchNodeExtraProps = {
 	onRetryMessages?: () => void;
 	childrenByForkMessage?: ReadonlyMap<string, readonly number[]>;
 	branches?: readonly BranchSummary[];
+	streamState?: BranchStreamState;
+	onSendMessage?: (branchId: number, content: string) => Promise<void>;
 	setActiveBranchId?: ReturnType<typeof useActiveBranch>["setActiveBranchId"];
 	onFocusBranch?: (branchId: number) => void;
 	onNavigateToChild?: (childBranchId: number) => void;
@@ -312,6 +317,8 @@ function ChatBranchNodeComponent({
 	onRetryMessages,
 	childrenByForkMessage = new Map(),
 	branches = [],
+	streamState = IDLE_BRANCH_STREAM_STATE,
+	onSendMessage,
 	setActiveBranchId,
 	onFocusBranch,
 	onNavigateToChild,
@@ -330,12 +337,10 @@ function ChatBranchNodeComponent({
 	const composerTextareaRef = useRef<HTMLTextAreaElement>(null);
 	const isNearBottomRef = useRef(true);
 
-	const stream = useMessageStream(data.branchId, threadId);
-
 	const activeBranch = branches.find((branch) => branch.id === data.branchId);
 	const parentBranchId = activeBranch?.parent_branch_id ?? null;
 	const streamLocked =
-		stream.isStreaming || (activeBranch?.is_streaming ?? false);
+		streamState.isStreaming || (activeBranch?.is_streaming ?? false);
 
 	const showMergeBack =
 		parentBranchId !== null && setActiveBranchId !== undefined;
@@ -418,7 +423,7 @@ function ChatBranchNodeComponent({
 
 	useEffect(() => {
 		isNearBottomRef.current = checkNearBottom();
-	}, [checkNearBottom, segments, stream.streamingText]);
+	}, [checkNearBottom, segments, streamState.streamingText]);
 
 	useEffect(() => {
 		if (scrollRef.current === null) {
@@ -428,7 +433,7 @@ function ChatBranchNodeComponent({
 		if (isNearBottomRef.current) {
 			scrollToBottom();
 		}
-	}, [scrollToBottom, segments, stream.streamingText]);
+	}, [scrollToBottom, segments, streamState.streamingText]);
 
 	const focusSelf = useCallback(() => {
 		if (!isActive) {
@@ -438,11 +443,14 @@ function ChatBranchNodeComponent({
 
 	const handleSend = useCallback(
 		async (content: string) => {
+			if (streamLocked) {
+				return;
+			}
 			focusSelf();
 			scrollToBottom();
-			await stream.send(content);
+			await onSendMessage?.(data.branchId, content);
 		},
-		[focusSelf, scrollToBottom, stream],
+		[data.branchId, focusSelf, onSendMessage, scrollToBottom, streamLocked],
 	);
 
 	const handleForkSuccess = useCallback(
@@ -582,8 +590,10 @@ function ChatBranchNodeComponent({
 						ref={scrollRef}
 						data-testid="chat-message-scroll-area"
 						className="nodrag nopan nowheel min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3"
-						aria-live={stream.isStreaming ? "polite" : undefined}
-						aria-relevant={stream.isStreaming ? "additions text" : undefined}
+						aria-live={streamState.isStreaming ? "polite" : undefined}
+						aria-relevant={
+							streamState.isStreaming ? "additions text" : undefined
+						}
 					>
 						{isLoadingMessages ? (
 							<div className="space-y-2">
@@ -643,17 +653,18 @@ function ChatBranchNodeComponent({
 								})
 							: null}
 
-						{stream.isStreaming && stream.streamingText.length > 0 ? (
+						{streamState.isStreaming && streamState.streamingText.length > 0 ? (
 							<div className="flex w-full justify-start">
 								<div className="max-w-[85%] rounded-[8px] border border-[#E2E5EA] border-l-[3px] border-l-[#0D9488] bg-white px-3 py-2 text-[15px] leading-[1.5] text-[#0F1419]">
 									<MessageResponse isAnimating>
-										{stream.streamingText}
+										{streamState.streamingText}
 									</MessageResponse>
 								</div>
 							</div>
 						) : null}
 
-						{stream.isStreaming && stream.streamingText.length === 0 ? (
+						{streamState.isStreaming &&
+						streamState.streamingText.length === 0 ? (
 							<p className="text-[15px] text-[#5C6B7A]" aria-busy="true">
 								Assistant is responding…
 							</p>
@@ -667,27 +678,27 @@ function ChatBranchNodeComponent({
 							focusSelf();
 						}}
 					>
-						{stream.streamError !== null ? (
+						{streamState.streamError !== null ? (
 							<p
 								className="mb-2 rounded-md border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[13px] leading-[1.4] text-[#B91C1C]"
 								role="alert"
 							>
-								{stream.streamError}
+								{streamState.streamError}
 							</p>
 						) : null}
-						{stream.streamWarning !== null ? (
+						{streamState.streamWarning !== null ? (
 							<p
 								className="mb-2 rounded-md border border-[#E2E5EA] bg-[#F4F5F7] px-3 py-2 text-[13px] leading-[1.4] text-[#5C6B7A]"
 								role="status"
 							>
-								{stream.streamWarning}
+								{streamState.streamWarning}
 							</p>
 						) : null}
 						<StreamLockStrip visible={streamLocked} />
 						<Composer
 							onSend={handleSend}
 							disabled={streamLocked}
-							isStreaming={stream.isStreaming}
+							isStreaming={streamState.isStreaming}
 							textareaRef={composerTextareaRef}
 						/>
 					</div>

@@ -57,6 +57,10 @@ import {
 	useActiveBranchAncestorPrefetch,
 	useBranchMessageSegments,
 } from "#/features/canvas/hooks/use-branch-message-segments.ts";
+import {
+	IDLE_BRANCH_STREAM_STATE,
+	useBranchStreamManager,
+} from "#/features/canvas/hooks/use-branch-stream-manager.ts";
 import { type BranchSummary, listThreadBranches } from "#/lib/api-client.ts";
 import { queryKeys } from "#/lib/query-keys.ts";
 import { cn } from "#/lib/utils.ts";
@@ -124,6 +128,8 @@ function ChatBranchNodeWithContext(
 		nodeDimensionsByBranchId,
 		branches,
 		childrenByForkMessage,
+		streamsByBranch,
+		onSendMessage,
 		onFocusBranch,
 		onNavigateToBranch,
 		onForkSuccess,
@@ -154,6 +160,8 @@ function ChatBranchNodeWithContext(
 	);
 
 	const dims = nodeDimensionsByBranchId.get(props.data.branchId);
+	const streamState =
+		streamsByBranch.get(props.data.branchId) ?? IDLE_BRANCH_STREAM_STATE;
 
 	return (
 		<ChatBranchNode
@@ -169,6 +177,8 @@ function ChatBranchNodeWithContext(
 			onRetryMessages={refetch}
 			childrenByForkMessage={childrenByForkMessage}
 			branches={branches}
+			streamState={streamState}
+			onSendMessage={onSendMessage}
 			setActiveBranchId={setActiveBranchId}
 			onFocusBranch={onFocusBranch}
 			onNavigateToChild={onNavigateToBranch}
@@ -315,6 +325,9 @@ function ChatBranchCanvasViewport({
 		[activeBranchId, activeMobileNodeWidth, isMobileLayout],
 	);
 
+	const { streamsByBranch, sendBranchMessage } =
+		useBranchStreamManager(threadId);
+
 	const {
 		resolvedPositions,
 		resolvedDimensions,
@@ -387,6 +400,8 @@ function ChatBranchCanvasViewport({
 			nodeDimensionsByBranchId: resolvedDimensions,
 			branches: allBranches,
 			childrenByForkMessage,
+			streamsByBranch,
+			onSendMessage: sendBranchMessage,
 			onFocusBranch: focusBranch,
 			onNavigateToBranch: navigateToBranch,
 			onForkSuccess: handleForkSuccess,
@@ -414,6 +429,8 @@ function ChatBranchCanvasViewport({
 			pendingFocusBranchId,
 			registerMessageScrollHandler,
 			resolvedDimensions,
+			sendBranchMessage,
+			streamsByBranch,
 			threadId,
 		],
 	);

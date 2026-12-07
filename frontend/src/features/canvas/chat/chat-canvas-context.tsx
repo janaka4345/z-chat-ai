@@ -4,6 +4,7 @@ import { createContext, useContext } from "react";
 import type { BubbleClamp } from "#/features/canvas/chat/lib/fork-handle-clamp.ts";
 import type { WindowDimensions } from "#/features/canvas/chat/lib/window-dimensions.ts";
 import type { ForkSuccessPayload } from "#/features/canvas/fork-button.tsx";
+import type { BranchStreamState } from "#/features/canvas/hooks/use-branch-stream-manager.ts";
 import type { BranchSummary } from "#/lib/api-client.ts";
 
 export type ForkSpawnEvent = ForkSuccessPayload & {
@@ -19,6 +20,8 @@ export type ChatCanvasContextValue = {
 	nodeDimensionsByBranchId: ReadonlyMap<number, WindowDimensions>;
 	branches: readonly BranchSummary[];
 	childrenByForkMessage: ReadonlyMap<string, readonly number[]>;
+	streamsByBranch: ReadonlyMap<number, BranchStreamState>;
+	onSendMessage: (branchId: number, content: string) => Promise<void>;
 	onFocusBranch: (branchId: number) => void;
 	onNavigateToBranch: (branchId: number) => void;
 	onForkSuccess: (event: ForkSpawnEvent) => void;
