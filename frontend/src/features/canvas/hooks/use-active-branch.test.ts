@@ -5,7 +5,7 @@ const mockNavigate = vi.fn();
 
 let mockSearch: { thread?: string; branch?: number } = {};
 
-vi.mock("#/routes/index.tsx", () => ({
+vi.mock("#/routes/canvas.tsx", () => ({
 	Route: {
 		useSearch: () => mockSearch,
 		useNavigate: () => mockNavigate,

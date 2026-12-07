@@ -65,7 +65,7 @@ let mockSearch: { thread?: string; branch?: number } = {
 };
 let forceRouterRerender: (() => void) | null = null;
 
-vi.mock("#/routes/index.tsx", () => ({
+vi.mock("#/routes/canvas.tsx", () => ({
 	Route: {
 		useSearch: () => mockSearch,
 		useNavigate:

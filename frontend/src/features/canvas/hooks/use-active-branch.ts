@@ -1,4 +1,4 @@
-import { Route } from "#/routes/index.tsx";
+import { Route } from "#/routes/canvas.tsx";
 
 export type ActiveBranchSearch = {
 	thread?: string;
