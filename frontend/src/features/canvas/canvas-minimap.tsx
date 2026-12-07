@@ -16,6 +16,7 @@ function MinimapNode({
 	onClick,
 }: MiniMapNodeProps) {
 	return (
+		// biome-ignore lint/a11y/noStaticElementInteractions: SVG minimap node rect inside ReactFlow MiniMap
 		<rect
 			x={x}
 			y={y}

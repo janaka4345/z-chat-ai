@@ -153,6 +153,7 @@ export function MergeBackSection({
 	const [dlqDismissed, setDlqDismissed] = useState(false);
 	const handledSuccessRef = useRef(false);
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: reset local merge UI state when switching branches
 	useEffect(() => {
 		setMergeEventId(null);
 		setDlqDismissed(false);

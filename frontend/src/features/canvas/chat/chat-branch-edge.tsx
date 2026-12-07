@@ -108,6 +108,7 @@ function ChatBranchEdgeComponent({
 
 			{isClamped ? (
 				<>
+					{/* biome-ignore lint/a11y/noStaticElementInteractions: SVG hit-area path for clamped edge */}
 					<path
 						d={edgePath}
 						fill="none"
@@ -119,6 +120,7 @@ function ChatBranchEdgeComponent({
 						style={{ pointerEvents: "stroke" }}
 						onClick={handleClick}
 					/>
+					{/* biome-ignore lint/a11y/useSemanticElements: SVG <g> anchor dot inside <svg> edge */}
 					<g
 						role="button"
 						tabIndex={0}

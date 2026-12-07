@@ -104,7 +104,6 @@ export function ChatBranchHeader({
 					render={
 						<div
 							data-testid="chat-window-drag-handle"
-							tabIndex={0}
 							className={cn(
 								CHAT_WINDOW_DRAG_HANDLE_CLASS,
 								"flex items-start gap-2 rounded-sm pr-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D9488]",
@@ -170,6 +169,8 @@ export function ChatBranchHeader({
 			) : null}
 
 			{showMergeBack && parentBranchId !== null ? (
+				// biome-ignore lint/a11y/noStaticElementInteractions: stop click propagation from merge-back controls to canvas node
+				// biome-ignore lint/a11y/useKeyWithClickEvents: inner controls handle keyboard events
 				<div className="nodrag nopan mt-2" onClick={(e) => e.stopPropagation()}>
 					<MergeBackSection
 						branchId={branchId}

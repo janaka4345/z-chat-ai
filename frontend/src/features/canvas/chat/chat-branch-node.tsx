@@ -108,6 +108,8 @@ function ForkChildPicker({
 	onClose: () => void;
 }) {
 	return (
+		// biome-ignore lint/a11y/noStaticElementInteractions: stop click propagation from branch picker popover to canvas
+		// biome-ignore lint/a11y/useKeyWithClickEvents: inner buttons handle keyboard events
 		<div
 			className="nodrag nopan absolute right-0 top-full z-20 mt-1 min-w-[160px] rounded-[8px] border border-[#E2E5EA] bg-white py-1 shadow-md"
 			onClick={(event) => event.stopPropagation()}
@@ -291,12 +293,12 @@ function ChatMessageBubble({
 function MessageListSkeleton() {
 	return (
 		<div className="space-y-3" aria-hidden>
-			{Array.from({ length: 3 }, (_, index) => (
+			{[0, 1, 2].map((slot) => (
 				<div
-					key={index}
+					key={`skeleton-${slot}`}
 					className={cn(
 						"h-12 animate-pulse rounded-[8px] bg-[#E2E5EA]",
-						index % 2 === 0 ? "ml-0 w-[75%]" : "ml-auto w-[65%]",
+						slot % 2 === 0 ? "ml-0 w-[75%]" : "ml-auto w-[65%]",
 					)}
 				/>
 			))}
@@ -421,10 +423,12 @@ function ChatBranchNodeComponent({
 
 	useCtrlWheelCanvasZoom(scrollRef);
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: recompute near-bottom state when messages or stream text change
 	useEffect(() => {
 		isNearBottomRef.current = checkNearBottom();
 	}, [checkNearBottom, segments, streamState.streamingText]);
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: auto-scroll when new messages or stream tokens arrive
 	useEffect(() => {
 		if (scrollRef.current === null) {
 			return;
@@ -673,6 +677,8 @@ function ChatBranchNodeComponent({
 						) : null}
 					</div>
 
+					{/* biome-ignore lint/a11y/noStaticElementInteractions: stop click propagation and focus branch when clicking composer area */}
+					{/* biome-ignore lint/a11y/useKeyWithClickEvents: inner textarea and buttons handle keyboard events */}
 					<div
 						className="nodrag nopan shrink-0 border-t border-[#E2E5EA] px-3 py-3"
 						onClick={(event) => {

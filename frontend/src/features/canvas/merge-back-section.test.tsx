@@ -138,13 +138,11 @@ describe("MergeBackSection", () => {
 	});
 
 	it("renders DLQ banner and supports Dismiss and Try again", async () => {
-		const mergeBranch = vi
-			.spyOn(apiClient, "mergeBranch")
-			.mockResolvedValue({
-				merge_event_id: 44,
-				status: "pending",
-				existing: false,
-			});
+		const mergeBranch = vi.spyOn(apiClient, "mergeBranch").mockResolvedValue({
+			merge_event_id: 44,
+			status: "pending",
+			existing: false,
+		});
 		vi.spyOn(apiClient, "getMergeEvent").mockResolvedValue({
 			id: 44,
 			target_branch_id: 10,

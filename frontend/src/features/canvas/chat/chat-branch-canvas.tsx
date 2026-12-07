@@ -317,6 +317,7 @@ function ChatBranchCanvasViewport({
 		}
 	}, [activeBranchId, allBranches, branchesOverride, onActiveBranchChange]);
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: recompute node internals when layoutKey or mobile width changes
 	useEffect(() => {
 		if (!isMobileLayout || activeBranchId === undefined) {
 			return;

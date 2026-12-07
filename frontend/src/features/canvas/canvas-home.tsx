@@ -9,6 +9,7 @@ function BootstrapLoading() {
 	return (
 		<div
 			className="flex h-dvh items-center justify-center bg-[#F4F5F7] font-sans text-[15px] text-[#5C6B7A]"
+			role="status"
 			aria-busy="true"
 			aria-label="Loading"
 		>

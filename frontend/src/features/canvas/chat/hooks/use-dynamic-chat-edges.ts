@@ -1,11 +1,5 @@
 import { useReactFlow, type XYPosition } from "@xyflow/react";
-import {
-	type RefObject,
-	useCallback,
-	useMemo,
-	useRef,
-	useState,
-} from "react";
+import { type RefObject, useCallback, useMemo, useRef, useState } from "react";
 
 import type { ChatBranchFlowEdge } from "#/features/canvas/chat/chat-branch-edge.tsx";
 import type { MessageScrollHandler } from "#/features/canvas/chat/chat-canvas-context.tsx";

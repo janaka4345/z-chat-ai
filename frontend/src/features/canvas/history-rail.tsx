@@ -164,7 +164,7 @@ export function HistoryRail({
 			<p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#5C6B7A]">
 				History
 			</p>
-			<ul className="flex flex-col gap-1" role="list">
+			<ul className="flex flex-col gap-1">
 				{threads.map((thread) => {
 					const isActiveThread = thread.id === threadId;
 					return (
@@ -262,7 +262,7 @@ function BranchList({
 	}
 
 	return (
-		<ul className="mt-1 flex flex-col gap-1 pl-2" role="list">
+		<ul className="mt-1 flex flex-col gap-1 pl-2">
 			{branchesQuery.data.map((branch) => {
 				const isActive = branch.id === activeBranchId;
 				return (
@@ -290,6 +290,7 @@ function HistorySkeleton() {
 	return (
 		<div
 			className="flex flex-col gap-2"
+			role="status"
 			aria-busy="true"
 			aria-label="Loading history"
 		>

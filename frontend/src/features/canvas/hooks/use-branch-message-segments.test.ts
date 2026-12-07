@@ -15,6 +15,7 @@ import * as apiClient from "#/lib/api-client.ts";
 import { queryKeys } from "#/lib/query-keys.ts";
 
 function createWrapper(queryClient: QueryClient) {
+	// biome-ignore lint/correctness/noComponentHookFactories: test helper binding per-test QueryClient
 	return function Wrapper({ children }: { children: ReactNode }) {
 		return createElement(
 			QueryClientProvider,

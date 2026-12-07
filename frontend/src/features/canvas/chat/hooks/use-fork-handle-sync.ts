@@ -123,6 +123,7 @@ export function useForkHandleSync({
 		}
 	}, [branchId, recomputeForkHandlePositions, updateNodeInternals]);
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: re-sync handle positions when forkSourceMessageIds changes
 	useLayoutEffect(() => {
 		syncForkHandlePositions();
 	}, [forkSourceMessageIds, syncForkHandlePositions]);
