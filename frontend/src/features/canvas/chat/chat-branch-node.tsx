@@ -19,6 +19,7 @@ import {
 
 import { MessageResponse } from "#/components/ai-elements/message.tsx";
 import { ChatBranchHeader } from "#/features/canvas/chat/chat-branch-header.tsx";
+import type { ForkSpawnEvent } from "#/features/canvas/chat/chat-canvas-context.tsx";
 import { useCtrlWheelCanvasZoom } from "#/features/canvas/chat/hooks/use-ctrl-wheel-canvas-zoom.ts";
 import { useForkHandleSync } from "#/features/canvas/chat/hooks/use-fork-handle-sync.ts";
 import {
@@ -32,6 +33,7 @@ import {
 	type ForkHandlePosition,
 	forkHandlePositionStyle,
 } from "#/features/canvas/chat/lib/fork-handle-clamp.ts";
+import { Composer } from "#/features/canvas/composer.tsx";
 import {
 	CHAT_NODE_H,
 	CHAT_NODE_MAX_H,
@@ -40,8 +42,10 @@ import {
 	CHAT_NODE_MIN_W,
 	CHAT_NODE_W,
 } from "#/features/canvas/constants.ts";
-import { Composer } from "#/features/canvas/composer.tsx";
-import { ForkButton } from "#/features/canvas/fork-button.tsx";
+import {
+	ForkButton,
+	type ForkSuccessPayload,
+} from "#/features/canvas/fork-button.tsx";
 import type { useActiveBranch } from "#/features/canvas/hooks/use-active-branch.ts";
 import { useMessageStream } from "#/features/canvas/hooks/use-message-stream.ts";
 import { MergeBlockMessage } from "#/features/canvas/merge-block.tsx";
@@ -66,7 +70,9 @@ export type ChatBranchNodeExtraProps = {
 	setActiveBranchId?: ReturnType<typeof useActiveBranch>["setActiveBranchId"];
 	onFocusBranch?: (branchId: number) => void;
 	onNavigateToChild?: (childBranchId: number) => void;
-	onForkSuccess?: (childBranchId: number) => void;
+	onForkSuccess?: (event: ForkSpawnEvent) => void;
+	shouldAutoFocusComposer?: boolean;
+	onComposerFocused?: (branchId: number) => void;
 	onToggleExpand?: (branchId: number) => void;
 	onNodeResize?: (branchId: number, params: ResizeParams) => void;
 	onNodeResizeEnd?: (branchId: number, params: ResizeParams) => void;
@@ -125,6 +131,7 @@ function ChatMessageBubble({
 	setActiveBranchId,
 	onForkSuccess,
 	registerForkBubbleRef,
+	getNodeRootRect,
 }: {
 	message: MessageSummary;
 	isForkSource: boolean;
@@ -136,10 +143,12 @@ function ChatMessageBubble({
 	branchId?: number;
 	isStreaming?: boolean;
 	setActiveBranchId?: ReturnType<typeof useActiveBranch>["setActiveBranchId"];
-	onForkSuccess?: (childBranchId: number) => void;
+	onForkSuccess?: (event: ForkSpawnEvent) => void;
 	registerForkBubbleRef?: (messageId: string, el: HTMLElement | null) => void;
+	getNodeRootRect?: () => DOMRect | null;
 }) {
 	const [pickerOpen, setPickerOpen] = useState(false);
+	const bubbleRef = useRef<HTMLDivElement | null>(null);
 	const isUser = message.role === "user";
 
 	if (message.kind === "merge_block") {
@@ -155,9 +164,26 @@ function ChatMessageBubble({
 	const showForkButton =
 		!readOnly &&
 		message.role === "assistant" &&
+		message.kind !== "merge_block" &&
 		threadId !== undefined &&
 		branchId !== undefined &&
 		setActiveBranchId !== undefined;
+
+	const handleForkSuccess = (payload: ForkSuccessPayload) => {
+		let sourceMessageOffsetY: number | undefined;
+		const bubbleEl = bubbleRef.current;
+		const rootRect = getNodeRootRect?.() ?? null;
+		if (bubbleEl !== null && rootRect !== null) {
+			const bubbleRect = bubbleEl.getBoundingClientRect();
+			if (bubbleRect.height > 0 && rootRect.height > 0) {
+				sourceMessageOffsetY = Math.max(0, bubbleRect.top - rootRect.top);
+			}
+		}
+		onForkSuccess?.({
+			...payload,
+			sourceMessageOffsetY,
+		});
+	};
 
 	const handleForkNavigate = (event: MouseEvent<HTMLElement>) => {
 		event.stopPropagation();
@@ -180,6 +206,7 @@ function ChatMessageBubble({
 		>
 			<div
 				ref={(el) => {
+					bubbleRef.current = el;
 					if (showForkPort) {
 						registerForkBubbleRef?.(message.id, el);
 					}
@@ -229,7 +256,7 @@ function ChatMessageBubble({
 					sourceMessageId={message.id}
 					isStreaming={isStreaming}
 					setActiveBranchId={setActiveBranchId}
-					onSuccess={onForkSuccess}
+					onSuccess={handleForkSuccess}
 				/>
 			) : null}
 		</div>
@@ -269,12 +296,15 @@ function ChatBranchNodeComponent({
 	onFocusBranch,
 	onNavigateToChild,
 	onForkSuccess,
+	shouldAutoFocusComposer = false,
+	onComposerFocused,
 	onToggleExpand,
 	onNodeResize,
 	onNodeResizeEnd,
 }: NodeProps & { data: ChatBranchNodeData } & ChatBranchNodeExtraProps) {
 	const scrollRef = useRef<HTMLDivElement>(null);
 	const nodeRootRef = useRef<HTMLDivElement>(null);
+	const composerTextareaRef = useRef<HTMLTextAreaElement>(null);
 	const isNearBottomRef = useRef(true);
 
 	const stream = useMessageStream(data.branchId, threadId);
@@ -371,12 +401,29 @@ function ChatBranchNodeComponent({
 	);
 
 	const handleForkSuccess = useCallback(
-		(childBranchId: number) => {
+		(event: ForkSpawnEvent) => {
 			refreshNodeInternals();
-			onForkSuccess?.(childBranchId);
+			onForkSuccess?.(event);
 		},
 		[onForkSuccess, refreshNodeInternals],
 	);
+
+	const getNodeRootRect = useCallback(
+		() => nodeRootRef.current?.getBoundingClientRect() ?? null,
+		[],
+	);
+
+	useEffect(() => {
+		if (!shouldAutoFocusComposer) {
+			return;
+		}
+		const textarea = composerTextareaRef.current;
+		if (textarea === null || textarea.disabled) {
+			return;
+		}
+		textarea.focus();
+		onComposerFocused?.(data.branchId);
+	}, [data.branchId, onComposerFocused, shouldAutoFocusComposer]);
 
 	const handleResize = useCallback(
 		(_event: ResizeDragEvent, params: ResizeParams) => {
@@ -537,6 +584,7 @@ function ChatBranchNodeComponent({
 												setActiveBranchId={setActiveBranchId}
 												onForkSuccess={handleForkSuccess}
 												registerForkBubbleRef={registerForkBubbleRef}
+												getNodeRootRect={getNodeRootRect}
 											/>
 										</div>
 									);
@@ -588,6 +636,7 @@ function ChatBranchNodeComponent({
 							onSend={handleSend}
 							disabled={streamLocked}
 							isStreaming={stream.isStreaming}
+							textareaRef={composerTextareaRef}
 						/>
 					</div>
 				</div>

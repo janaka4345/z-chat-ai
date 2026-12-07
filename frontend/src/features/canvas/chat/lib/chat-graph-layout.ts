@@ -1,6 +1,9 @@
-import { Graph, layout } from "@dagrejs/dagre";
 import { type Edge, type Node, Position } from "@xyflow/react";
 import { forkHandleId } from "#/features/canvas/chat/lib/branch-display.ts";
+import {
+	computeTreeAutoArrangeLayout,
+	type SpatialSize,
+} from "#/features/canvas/chat/lib/spatial-layout.ts";
 import {
 	CHAT_NODE_H,
 	CHAT_NODE_W,
@@ -87,69 +90,21 @@ export type ChatBranchNodeDimensionMap = ReadonlyMap<
 	ChatBranchNodeDimension
 >;
 
-export function layoutChatBranchGraph(
-	nodes: Node<ChatBranchNodeData>[],
-	edges: Edge[],
-	direction: "LR" | "TB" = "LR",
-	nodeDimensions?: ChatBranchNodeDimensionMap,
-): { nodes: Node<ChatBranchNodeData>[]; edges: Edge[] } {
-	const graph = new Graph();
-	graph.setDefaultEdgeLabel(() => ({}));
-	graph.setGraph({
-		rankdir: direction,
-		nodesep: 80,
-		ranksep: 120,
-		marginx: 48,
-		marginy: 48,
-	});
-
-	for (const node of nodes) {
-		const dims = nodeDimensions?.get(node.id);
-		graph.setNode(node.id, {
-			width: dims?.width ?? CHAT_NODE_W,
-			height: dims?.height ?? CHAT_NODE_H,
-		});
-	}
-	for (const edge of edges) {
-		graph.setEdge(edge.source, edge.target);
-	}
-
-	layout(graph);
-
-	const sourcePosition = direction === "LR" ? Position.Right : Position.Bottom;
-	const targetPosition = direction === "LR" ? Position.Left : Position.Top;
-
-	return {
-		nodes: nodes.map((node) => {
-			const position = graph.node(node.id);
-			const dims = nodeDimensions?.get(node.id);
-			const width = dims?.width ?? CHAT_NODE_W;
-			const height = dims?.height ?? CHAT_NODE_H;
-			return {
-				...node,
-				initialWidth: width,
-				initialHeight: height,
-				position: {
-					x: position.x - width / 2,
-					y: position.y - height / 2,
-				},
-				sourcePosition,
-				targetPosition,
-				draggable: true,
-				dragHandle: `.${CHAT_WINDOW_DRAG_HANDLE_CLASS}`,
-			};
-		}),
-		edges,
-	};
-}
-
-/** Filter → flow elements → dagre layout. */
+/** Filter → flow elements → deterministic left-to-right spatial tree layout. */
 export function layoutVisibleChatBranchGraph(
 	visibleBranches: readonly BranchSummary[],
 	nodeDimensions?: ChatBranchNodeDimensionMap,
 	options?: {
 		allBranches: readonly BranchSummary[];
 		expandedBranchIds: ReadonlySet<number>;
+		sourceMessageOrderByParent?: ReadonlyMap<
+			number,
+			ReadonlyMap<string, number>
+		>;
+		sourceMessageOffsetYByParent?: ReadonlyMap<
+			number,
+			ReadonlyMap<string, number>
+		>;
 	},
 ): { nodes: Node<ChatBranchNodeData>[]; edges: Edge[] } {
 	const collapseOptions = options ?? {
@@ -160,5 +115,39 @@ export function layoutVisibleChatBranchGraph(
 		visibleBranches,
 		collapseOptions,
 	);
-	return layoutChatBranchGraph(nodes, edges, "LR", nodeDimensions);
+
+	const dimensionsByBranchId = new Map<number, SpatialSize>();
+	for (const branch of visibleBranches) {
+		const dims = nodeDimensions?.get(String(branch.id));
+		dimensionsByBranchId.set(branch.id, {
+			width: dims?.width ?? CHAT_NODE_W,
+			height: dims?.height ?? CHAT_NODE_H,
+		});
+	}
+
+	const positions = computeTreeAutoArrangeLayout(visibleBranches, {
+		dimensionsByBranchId,
+		sourceMessageOrderByParent: options?.sourceMessageOrderByParent,
+		sourceMessageOffsetYByParent: options?.sourceMessageOffsetYByParent,
+	});
+
+	return {
+		nodes: nodes.map((node) => {
+			const dims = dimensionsByBranchId.get(node.data.branchId);
+			const width = dims?.width ?? CHAT_NODE_W;
+			const height = dims?.height ?? CHAT_NODE_H;
+			const pos = positions.get(node.data.branchId) ?? { x: 0, y: 0 };
+			return {
+				...node,
+				initialWidth: width,
+				initialHeight: height,
+				position: pos,
+				sourcePosition: Position.Right,
+				targetPosition: Position.Left,
+				draggable: true,
+				dragHandle: `.${CHAT_WINDOW_DRAG_HANDLE_CLASS}`,
+			};
+		}),
+		edges,
+	};
 }

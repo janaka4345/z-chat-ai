@@ -72,7 +72,7 @@ describe("buildChatFlowElements", () => {
 });
 
 describe("layoutVisibleChatBranchGraph", () => {
-	it("positions nodes using 360×480 dagre dimensions", () => {
+	it("positions nodes using 360×480 default dimensions", () => {
 		const { nodes } = layoutVisibleChatBranchGraph(
 			CHAT_TEST_BRANCHES,
 			undefined,
@@ -110,7 +110,7 @@ describe("layoutVisibleChatBranchGraph", () => {
 		expect(new Set(keys).size).toBe(nodes.length);
 	});
 
-	it("uses per-node width map in dagre layout (D-19)", () => {
+	it("uses per-node width map in spatial tree layout (D-19)", () => {
 		const branches = CHAT_TEST_BRANCHES.filter((branch) =>
 			[1, 2, 4].includes(branch.id),
 		);

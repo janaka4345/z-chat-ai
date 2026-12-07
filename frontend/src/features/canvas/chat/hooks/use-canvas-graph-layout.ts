@@ -27,7 +27,7 @@ function topologyKey(
 
 /**
  * Deep module for canvas graph layout: owns depth-collapse filtering,
- * responsive mobile node sizing, Dagre layout, and layoutKey serialization.
+ * responsive mobile node sizing, spatial tree layout, and layoutKey serialization.
  */
 export function useCanvasGraphLayout(
 	allBranches: readonly BranchSummary[],

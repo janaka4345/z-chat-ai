@@ -414,6 +414,68 @@ export function useSubtreeDragAndPersist({
 		[applyNodeResize],
 	);
 
+	const applyBatchPositions = useCallback(
+		(
+			positions: ReadonlyMap<number, XYPosition>,
+			options?: { immediate?: boolean; upsertBranch?: BranchSummary },
+		) => {
+			if (positions.size === 0 && options?.upsertBranch === undefined) {
+				return;
+			}
+			moveSeqRef.current += 1;
+			const seq = moveSeqRef.current;
+
+			setPositionOverrides((prev) => {
+				const merged = new Map(prev);
+				for (const [branchId, pos] of positions) {
+					merged.set(branchId, pos);
+					latestMoveSeqByBranchRef.current.set(branchId, seq);
+				}
+				return merged;
+			});
+
+			const targetThreadId = threadIdRef.current;
+			if (options?.upsertBranch !== undefined && targetThreadId !== undefined) {
+				const created = options.upsertBranch;
+				const pos = positions.get(created.id);
+				const nextBranch: BranchSummary = {
+					...created,
+					...(pos !== undefined ? { pos_x: pos.x, pos_y: pos.y } : {}),
+				};
+				queryClient.setQueryData<BranchSummary[]>(
+					queryKeys.branches(targetThreadId),
+					(previous) => {
+						if (previous === undefined) {
+							return [nextBranch];
+						}
+						if (previous.some((branch) => branch.id === nextBranch.id)) {
+							return previous.map((branch) =>
+								branch.id === nextBranch.id ? nextBranch : branch,
+							);
+						}
+						return [...previous, nextBranch];
+					},
+				);
+			}
+
+			for (const [branchId, pos] of positions) {
+				const existing = pendingUpdatesRef.current.get(branchId);
+				pendingUpdatesRef.current.set(branchId, {
+					...existing,
+					x: pos.x,
+					y: pos.y,
+				});
+			}
+
+			if (options?.immediate) {
+				void flushPendingUpdates();
+			} else {
+				scheduleFlush();
+			}
+		},
+		[flushPendingUpdates, queryClient, scheduleFlush],
+	);
+
 	return {
 		resolvedPositions,
 		resolvedDimensions,
@@ -423,5 +485,6 @@ export function useSubtreeDragAndPersist({
 		onNodeDragStop,
 		onNodeResize,
 		onNodeResizeEnd,
+		applyBatchPositions,
 	};
 }

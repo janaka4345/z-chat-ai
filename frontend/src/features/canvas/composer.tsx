@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useCallback, useState } from "react";
+import { type KeyboardEvent, type Ref, useCallback, useState } from "react";
 
 import { Button } from "#/components/ui/button.tsx";
 import { Textarea } from "#/components/ui/textarea.tsx";
@@ -8,6 +8,7 @@ export type ComposerProps = {
 	onSend: (content: string) => void | Promise<void>;
 	disabled?: boolean;
 	isStreaming?: boolean;
+	textareaRef?: Ref<HTMLTextAreaElement>;
 	className?: string;
 };
 
@@ -15,6 +16,7 @@ export function Composer({
 	onSend,
 	disabled = false,
 	isStreaming = false,
+	textareaRef,
 	className,
 }: ComposerProps) {
 	const [value, setValue] = useState("");
@@ -52,6 +54,7 @@ export function Composer({
 			data-slot="composer"
 		>
 			<Textarea
+				ref={textareaRef}
 				value={value}
 				onChange={(event) => setValue(event.target.value)}
 				onKeyDown={handleKeyDown}

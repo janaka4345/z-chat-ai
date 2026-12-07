@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { GitForkIcon, Loader2Icon } from "lucide-react";
+import { GitForkIcon, Loader2Icon, LockIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "#/components/ui/button.tsx";
@@ -12,11 +12,18 @@ import {
 import type { useActiveBranch } from "#/features/canvas/hooks/use-active-branch.ts";
 import {
 	ApiClientError,
+	type BranchSummary,
 	type ForkRequestBody,
 	forkBranch,
 } from "#/lib/api-client.ts";
 import { queryKeys } from "#/lib/query-keys.ts";
 import { cn } from "#/lib/utils.ts";
+
+export type ForkSuccessPayload = {
+	branch: BranchSummary;
+	parentBranchId: number;
+	sourceMessageId: string;
+};
 
 type ForkButtonProps = {
 	branchId: number;
@@ -24,7 +31,7 @@ type ForkButtonProps = {
 	sourceMessageId: string;
 	isStreaming: boolean;
 	setActiveBranchId: ReturnType<typeof useActiveBranch>["setActiveBranchId"];
-	onSuccess?: (childBranchId: number) => void;
+	onSuccess?: (payload: ForkSuccessPayload) => void;
 };
 
 export function ForkButton({
@@ -39,15 +46,19 @@ export function ForkButton({
 
 	const mutation = useMutation({
 		mutationFn: (body: ForkRequestBody) => forkBranch(branchId, body),
-		onSuccess: async (result) => {
-			await queryClient.invalidateQueries({
-				queryKey: queryKeys.branches(threadId),
-			});
-			await queryClient.invalidateQueries({
-				queryKey: queryKeys.messages(branchId),
+		onSuccess: (result) => {
+			onSuccess?.({
+				branch: result.branch,
+				parentBranchId: branchId,
+				sourceMessageId,
 			});
 			setActiveBranchId(result.branch.id);
-			onSuccess?.(result.branch.id);
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.branches(threadId),
+			});
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.messages(branchId),
+			});
 		},
 		onError: (error: Error) => {
 			if (!(error instanceof ApiClientError) || error.status !== 409) {
@@ -92,10 +103,12 @@ export function ForkButton({
 			size="icon-sm"
 			variant="ghost"
 			aria-label="Fork this reply into a new branch"
+			title={tooltipText}
 			disabled={disabled}
+			data-stream-locked={isStreaming ? "true" : "false"}
 			className={cn(
 				"opacity-0 transition-opacity group-hover/bubble:opacity-100 group-focus-within/bubble:opacity-100",
-				mutation.isPending && "opacity-100",
+				(mutation.isPending || isStreaming) && "opacity-100",
 			)}
 			onClick={() => {
 				mutation.mutate({
@@ -106,6 +119,8 @@ export function ForkButton({
 		>
 			{mutation.isPending ? (
 				<Loader2Icon className="size-4 animate-spin" aria-hidden />
+			) : isStreaming ? (
+				<LockIcon className="size-3.5 text-[#5C6B7A]" aria-hidden />
 			) : (
 				<GitForkIcon className="size-4" aria-hidden />
 			)}
