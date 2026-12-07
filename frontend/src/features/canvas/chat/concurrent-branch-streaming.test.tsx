@@ -68,14 +68,12 @@ vi.mock("@xyflow/react", async (importOriginal) => {
 import { AppShell } from "#/features/canvas/app-shell.tsx";
 import {
 	CHAT_TEST_MESSAGES,
+	type ControlledStream,
+	createControlledStream,
 	makeChatTestBranch,
 	makeChatTestMessage,
 } from "#/features/canvas/chat/lib/test-fixtures.ts";
-import type {
-	BranchSummary,
-	MessageSummary,
-	StreamEvent,
-} from "#/lib/api-client.ts";
+import type { BranchSummary, MessageSummary } from "#/lib/api-client.ts";
 
 const FIXTURE_THREAD_ID = "00000000-0000-4000-8000-000000000099";
 
@@ -165,64 +163,6 @@ function mockDesktopViewport() {
 		removeListener: vi.fn(),
 		dispatchEvent: vi.fn(),
 	})) as typeof window.matchMedia;
-}
-
-type ControlledStream = {
-	branchId: number;
-	content: string;
-	signal?: AbortSignal;
-	push: (event: StreamEvent) => void;
-	finish: () => void;
-};
-
-function createControlledStream(
-	branchId: number,
-	content: string,
-	signal?: AbortSignal,
-): {
-	iterator: AsyncGenerator<StreamEvent, void, void>;
-	control: ControlledStream;
-} {
-	const queue: StreamEvent[] = [];
-	let resolver: (() => void) | null = null;
-	let done = false;
-
-	const wake = () => {
-		const fn = resolver;
-		resolver = null;
-		fn?.();
-	};
-
-	const control: ControlledStream = {
-		branchId,
-		content,
-		signal,
-		push(event) {
-			queue.push(event);
-			wake();
-		},
-		finish() {
-			done = true;
-			wake();
-		},
-	};
-
-	async function* generator(): AsyncGenerator<StreamEvent, void, void> {
-		while (true) {
-			if (queue.length > 0) {
-				yield queue.shift()!;
-				continue;
-			}
-			if (done) {
-				return;
-			}
-			await new Promise<void>((resolve) => {
-				resolver = resolve;
-			});
-		}
-	}
-
-	return { iterator: generator(), control };
 }
 
 function RouterHarness() {
@@ -372,11 +312,7 @@ describe("06: independent concurrent per-branch streaming", () => {
 						...(messagesByBranch.get(branchId) ?? []),
 						userMsg,
 					]);
-					const { iterator, control } = createControlledStream(
-						branchId,
-						content,
-						options?.signal,
-					);
+					const { iterator, control } = createControlledStream(options?.signal);
 					const list = streamsByBranch.get(branchId) ?? [];
 					list.push(control);
 					streamsByBranch.set(branchId, list);
@@ -422,7 +358,7 @@ describe("06: independent concurrent per-branch streaming", () => {
 		});
 		expect(rootStream.signal?.aborted).toBe(false);
 
-		// Simulate dragging window 2 and panning the canvas
+		// Simulate dragging window 2 and panning the canvas viewport
 		act(() => {
 			capturedDragHandlers.onNodeDragStart?.(
 				{ altKey: false },
@@ -437,6 +373,18 @@ describe("06: independent concurrent per-branch streaming", () => {
 				{ id: "2", position: { x: 520, y: 80 }, data: { branchId: 2 } },
 			);
 		});
+		// Pan the canvas via minimap navigation (fitView) and viewport pan
+		fitViewSpy.mockClear();
+		fireEvent.click(screen.getByTestId("minimap-node-2"));
+		await waitFor(() => {
+			expect(fitViewSpy).toHaveBeenCalledWith(
+				expect.objectContaining({ nodes: [{ id: "2" }] }),
+			);
+		});
+		await act(async () => {
+			await setViewportSpy({ x: -1200, y: -600, zoom: 1 });
+		});
+		expect(currentViewport.x).toBe(-1200);
 		expect(rootStream.signal?.aborted).toBe(false);
 
 		// Stream tokens into root while branch 2 remains focused

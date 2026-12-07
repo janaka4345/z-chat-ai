@@ -1,4 +1,8 @@
-import type { BranchSummary, MessageSummary } from "#/lib/api-client.ts";
+import type {
+	BranchSummary,
+	MessageSummary,
+	StreamEvent,
+} from "#/lib/api-client.ts";
 
 const FIXTURE_THREAD_ID = "00000000-0000-4000-8000-000000000099";
 
@@ -99,3 +103,63 @@ export const CHAT_TEST_MESSAGES: readonly MessageSummary[] = [
 		"Fork A and Fork B share the same root reply.",
 	),
 ];
+
+export type ControlledStream = {
+	push: (event: StreamEvent) => void;
+	finish: () => void;
+	fail: (error: Error) => void;
+	signal?: AbortSignal;
+};
+
+export function createControlledStream(signal?: AbortSignal): {
+	iterator: AsyncGenerator<StreamEvent, void, void>;
+	control: ControlledStream;
+} {
+	const queue: StreamEvent[] = [];
+	let resolver: (() => void) | null = null;
+	let done = false;
+	let failure: Error | null = null;
+
+	const wake = () => {
+		const fn = resolver;
+		resolver = null;
+		fn?.();
+	};
+
+	const control: ControlledStream = {
+		signal,
+		push(event) {
+			queue.push(event);
+			wake();
+		},
+		finish() {
+			done = true;
+			wake();
+		},
+		fail(error) {
+			failure = error;
+			wake();
+		},
+	};
+
+	async function* generator(): AsyncGenerator<StreamEvent, void, void> {
+		while (true) {
+			const next = queue.shift();
+			if (next !== undefined) {
+				yield next;
+				continue;
+			}
+			if (failure !== null) {
+				throw failure;
+			}
+			if (done) {
+				return;
+			}
+			await new Promise<void>((resolve) => {
+				resolver = resolve;
+			});
+		}
+	}
+
+	return { iterator: generator(), control };
+}

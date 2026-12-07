@@ -278,33 +278,42 @@ async def test_messages_non_owner_forbidden(
     assert response.json()["code"] == "FORBIDDEN"
 
 
+async def _fork_two_siblings(
+    api_client: AsyncClient,
+    root_branch_id: int,
+    source_message_id: Any,
+    prefix: str,
+) -> tuple[int, int]:
+    fork_a_resp = await api_client.post(
+        f"/api/v1/branches/{root_branch_id}/fork",
+        headers=_owner_headers(),
+        json={
+            "source_message_id": str(source_message_id),
+            "client_request_id": f"{prefix}-a",
+        },
+    )
+    fork_b_resp = await api_client.post(
+        f"/api/v1/branches/{root_branch_id}/fork",
+        headers=_owner_headers(),
+        json={
+            "source_message_id": str(source_message_id),
+            "client_request_id": f"{prefix}-b",
+        },
+    )
+    assert fork_a_resp.status_code == 201
+    assert fork_b_resp.status_code == 201
+    return fork_a_resp.json()["branch"]["id"], fork_b_resp.json()["branch"]["id"]
+
+
 @pytest.mark.asyncio
 async def test_concurrent_streaming_across_sibling_branches(
     api_client: AsyncClient,
     db_session: AsyncSession,
 ) -> None:
     _thread, root_branch, seed_message = await seed_thread_with_message(db_session)
-
-    fork_a_resp = await api_client.post(
-        f"/api/v1/branches/{root_branch.id}/fork",
-        headers=_owner_headers(),
-        json={
-            "source_message_id": str(seed_message.id),
-            "client_request_id": "concurrent-stream-fork-a",
-        },
+    branch_a_id, branch_b_id = await _fork_two_siblings(
+        api_client, root_branch.id, seed_message.id, "concurrent-stream-fork"
     )
-    fork_b_resp = await api_client.post(
-        f"/api/v1/branches/{root_branch.id}/fork",
-        headers=_owner_headers(),
-        json={
-            "source_message_id": str(seed_message.id),
-            "client_request_id": "concurrent-stream-fork-b",
-        },
-    )
-    assert fork_a_resp.status_code == 201
-    assert fork_b_resp.status_code == 201
-    branch_a_id = fork_a_resp.json()["branch"]["id"]
-    branch_b_id = fork_b_resp.json()["branch"]["id"]
 
     a_started = asyncio.Event()
     b_started = asyncio.Event()
@@ -385,25 +394,9 @@ async def test_per_branch_stream_lock_and_fork_isolation_across_siblings(
     db_session: AsyncSession,
 ) -> None:
     _thread, root_branch, seed_message = await seed_thread_with_message(db_session)
-
-    fork_a_resp = await api_client.post(
-        f"/api/v1/branches/{root_branch.id}/fork",
-        headers=_owner_headers(),
-        json={
-            "source_message_id": str(seed_message.id),
-            "client_request_id": "iso-fork-a",
-        },
+    branch_a_id, branch_b_id = await _fork_two_siblings(
+        api_client, root_branch.id, seed_message.id, "iso-fork"
     )
-    fork_b_resp = await api_client.post(
-        f"/api/v1/branches/{root_branch.id}/fork",
-        headers=_owner_headers(),
-        json={
-            "source_message_id": str(seed_message.id),
-            "client_request_id": "iso-fork-b",
-        },
-    )
-    branch_a_id = fork_a_resp.json()["branch"]["id"]
-    branch_b_id = fork_b_resp.json()["branch"]["id"]
 
     msg_a = Message(branch_id=branch_a_id, role="assistant", content="branch a reply")
     msg_b = Message(branch_id=branch_b_id, role="assistant", content="branch b reply")

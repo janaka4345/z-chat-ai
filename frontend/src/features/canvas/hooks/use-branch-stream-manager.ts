@@ -101,11 +101,14 @@ export function useBranchStreamManager(threadId: string | undefined) {
 		[],
 	);
 
-	const getBranchStreamState = useCallback(
-		(branchId: number): BranchStreamState =>
-			streamsByBranch.get(branchId) ?? IDLE_BRANCH_STREAM_STATE,
-		[streamsByBranch],
-	);
+	const invalidateBranches = useCallback(() => {
+		if (threadId !== undefined) {
+			return queryClient.invalidateQueries({
+				queryKey: queryKeys.branches(threadId),
+			});
+		}
+		return Promise.resolve();
+	}, [queryClient, threadId]);
 
 	const sendBranchMessage = useCallback(
 		async (branchId: number, content: string) => {
@@ -128,11 +131,7 @@ export function useBranchStreamManager(threadId: string | undefined) {
 				streamError: null,
 			}));
 
-			if (threadId !== undefined) {
-				void queryClient.invalidateQueries({
-					queryKey: queryKeys.branches(threadId),
-				});
-			}
+			void invalidateBranches();
 
 			try {
 				for await (const event of streamBranchMessage(branchId, trimmed, {
@@ -159,11 +158,7 @@ export function useBranchStreamManager(threadId: string | undefined) {
 						await queryClient.invalidateQueries({
 							queryKey: queryKeys.messages(branchId),
 						});
-						if (threadId !== undefined) {
-							await queryClient.invalidateQueries({
-								queryKey: queryKeys.branches(threadId),
-							});
-						}
+						await invalidateBranches();
 					}
 				}
 			} catch (error) {
@@ -179,11 +174,7 @@ export function useBranchStreamManager(threadId: string | undefined) {
 					streamError: message,
 				}));
 				toast.error(message);
-				if (threadId !== undefined) {
-					void queryClient.invalidateQueries({
-						queryKey: queryKeys.branches(threadId),
-					});
-				}
+				void invalidateBranches();
 			} finally {
 				if (controllersRef.current.get(branchId) === abortController) {
 					controllersRef.current.delete(branchId);
@@ -194,20 +185,15 @@ export function useBranchStreamManager(threadId: string | undefined) {
 						isStreaming: false,
 						streamingText: "",
 					}));
-					if (threadId !== undefined) {
-						void queryClient.invalidateQueries({
-							queryKey: queryKeys.branches(threadId),
-						});
-					}
+					void invalidateBranches();
 				}
 			}
 		},
-		[queryClient, threadId, updateBranchState],
+		[invalidateBranches, queryClient, updateBranchState],
 	);
 
 	return {
 		streamsByBranch,
-		getBranchStreamState,
 		sendBranchMessage,
 	};
 }

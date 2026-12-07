@@ -4,10 +4,13 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+	type ControlledStream,
+	createControlledStream,
+} from "#/features/canvas/chat/lib/test-fixtures.ts";
+import {
 	IDLE_BRANCH_STREAM_STATE,
 	useBranchStreamManager,
 } from "#/features/canvas/hooks/use-branch-stream-manager.ts";
-import type { StreamEvent } from "#/lib/api-client.ts";
 
 vi.mock("sonner", () => ({
 	toast: {
@@ -15,65 +18,6 @@ vi.mock("sonner", () => ({
 		success: vi.fn(),
 	},
 }));
-
-type ControlledStream = {
-	push: (event: StreamEvent) => void;
-	finish: () => void;
-	fail: (error: Error) => void;
-	signal?: AbortSignal;
-};
-
-function createControlledStream(signal?: AbortSignal): {
-	iterator: AsyncGenerator<StreamEvent, void, void>;
-	control: ControlledStream;
-} {
-	const queue: StreamEvent[] = [];
-	let resolver: (() => void) | null = null;
-	let done = false;
-	let failure: Error | null = null;
-
-	const wake = () => {
-		const fn = resolver;
-		resolver = null;
-		fn?.();
-	};
-
-	const control: ControlledStream = {
-		signal,
-		push(event) {
-			queue.push(event);
-			wake();
-		},
-		finish() {
-			done = true;
-			wake();
-		},
-		fail(error) {
-			failure = error;
-			wake();
-		},
-	};
-
-	async function* generator(): AsyncGenerator<StreamEvent, void, void> {
-		while (true) {
-			if (queue.length > 0) {
-				yield queue.shift()!;
-				continue;
-			}
-			if (failure !== null) {
-				throw failure;
-			}
-			if (done) {
-				return;
-			}
-			await new Promise<void>((resolve) => {
-				resolver = resolve;
-			});
-		}
-	}
-
-	return { iterator: generator(), control };
-}
 
 let activeQueryClient: QueryClient;
 
@@ -124,9 +68,10 @@ describe("useBranchStreamManager", () => {
 			wrapper: QueryWrapper,
 		});
 
-		expect(result.current.getBranchStreamState(1)).toBe(
-			IDLE_BRANCH_STREAM_STATE,
-		);
+		const stateOf = (branchId: number) =>
+			result.current.streamsByBranch.get(branchId) ?? IDLE_BRANCH_STREAM_STATE;
+
+		expect(stateOf(1)).toBe(IDLE_BRANCH_STREAM_STATE);
 
 		let send1Promise!: Promise<void>;
 		let send2Promise!: Promise<void>;
@@ -160,14 +105,10 @@ describe("useBranchStreamManager", () => {
 		});
 
 		await waitFor(() => {
-			expect(result.current.getBranchStreamState(1).isStreaming).toBe(true);
-			expect(result.current.getBranchStreamState(1).streamingText).toBe(
-				"Alpha ",
-			);
-			expect(result.current.getBranchStreamState(2).isStreaming).toBe(true);
-			expect(result.current.getBranchStreamState(2).streamingText).toBe(
-				"Beta ",
-			);
+			expect(stateOf(1).isStreaming).toBe(true);
+			expect(stateOf(1).streamingText).toBe("Alpha ");
+			expect(stateOf(2).isStreaming).toBe(true);
+			expect(stateOf(2).streamingText).toBe("Beta ");
 		});
 
 		// Complete branch 1 with warning while branch 2 keeps streaming
@@ -184,14 +125,12 @@ describe("useBranchStreamManager", () => {
 			await send1Promise;
 		});
 
-		expect(result.current.getBranchStreamState(1).isStreaming).toBe(false);
-		expect(result.current.getBranchStreamState(1).streamingText).toBe("");
-		expect(result.current.getBranchStreamState(1).streamWarning).toBe(
-			"Context summarized for branch 1",
-		);
-		expect(result.current.getBranchStreamState(2).isStreaming).toBe(true);
-		expect(result.current.getBranchStreamState(2).streamingText).toBe("Beta ");
-		expect(result.current.getBranchStreamState(2).streamWarning).toBeNull();
+		expect(stateOf(1).isStreaming).toBe(false);
+		expect(stateOf(1).streamingText).toBe("");
+		expect(stateOf(1).streamWarning).toBe("Context summarized for branch 1");
+		expect(stateOf(2).isStreaming).toBe(true);
+		expect(stateOf(2).streamingText).toBe("Beta ");
+		expect(stateOf(2).streamWarning).toBeNull();
 
 		// Complete branch 2 with error
 		act(() => {
@@ -207,11 +146,9 @@ describe("useBranchStreamManager", () => {
 			await send2Promise;
 		});
 
-		expect(result.current.getBranchStreamState(2).isStreaming).toBe(false);
-		expect(result.current.getBranchStreamState(2).streamError).toBe(
-			"Stream interrupted on branch 2",
-		);
-		expect(result.current.getBranchStreamState(1).streamError).toBeNull();
+		expect(stateOf(2).isStreaming).toBe(false);
+		expect(stateOf(2).streamError).toBe("Stream interrupted on branch 2");
+		expect(stateOf(1).streamError).toBeNull();
 	});
 
 	it("aborts active streams on thread change and unmount", async () => {
@@ -236,9 +173,9 @@ describe("useBranchStreamManager", () => {
 		// Switching to a different thread aborts prior thread streams
 		rerender({ threadId: "thread-2" });
 		expect(stream1.signal?.aborted).toBe(true);
-		expect(result.current.getBranchStreamState(1)).toBe(
-			IDLE_BRANCH_STREAM_STATE,
-		);
+		expect(
+			result.current.streamsByBranch.get(1) ?? IDLE_BRANCH_STREAM_STATE,
+		).toBe(IDLE_BRANCH_STREAM_STATE);
 
 		// Start a new stream on thread-2, then unmount
 		act(() => {
