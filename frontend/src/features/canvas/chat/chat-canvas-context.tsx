@@ -26,7 +26,7 @@ export type ChatCanvasContextValue = {
 	onNavigateToBranch: (branchId: number) => void;
 	onForkSuccess: (event: ForkSpawnEvent) => void;
 	onComposerFocused: (branchId: number) => void;
-	onToggleExpand: (branchId: number) => void;
+	onToggleCollapse: (branchId: number) => void;
 	onNodeResize: (branchId: number, params: ResizeParams) => void;
 	onNodeResizeEnd: (branchId: number, params: ResizeParams) => void;
 	onForkClampsChange: (

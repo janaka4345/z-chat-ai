@@ -141,7 +141,7 @@ function ChatBranchNodeWithContext(
 		onNavigateToBranch,
 		onForkSuccess,
 		onComposerFocused,
-		onToggleExpand,
+		onToggleCollapse,
 		onNodeResize,
 		onNodeResizeEnd,
 		onForkClampsChange,
@@ -192,7 +192,7 @@ function ChatBranchNodeWithContext(
 			onForkSuccess={onForkSuccess}
 			shouldAutoFocusComposer={pendingFocusBranchId === props.data.branchId}
 			onComposerFocused={onComposerFocused}
-			onToggleExpand={onToggleExpand}
+			onToggleCollapse={onToggleCollapse}
 			onNodeResize={onNodeResize}
 			onNodeResizeEnd={onNodeResizeEnd}
 			onForkClampsChange={onForkClampsChange}
@@ -240,7 +240,7 @@ function ChatBranchCanvasViewport({
 		}
 	}, [threadId]);
 
-	const onToggleExpand = useCallback((branchId: number) => {
+	const onToggleCollapse = useCallback((branchId: number) => {
 		setCollapseState((prev) =>
 			toggleBranchCollapse(branchId, allBranchesRef.current, prev),
 		);
@@ -437,7 +437,7 @@ function ChatBranchCanvasViewport({
 			onNavigateToBranch: navigateToBranch,
 			onForkSuccess: handleForkSuccess,
 			onComposerFocused: handleComposerFocused,
-			onToggleExpand,
+			onToggleCollapse,
 			onNodeResize,
 			onNodeResizeEnd,
 			onForkClampsChange: handleForkClampsChange,
@@ -456,7 +456,7 @@ function ChatBranchCanvasViewport({
 			navigateToBranch,
 			onNodeResize,
 			onNodeResizeEnd,
-			onToggleExpand,
+			onToggleCollapse,
 			pendingFocusBranchId,
 			registerMessageScrollHandler,
 			resolvedDimensions,

@@ -68,16 +68,17 @@ const branches: BranchSummary[] = [
 
 describe("useCanvasGraphLayout", () => {
 	it("filters collapsed depth-2 branches and lays out visible nodes", () => {
+		const initial = createInitialCollapseState();
 		const { result, rerender } = renderHook(
-			({ expanded }: { expanded: ReadonlySet<number> }) =>
-				useCanvasGraphLayout(branches, 1, expanded),
-			{ initialProps: { expanded: new Set<number>() as ReadonlySet<number> } },
+			({ collapseState }: { collapseState: SubtreeCollapseState }) =>
+				useCanvasGraphLayout(branches, 1, collapseState),
+			{ initialProps: { collapseState: initial } },
 		);
 
 		expect(result.current.nodes.map((n) => n.id)).toEqual(["1", "2", "3"]);
 		expect(result.current.edges).toHaveLength(2);
 
-		rerender({ expanded: new Set([3]) });
+		rerender({ collapseState: toggleBranchCollapse(3, branches, initial) });
 
 		expect(result.current.nodes.map((n) => n.id)).toEqual(["1", "2", "3", "4"]);
 		expect(result.current.edges).toHaveLength(3);

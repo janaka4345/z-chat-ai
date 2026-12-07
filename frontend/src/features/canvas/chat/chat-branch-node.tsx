@@ -83,7 +83,7 @@ export type ChatBranchNodeExtraProps = {
 	onForkSuccess?: (event: ForkSpawnEvent) => void;
 	shouldAutoFocusComposer?: boolean;
 	onComposerFocused?: (branchId: number) => void;
-	onToggleExpand?: (branchId: number) => void;
+	onToggleCollapse?: (branchId: number) => void;
 	onNodeResize?: (branchId: number, params: ResizeParams) => void;
 	onNodeResizeEnd?: (branchId: number, params: ResizeParams) => void;
 	onForkClampsChange?: (
@@ -325,7 +325,7 @@ function ChatBranchNodeComponent({
 	onForkSuccess,
 	shouldAutoFocusComposer = false,
 	onComposerFocused,
-	onToggleExpand,
+	onToggleCollapse,
 	onNodeResize,
 	onNodeResizeEnd,
 	onForkClampsChange,
@@ -494,9 +494,9 @@ function ChatBranchNodeComponent({
 		[data.branchId, onNodeResizeEnd, refreshNodeInternals],
 	);
 
-	const handleExpandClick = (event: MouseEvent<HTMLButtonElement>) => {
+	const handleToggleCollapseClick = (event: MouseEvent<HTMLButtonElement>) => {
 		event.stopPropagation();
-		onToggleExpand?.(data.branchId);
+		onToggleCollapse?.(data.branchId);
 	};
 
 	return (
@@ -584,7 +584,7 @@ function ChatBranchNodeComponent({
 						parentBranchId={parentBranchId}
 						threadId={threadId}
 						streamLocked={streamLocked}
-						onExpandClick={handleExpandClick}
+						onToggleCollapseClick={handleToggleCollapseClick}
 						onMerged={(parentId) => setActiveBranchId?.(parentId)}
 					/>
 

@@ -13,26 +13,10 @@ export type SubtreeCollapseState = {
 	expandedBranchIds: ReadonlySet<number>;
 };
 
-export type CollapseStateInput = SubtreeCollapseState | ReadonlySet<number>;
-
-const EMPTY_SET: ReadonlySet<number> = new Set<number>();
-
 export function createInitialCollapseState(): SubtreeCollapseState {
 	return {
 		collapsedBranchIds: new Set<number>(),
 		expandedBranchIds: new Set<number>(),
-	};
-}
-
-function normalizeCollapseState(
-	input: CollapseStateInput,
-): SubtreeCollapseState {
-	if ("collapsedBranchIds" in input) {
-		return input;
-	}
-	return {
-		collapsedBranchIds: EMPTY_SET,
-		expandedBranchIds: input,
 	};
 }
 
@@ -143,9 +127,8 @@ function isBranchCollapsedWithIndex<T extends CollapseBranchNode>(
 export function isBranchCollapsed<T extends CollapseBranchNode>(
 	branch: T,
 	allBranches: readonly T[],
-	collapseState: CollapseStateInput,
+	state: SubtreeCollapseState,
 ): boolean {
-	const state = normalizeCollapseState(collapseState);
 	const { childrenByParentId } = buildTreeIndex(allBranches);
 	return isBranchCollapsedWithIndex(branch, childrenByParentId, state);
 }
@@ -153,9 +136,8 @@ export function isBranchCollapsed<T extends CollapseBranchNode>(
 export function countCollapsedDescendants<T extends CollapseBranchNode>(
 	branch: T,
 	allBranches: readonly T[],
-	collapseState: CollapseStateInput,
+	state: SubtreeCollapseState,
 ): number {
-	const state = normalizeCollapseState(collapseState);
 	const { childrenByParentId } = buildTreeIndex(allBranches);
 	if (!isBranchCollapsedWithIndex(branch, childrenByParentId, state)) {
 		return 0;
@@ -263,9 +245,8 @@ export function ensureBranchAncestorsExpanded<T extends CollapseBranchNode>(
 
 export function filterBranchesForCollapse<T extends CollapseBranchNode>(
 	branches: readonly T[],
-	collapseState: CollapseStateInput,
+	state: SubtreeCollapseState,
 ): T[] {
-	const state = normalizeCollapseState(collapseState);
 	const { parentIdByBranchId, childrenByParentId } = buildTreeIndex(branches);
 
 	const collapsedIds = new Set<number>();
@@ -282,18 +263,4 @@ export function filterBranchesForCollapse<T extends CollapseBranchNode>(
 		}
 		return true;
 	});
-}
-
-export function branchHasCollapsedDescendants<
-	T extends {
-		id: number;
-		path: string;
-		parent_branch_id: number | null;
-	},
->(
-	branch: T,
-	allBranches: readonly T[],
-	collapseState: CollapseStateInput,
-): boolean {
-	return isBranchCollapsed(branch, allBranches, collapseState);
 }

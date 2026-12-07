@@ -53,7 +53,7 @@ export type ChatBranchHeaderProps = {
 	parentBranchId: number | null;
 	threadId?: string;
 	streamLocked: boolean;
-	onExpandClick: (event: MouseEvent<HTMLButtonElement>) => void;
+	onToggleCollapseClick: (event: MouseEvent<HTMLButtonElement>) => void;
 	onMerged: (parentBranchId: number) => void;
 };
 
@@ -69,9 +69,12 @@ export function ChatBranchHeader({
 	parentBranchId,
 	threadId,
 	streamLocked,
-	onExpandClick,
+	onToggleCollapseClick,
 	onMerged,
 }: ChatBranchHeaderProps) {
+	const toggleLabel = hasCollapsedChildren
+		? "Expand nested branches"
+		: "Collapse nested branches";
 	const collapsedCountLabel = `${collapsedDescendantCount} ${collapsedDescendantCount === 1 ? "branch" : "branches"}`;
 	const showMetadataRow =
 		forkOrigin !== null ||
@@ -138,8 +141,8 @@ export function ChatBranchHeader({
 							type="button"
 							data-testid="collapsed-branch-count-badge"
 							aria-label={`Expand ${collapsedCountLabel}`}
-							onClick={onExpandClick}
-							className="nodrag nopan inline-flex items-center gap-1 rounded-full border border-[#0D9488]/30 bg-[#F0FDFA] px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums leading-[1.4] text-[#0F766E] transition-colors hover:border-[#0D9488] hover:bg-[#CCFBF1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D9488]"
+							onClick={onToggleCollapseClick}
+							className="nodrag nopan inline-flex items-center gap-1 rounded-full border border-[#0D9488]/30 bg-[#0D9488]/10 px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums leading-[1.4] text-[#0F766E] transition-colors hover:border-[#0D9488] hover:bg-[#0D9488]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D9488]"
 						>
 							<ChevronRightIcon className="size-3 shrink-0" aria-hidden />
 							<span>{collapsedCountLabel}</span>
@@ -153,18 +156,10 @@ export function ChatBranchHeader({
 					type="button"
 					data-testid="branch-collapse-toggle"
 					className="nodrag nopan absolute right-2 top-2 flex min-h-11 min-w-11 items-center justify-center rounded-md text-[#5C6B7A] transition-colors hover:bg-[#F4F5F7] hover:text-[#0F1419] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D9488]"
-					aria-label={
-						hasCollapsedChildren
-							? "Expand nested branches"
-							: "Collapse nested branches"
-					}
+					aria-label={toggleLabel}
 					aria-expanded={!hasCollapsedChildren}
-					title={
-						hasCollapsedChildren
-							? "Expand nested branches"
-							: "Collapse nested branches"
-					}
-					onClick={onExpandClick}
+					title={toggleLabel}
+					onClick={onToggleCollapseClick}
 				>
 					{hasCollapsedChildren ? (
 						<ChevronRightIcon className="size-4" aria-hidden />

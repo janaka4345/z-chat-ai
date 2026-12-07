@@ -16,23 +16,19 @@ import {
 	useMobileChatLayout,
 } from "#/features/canvas/hooks/use-mobile-chat-layout.ts";
 import {
-	type CollapseStateInput,
 	filterBranchesForCollapse,
+	type SubtreeCollapseState,
 } from "#/features/canvas/lib/depth-collapse.ts";
 import type { BranchSummary } from "#/lib/api-client.ts";
 
 function topologyKey(
 	branches: readonly BranchSummary[],
-	collapseState: CollapseStateInput,
+	collapseState: SubtreeCollapseState,
 ): string {
 	const ids = branches
 		.map((branch) => branch.id)
 		.sort((a, b) => a - b)
 		.join(",");
-	if (!("collapsedBranchIds" in collapseState)) {
-		const expanded = [...collapseState].sort((a, b) => a - b).join(",");
-		return `${ids}||${expanded}`;
-	}
 	const collapsed = [...collapseState.collapsedBranchIds]
 		.sort((a, b) => a - b)
 		.join(",");
@@ -50,7 +46,7 @@ function topologyKey(
 export function useCanvasGraphLayout(
 	allBranches: readonly BranchSummary[],
 	activeBranchId: number | undefined,
-	collapseState: CollapseStateInput,
+	collapseState: SubtreeCollapseState,
 ) {
 	const isMobileLayout = useMobileChatLayout();
 	const [viewportWidth, setViewportWidth] = useState(
@@ -146,7 +142,7 @@ export function useCanvasGraphLayout(
 			allBranches,
 			collapseState,
 		});
-	}, [allBranches, collapseState, layoutKey, nodeDimensions, visibleBranches]);
+	}, [allBranches, collapseState, nodeDimensions, visibleBranches]);
 
 	return {
 		nodes,

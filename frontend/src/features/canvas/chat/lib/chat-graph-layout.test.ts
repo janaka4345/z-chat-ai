@@ -10,10 +10,11 @@ import {
 	makeChatTestBranch,
 } from "#/features/canvas/chat/lib/test-fixtures.ts";
 import { CHAT_NODE_H, CHAT_NODE_W } from "#/features/canvas/constants.ts";
+import { createInitialCollapseState } from "#/features/canvas/lib/depth-collapse.ts";
 
 const collapseOptions = {
 	allBranches: CHAT_TEST_BRANCHES,
-	expandedBranchIds: new Set<number>(),
+	collapseState: createInitialCollapseState(),
 };
 
 describe("buildChatFlowElements", () => {
@@ -64,7 +65,7 @@ describe("buildChatFlowElements", () => {
 		const rootOnly = [makeChatTestBranch(1, null, "root")];
 		const { edges } = buildChatFlowElements(rootOnly, {
 			allBranches: rootOnly,
-			expandedBranchIds: new Set<number>(),
+			collapseState: createInitialCollapseState(),
 		});
 
 		expect(edges).toHaveLength(0);
@@ -78,7 +79,7 @@ describe("layoutVisibleChatBranchGraph", () => {
 			undefined,
 			{
 				allBranches: CHAT_TEST_BRANCHES,
-				expandedBranchIds: new Set<number>(),
+				collapseState: createInitialCollapseState(),
 			},
 		);
 
@@ -100,7 +101,7 @@ describe("layoutVisibleChatBranchGraph", () => {
 			undefined,
 			{
 				allBranches: CHAT_TEST_BRANCHES,
-				expandedBranchIds: new Set<number>(),
+				collapseState: createInitialCollapseState(),
 			},
 		);
 		const keys = nodes.map(
@@ -126,7 +127,7 @@ describe("layoutVisibleChatBranchGraph", () => {
 
 		const layoutOpts = {
 			allBranches: branches,
-			expandedBranchIds: new Set<number>(),
+			collapseState: createInitialCollapseState(),
 		};
 		const desktop = layoutVisibleChatBranchGraph(
 			branches,

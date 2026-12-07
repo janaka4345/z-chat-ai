@@ -31,7 +31,10 @@ describe("filterBranchesForCollapse", () => {
 			{ id: 4, path: "1.1.1.1" },
 		];
 
-		const visible = filterBranchesForCollapse(branches, new Set());
+		const visible = filterBranchesForCollapse(
+			branches,
+			createInitialCollapseState(),
+		);
 
 		expect(CANVAS_COLLAPSE_DEPTH).toBe(3);
 		expect(visible.map((branch) => branch.id)).toEqual([1, 2, 3]);
@@ -45,14 +48,18 @@ describe("filterBranchesForCollapse", () => {
 			{ id: 4, path: "1.1.1.1" },
 		];
 
-		const visible = filterBranchesForCollapse(branches, new Set([3]));
+		const expandedState = ensureBranchExpanded(3, createInitialCollapseState());
+		const visible = filterBranchesForCollapse(branches, expandedState);
 
 		expect(visible.map((branch) => branch.id)).toEqual([1, 2, 3, 4]);
 	});
 
 	it("handles synthetic 120-node fixture without throwing", () => {
 		const branches = buildSyntheticBranchTree(120);
-		const visible = filterBranchesForCollapse(branches, new Set());
+		const visible = filterBranchesForCollapse(
+			branches,
+			createInitialCollapseState(),
+		);
 
 		expect(branches).toHaveLength(120);
 		expect(visible.length).toBeGreaterThan(0);

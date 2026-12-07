@@ -16,9 +16,10 @@ import {
 } from "#/features/canvas/constants.ts";
 import {
 	branchHasChildren,
-	branchHasCollapsedDescendants,
-	type CollapseStateInput,
 	countCollapsedDescendants,
+	createInitialCollapseState,
+	isBranchCollapsed,
+	type SubtreeCollapseState,
 } from "#/features/canvas/lib/depth-collapse.ts";
 import type { BranchSummary } from "#/lib/api-client.ts";
 
@@ -43,16 +44,12 @@ export function buildChatFlowElements(
 	branches: readonly BranchSummary[],
 	options: {
 		allBranches: readonly BranchSummary[];
-		collapseState?: CollapseStateInput;
-		expandedBranchIds?: ReadonlySet<number>;
+		collapseState: SubtreeCollapseState;
 	},
 ): {
 	nodes: Node<ChatBranchNodeData>[];
 	edges: ChatBranchFlowEdge[];
 } {
-	const collapseInput: CollapseStateInput =
-		options.collapseState ?? options.expandedBranchIds ?? new Set<number>();
-
 	const nodes: Node<ChatBranchNodeData>[] = branches.map((branch) => ({
 		id: String(branch.id),
 		type: CHAT_BRANCH_NODE_TYPE,
@@ -62,15 +59,15 @@ export function buildChatFlowElements(
 			path: branch.path,
 			title: branchTitle(branch.path),
 			hasChildren: branchHasChildren(branch, options.allBranches),
-			hasCollapsedChildren: branchHasCollapsedDescendants(
+			hasCollapsedChildren: isBranchCollapsed(
 				branch,
 				options.allBranches,
-				collapseInput,
+				options.collapseState,
 			),
 			collapsedDescendantCount: countCollapsedDescendants(
 				branch,
 				options.allBranches,
-				collapseInput,
+				options.collapseState,
 			),
 		},
 	}));
@@ -132,8 +129,7 @@ export function layoutVisibleChatBranchGraph(
 	nodeDimensions?: ChatBranchNodeDimensionMap,
 	options?: {
 		allBranches: readonly BranchSummary[];
-		collapseState?: CollapseStateInput;
-		expandedBranchIds?: ReadonlySet<number>;
+		collapseState: SubtreeCollapseState;
 		sourceMessageOrderByParent?: ReadonlyMap<
 			number,
 			ReadonlyMap<string, number>
@@ -146,7 +142,7 @@ export function layoutVisibleChatBranchGraph(
 ): { nodes: Node<ChatBranchNodeData>[]; edges: ChatBranchFlowEdge[] } {
 	const collapseOptions = options ?? {
 		allBranches: visibleBranches,
-		expandedBranchIds: new Set<number>(),
+		collapseState: createInitialCollapseState(),
 	};
 	const { nodes, edges } = buildChatFlowElements(
 		visibleBranches,
