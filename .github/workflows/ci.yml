@@ -60,3 +60,20 @@ jobs:
         env:
           DATABASE_URL: postgresql+psycopg://zchat:zchat_dev_password@127.0.0.1:5432/zchat
           TEST_DATABASE_URL: postgresql+psycopg://zchat:zchat_dev_password@127.0.0.1:5432/zchat
+
+  migrate-prod:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [backend]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+      - run: uv sync --no-dev
+      - run: uv run alembic upgrade head
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
