@@ -205,9 +205,8 @@ export function LandingFooterSection() {
 				<div className="mx-auto flex max-w-[1120px] flex-col items-start justify-between gap-4 px-4 text-xs text-[#5C6B7A] sm:flex-row sm:items-center sm:px-6 lg:px-8 dark:text-[#94A3B8]">
 					<div className="flex items-center gap-2">
 						<span className="font-serif text-sm font-semibold text-[#0F1419] dark:text-[#E8EAEF]">
-							Branching Chat Canvas
+							Z Chat AI
 						</span>
-						<span className="font-mono text-[11px]">z-chat-ai</span>
 					</div>
 
 					<div className="flex flex-wrap items-center gap-5">
