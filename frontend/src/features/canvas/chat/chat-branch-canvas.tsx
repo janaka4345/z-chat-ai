@@ -61,6 +61,13 @@ import {
 	IDLE_BRANCH_STREAM_STATE,
 	useBranchStreamManager,
 } from "#/features/canvas/hooks/use-branch-stream-manager.ts";
+import {
+	createInitialCollapseState,
+	ensureBranchAncestorsExpanded,
+	ensureBranchExpanded,
+	type SubtreeCollapseState,
+	toggleBranchCollapse,
+} from "#/features/canvas/lib/depth-collapse.ts";
 import { type BranchSummary, listThreadBranches } from "#/lib/api-client.ts";
 import { queryKeys } from "#/lib/query-keys.ts";
 import { cn } from "#/lib/utils.ts";
@@ -208,14 +215,8 @@ function ChatBranchCanvasViewport({
 	activeBranchId,
 	onActiveBranchChange,
 	branchesOverride,
-	expandedBranchIds,
-	onToggleExpand,
-	onEnsureBranchExpanded,
 	canvasContainerRef,
 }: ChatBranchCanvasProps & {
-	expandedBranchIds: ReadonlySet<number>;
-	onToggleExpand: (branchId: number) => void;
-	onEnsureBranchExpanded: (branchId: number) => void;
 	canvasContainerRef: RefObject<HTMLDivElement | null>;
 }) {
 	const branchesQuery = useQuery({
@@ -225,6 +226,30 @@ function ChatBranchCanvasViewport({
 	});
 
 	const allBranches = branchesOverride ?? branchesQuery.data ?? [];
+	const allBranchesRef = useRef(allBranches);
+	allBranchesRef.current = allBranches;
+
+	const [collapseState, setCollapseState] = useState<SubtreeCollapseState>(
+		createInitialCollapseState,
+	);
+	const prevCollapseThreadIdRef = useRef(threadId);
+	useEffect(() => {
+		if (prevCollapseThreadIdRef.current !== threadId) {
+			prevCollapseThreadIdRef.current = threadId;
+			setCollapseState(createInitialCollapseState());
+		}
+	}, [threadId]);
+
+	const onToggleExpand = useCallback((branchId: number) => {
+		setCollapseState((prev) =>
+			toggleBranchCollapse(branchId, allBranchesRef.current, prev),
+		);
+	}, []);
+
+	const onEnsureBranchExpanded = useCallback((branchId: number) => {
+		setCollapseState((prev) => ensureBranchExpanded(branchId, prev));
+	}, []);
+
 	const {
 		nodes,
 		edges,
@@ -232,7 +257,8 @@ function ChatBranchCanvasViewport({
 		isMobileLayout,
 		activeMobileNodeWidth,
 		visibleBranches,
-	} = useCanvasGraphLayout(allBranches, activeBranchId, expandedBranchIds);
+		allBranchFallbackPositions,
+	} = useCanvasGraphLayout(allBranches, activeBranchId, collapseState);
 
 	const { fitView } = useReactFlow();
 	const updateNodeInternals = useUpdateNodeInternals();
@@ -266,6 +292,9 @@ function ChatBranchCanvasViewport({
 
 	const navigateToBranch = useCallback(
 		(branchId: number) => {
+			setCollapseState((prev) =>
+				ensureBranchAncestorsExpanded(branchId, allBranchesRef.current, prev),
+			);
 			onActiveBranchChange(branchId);
 			fitViewToBranch(branchId);
 		},
@@ -309,12 +338,14 @@ function ChatBranchCanvasViewport({
 	useActiveBranchAncestorPrefetch(activeBranchId, allBranches);
 
 	const fallbackPositions = useMemo(() => {
-		const map = new Map<number, XYPosition>();
+		const map = new Map<number, XYPosition>(allBranchFallbackPositions);
 		for (const node of nodes) {
-			map.set(node.data.branchId, node.position);
+			if (!map.has(node.data.branchId)) {
+				map.set(node.data.branchId, node.position);
+			}
 		}
 		return map;
-	}, [nodes]);
+	}, [allBranchFallbackPositions, nodes]);
 
 	const mobileWidthOverride = useMemo(
 		() => ({
@@ -539,32 +570,6 @@ function ChatBranchCanvasViewport({
 
 export function ChatBranchCanvas(props: ChatBranchCanvasProps) {
 	const canvasContainerRef = useRef<HTMLDivElement>(null);
-	const [expandedBranchIds, setExpandedBranchIds] = useState<Set<number>>(
-		() => new Set(),
-	);
-
-	const onToggleExpand = useCallback((branchId: number) => {
-		setExpandedBranchIds((prev) => {
-			const next = new Set(prev);
-			if (next.has(branchId)) {
-				next.delete(branchId);
-			} else {
-				next.add(branchId);
-			}
-			return next;
-		});
-	}, []);
-
-	const onEnsureBranchExpanded = useCallback((branchId: number) => {
-		setExpandedBranchIds((prev) => {
-			if (prev.has(branchId)) {
-				return prev;
-			}
-			const next = new Set(prev);
-			next.add(branchId);
-			return next;
-		});
-	}, []);
 
 	return (
 		<div
@@ -576,9 +581,6 @@ export function ChatBranchCanvas(props: ChatBranchCanvasProps) {
 				<ReactFlowProvider>
 					<ChatBranchCanvasViewport
 						{...props}
-						expandedBranchIds={expandedBranchIds}
-						onToggleExpand={onToggleExpand}
-						onEnsureBranchExpanded={onEnsureBranchExpanded}
 						canvasContainerRef={canvasContainerRef}
 					/>
 				</ReactFlowProvider>

@@ -577,7 +577,9 @@ function ChatBranchNodeComponent({
 						title={data.title}
 						path={data.path}
 						forkOrigin={forkOrigin}
+						hasChildren={data.hasChildren}
 						hasCollapsedChildren={data.hasCollapsedChildren}
+						collapsedDescendantCount={data.collapsedDescendantCount}
 						showMergeBack={showMergeBack}
 						parentBranchId={parentBranchId}
 						threadId={threadId}

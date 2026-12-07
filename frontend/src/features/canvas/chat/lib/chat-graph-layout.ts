@@ -14,7 +14,12 @@ import {
 	CHAT_NODE_W,
 	CHAT_WINDOW_DRAG_HANDLE_CLASS,
 } from "#/features/canvas/constants.ts";
-import { branchHasCollapsedDescendants } from "#/features/canvas/lib/depth-collapse.ts";
+import {
+	branchHasChildren,
+	branchHasCollapsedDescendants,
+	type CollapseStateInput,
+	countCollapsedDescendants,
+} from "#/features/canvas/lib/depth-collapse.ts";
 import type { BranchSummary } from "#/lib/api-client.ts";
 
 export const CHAT_BRANCH_NODE_TYPE = "chatBranch" as const;
@@ -23,7 +28,9 @@ export type ChatBranchNodeData = {
 	branchId: number;
 	path: string;
 	title: string;
+	hasChildren: boolean;
 	hasCollapsedChildren: boolean;
+	collapsedDescendantCount: number;
 };
 
 function branchTitle(path: string): string {
@@ -36,12 +43,16 @@ export function buildChatFlowElements(
 	branches: readonly BranchSummary[],
 	options: {
 		allBranches: readonly BranchSummary[];
-		expandedBranchIds: ReadonlySet<number>;
+		collapseState?: CollapseStateInput;
+		expandedBranchIds?: ReadonlySet<number>;
 	},
 ): {
 	nodes: Node<ChatBranchNodeData>[];
 	edges: ChatBranchFlowEdge[];
 } {
+	const collapseInput: CollapseStateInput =
+		options.collapseState ?? options.expandedBranchIds ?? new Set<number>();
+
 	const nodes: Node<ChatBranchNodeData>[] = branches.map((branch) => ({
 		id: String(branch.id),
 		type: CHAT_BRANCH_NODE_TYPE,
@@ -50,10 +61,16 @@ export function buildChatFlowElements(
 			branchId: branch.id,
 			path: branch.path,
 			title: branchTitle(branch.path),
+			hasChildren: branchHasChildren(branch, options.allBranches),
 			hasCollapsedChildren: branchHasCollapsedDescendants(
 				branch,
 				options.allBranches,
-				options.expandedBranchIds,
+				collapseInput,
+			),
+			collapsedDescendantCount: countCollapsedDescendants(
+				branch,
+				options.allBranches,
+				collapseInput,
 			),
 		},
 	}));
@@ -115,7 +132,8 @@ export function layoutVisibleChatBranchGraph(
 	nodeDimensions?: ChatBranchNodeDimensionMap,
 	options?: {
 		allBranches: readonly BranchSummary[];
-		expandedBranchIds: ReadonlySet<number>;
+		collapseState?: CollapseStateInput;
+		expandedBranchIds?: ReadonlySet<number>;
 		sourceMessageOrderByParent?: ReadonlyMap<
 			number,
 			ReadonlyMap<string, number>

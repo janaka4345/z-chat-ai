@@ -2,6 +2,11 @@ import { renderHook } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { useCanvasGraphLayout } from "#/features/canvas/chat/hooks/use-canvas-graph-layout.ts";
+import {
+	createInitialCollapseState,
+	type SubtreeCollapseState,
+	toggleBranchCollapse,
+} from "#/features/canvas/lib/depth-collapse.ts";
 import type { BranchSummary } from "#/lib/api-client.ts";
 
 beforeAll(() => {
@@ -76,5 +81,38 @@ describe("useCanvasGraphLayout", () => {
 
 		expect(result.current.nodes.map((n) => n.id)).toEqual(["1", "2", "3", "4"]);
 		expect(result.current.edges).toHaveLength(3);
+	});
+
+	it("exposes two-way collapse metadata and fallback positions for collapsed descendants", () => {
+		const initial = createInitialCollapseState();
+		const { result, rerender } = renderHook(
+			({ collapseState }: { collapseState: SubtreeCollapseState }) =>
+				useCanvasGraphLayout(branches, 1, collapseState),
+			{ initialProps: { collapseState: initial } },
+		);
+
+		// Initially branch 3 (depth 3) is auto-collapsed with 1 hidden descendant (4)
+		const node3Initial = result.current.nodes.find((n) => n.id === "3");
+		expect(node3Initial?.data.hasChildren).toBe(true);
+		expect(node3Initial?.data.hasCollapsedChildren).toBe(true);
+		expect(node3Initial?.data.collapsedDescendantCount).toBe(1);
+
+		// Collapsed branch 4 still has a fallback position for drag translation
+		expect(result.current.allBranchFallbackPositions.get(4)).toBeDefined();
+
+		// Collapsing branch 1 hides 2, 3, and 4 (count = 3)
+		const collapsedRoot = toggleBranchCollapse(1, branches, initial);
+		rerender({ collapseState: collapsedRoot });
+
+		expect(result.current.nodes.map((n) => n.id)).toEqual(["1"]);
+		expect(result.current.edges).toHaveLength(0);
+		expect(result.current.nodes[0]?.data).toMatchObject({
+			hasChildren: true,
+			hasCollapsedChildren: true,
+			collapsedDescendantCount: 3,
+		});
+		expect(result.current.allBranchFallbackPositions.get(2)).toBeDefined();
+		expect(result.current.allBranchFallbackPositions.get(3)).toBeDefined();
+		expect(result.current.allBranchFallbackPositions.get(4)).toBeDefined();
 	});
 });
