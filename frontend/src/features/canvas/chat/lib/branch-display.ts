@@ -15,8 +15,11 @@ export type DisplaySegment = {
 	inherited: boolean;
 };
 
-export function forkHandleId(messageId: string): string {
-	return `fork-${messageId}`;
+export function forkHandleId(
+	messageId: string,
+	side: "left" | "right" = "right",
+): string {
+	return `fork-${messageId}-${side}`;
 }
 
 export function getChildrenByForkMessage(

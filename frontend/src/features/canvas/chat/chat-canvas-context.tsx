@@ -1,6 +1,7 @@
 import type { ResizeParams } from "@xyflow/react";
 import { createContext, useContext } from "react";
 
+import type { BubbleClamp } from "#/features/canvas/chat/lib/fork-handle-clamp.ts";
 import type { WindowDimensions } from "#/features/canvas/chat/lib/window-dimensions.ts";
 import type { ForkSuccessPayload } from "#/features/canvas/fork-button.tsx";
 import type { BranchSummary } from "#/lib/api-client.ts";
@@ -8,6 +9,8 @@ import type { BranchSummary } from "#/lib/api-client.ts";
 export type ForkSpawnEvent = ForkSuccessPayload & {
 	sourceMessageOffsetY?: number;
 };
+
+export type MessageScrollHandler = (messageId: string) => boolean;
 
 export type ChatCanvasContextValue = {
 	threadId?: string;
@@ -23,6 +26,18 @@ export type ChatCanvasContextValue = {
 	onToggleExpand: (branchId: number) => void;
 	onNodeResize: (branchId: number, params: ResizeParams) => void;
 	onNodeResizeEnd: (branchId: number, params: ResizeParams) => void;
+	onForkClampsChange: (
+		branchId: number,
+		clamps: ReadonlyMap<string, BubbleClamp>,
+	) => void;
+	registerMessageScrollHandler: (
+		branchId: number,
+		handler: MessageScrollHandler | null,
+	) => void;
+	onScrollToForkSource: (
+		parentBranchId: number,
+		sourceMessageId: string,
+	) => void;
 };
 
 export const ChatCanvasContext = createContext<ChatCanvasContextValue | null>(

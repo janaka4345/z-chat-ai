@@ -9,9 +9,20 @@ import {
 } from "react";
 
 import {
+	type BubbleClamp,
 	computeForkHandlePosition,
 	type ForkHandlePosition,
 } from "#/features/canvas/chat/lib/fork-handle-clamp.ts";
+
+function prefersReducedMotion(): boolean {
+	if (
+		typeof window === "undefined" ||
+		typeof window.matchMedia !== "function"
+	) {
+		return false;
+	}
+	return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
 
 export type UseForkHandleSyncOptions = {
 	branchId: number;
@@ -19,6 +30,8 @@ export type UseForkHandleSyncOptions = {
 	nodeRootRef: RefObject<HTMLDivElement | null>;
 	forkSourceMessageIds: string[];
 	syncDeps: unknown[];
+	getCanvasZoom?: () => number;
+	onClampsChange?: (clamps: ReadonlyMap<string, BubbleClamp>) => void;
 	onScroll?: () => void;
 };
 
@@ -32,6 +45,8 @@ export function useForkHandleSync({
 	nodeRootRef,
 	forkSourceMessageIds,
 	syncDeps,
+	getCanvasZoom,
+	onClampsChange,
 	onScroll,
 }: UseForkHandleSyncOptions) {
 	const forkBubbleRefs = useRef<Map<string, HTMLElement>>(new Map());
@@ -41,6 +56,10 @@ export function useForkHandleSync({
 	>(new Map());
 	const forkHandlePositionsRef = useRef(forkHandlePositions);
 	forkHandlePositionsRef.current = forkHandlePositions;
+
+	const lastReportedClampsRef = useRef<Map<string, BubbleClamp>>(new Map());
+	const onClampsChangeRef = useRef(onClampsChange);
+	onClampsChangeRef.current = onClampsChange;
 
 	const registerForkBubbleRef = useCallback(
 		(messageId: string, el: HTMLElement | null) => {
@@ -60,12 +79,28 @@ export function useForkHandleSync({
 			return false;
 		}
 
+		const zoom = getCanvasZoom?.() ?? 1;
 		const next = new Map<string, ForkHandlePosition>();
+		const nextClamps = new Map<string, BubbleClamp>();
 		for (const [messageId, bubbleEl] of forkBubbleRefs.current) {
-			next.set(
-				messageId,
-				computeForkHandlePosition(bubbleEl, scrollEl, nodeEl),
-			);
+			const pos = computeForkHandlePosition(bubbleEl, scrollEl, nodeEl, zoom);
+			next.set(messageId, pos);
+			nextClamps.set(messageId, pos.clamp);
+		}
+
+		const prevClamps = lastReportedClampsRef.current;
+		let clampsChanged = prevClamps.size !== nextClamps.size;
+		if (!clampsChanged) {
+			for (const [messageId, clamp] of nextClamps) {
+				if (prevClamps.get(messageId) !== clamp) {
+					clampsChanged = true;
+					break;
+				}
+			}
+		}
+		if (clampsChanged) {
+			lastReportedClampsRef.current = nextClamps;
+			onClampsChangeRef.current?.(nextClamps);
 		}
 
 		const prev = forkHandlePositionsRef.current;
@@ -88,7 +123,7 @@ export function useForkHandleSync({
 			setForkHandlePositions(next);
 		}
 		return changed;
-	}, [nodeRootRef, scrollRef]);
+	}, [getCanvasZoom, nodeRootRef, scrollRef]);
 
 	const syncForkHandlePositions = useCallback(() => {
 		if (recomputeForkHandlePositions()) {
@@ -194,6 +229,48 @@ export function useForkHandleSync({
 		updateNodeInternals,
 	]);
 
+	useEffect(() => {
+		return () => {
+			if (lastReportedClampsRef.current.size > 0) {
+				lastReportedClampsRef.current = new Map();
+				onClampsChangeRef.current?.(new Map());
+			}
+		};
+	}, []);
+
+	const scrollToMessage = useCallback(
+		(messageId: string): boolean => {
+			const scrollEl = scrollRef.current;
+			const bubbleEl = forkBubbleRefs.current.get(messageId);
+			if (scrollEl === null || bubbleEl === undefined) {
+				return false;
+			}
+
+			const scrollRect = scrollEl.getBoundingClientRect();
+			const bubbleRect = bubbleEl.getBoundingClientRect();
+			const rawZoom = getCanvasZoom?.() ?? 1;
+			const zoom = Number.isFinite(rawZoom) && rawZoom > 0 ? rawZoom : 1;
+			const deltaTop = (bubbleRect.top - scrollRect.top) / zoom;
+			const scrollHeight = scrollRect.height / zoom;
+			const bubbleHeight = bubbleRect.height / zoom;
+			const targetScrollTop = Math.max(
+				0,
+				scrollEl.scrollTop + deltaTop - (scrollHeight - bubbleHeight) / 2,
+			);
+			const behavior: ScrollBehavior = prefersReducedMotion()
+				? "auto"
+				: "smooth";
+
+			if (typeof scrollEl.scrollTo === "function") {
+				scrollEl.scrollTo({ top: targetScrollTop, behavior });
+			} else {
+				scrollEl.scrollTop = targetScrollTop;
+			}
+			return true;
+		},
+		[getCanvasZoom, scrollRef],
+	);
+
 	const refreshNodeInternals = useCallback(() => {
 		updateNodeInternals(String(branchId));
 	}, [branchId, updateNodeInternals]);
@@ -202,5 +279,6 @@ export function useForkHandleSync({
 		forkHandlePositions,
 		registerForkBubbleRef,
 		refreshNodeInternals,
+		scrollToMessage,
 	};
 }

@@ -26,13 +26,15 @@ export function computeForkHandleTopPx(
 	bubbleEl: HTMLElement,
 	scrollEl: HTMLElement,
 	nodeEl: HTMLElement,
+	zoom = 1,
 ): number {
+	const safeZoom = Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
 	const nodeRect = nodeEl.getBoundingClientRect();
 	const scrollRect = scrollEl.getBoundingClientRect();
 	const bubbleRect = bubbleEl.getBoundingClientRect();
 
-	const scrollTopPx = scrollRect.top - nodeRect.top;
-	const scrollBottomPx = scrollRect.bottom - nodeRect.top;
+	const scrollTopPx = (scrollRect.top - nodeRect.top) / safeZoom;
+	const scrollBottomPx = (scrollRect.bottom - nodeRect.top) / safeZoom;
 
 	if (bubbleRect.bottom <= scrollRect.top) {
 		return scrollTopPx;
@@ -42,16 +44,18 @@ export function computeForkHandleTopPx(
 	}
 
 	const bubbleCenterY = (bubbleRect.top + bubbleRect.bottom) / 2;
-	return bubbleCenterY - nodeRect.top;
+	const rawTopPx = (bubbleCenterY - nodeRect.top) / safeZoom;
+	return Math.min(scrollBottomPx, Math.max(scrollTopPx, rawTopPx));
 }
 
 export function computeForkHandlePosition(
 	bubbleEl: HTMLElement,
 	scrollEl: HTMLElement,
 	nodeEl: HTMLElement,
+	zoom = 1,
 ): ForkHandlePosition {
 	const clamp = clampBubbleToScrollport(bubbleEl, scrollEl);
-	const topPx = computeForkHandleTopPx(bubbleEl, scrollEl, nodeEl);
+	const topPx = computeForkHandleTopPx(bubbleEl, scrollEl, nodeEl, zoom);
 	return { topPx, clamp };
 }
 

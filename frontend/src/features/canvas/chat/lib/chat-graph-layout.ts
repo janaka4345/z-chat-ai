@@ -1,5 +1,10 @@
-import { type Edge, type Node, Position } from "@xyflow/react";
+import { MarkerType, type Node, Position } from "@xyflow/react";
+import {
+	CHAT_BRANCH_EDGE_TYPE,
+	type ChatBranchFlowEdge,
+} from "#/features/canvas/chat/chat-branch-edge.tsx";
 import { forkHandleId } from "#/features/canvas/chat/lib/branch-display.ts";
+import { headerTargetHandleId } from "#/features/canvas/chat/lib/edge-routing.ts";
 import {
 	computeTreeAutoArrangeLayout,
 	type SpatialSize,
@@ -35,7 +40,7 @@ export function buildChatFlowElements(
 	},
 ): {
 	nodes: Node<ChatBranchNodeData>[];
-	edges: Edge[];
+	edges: ChatBranchFlowEdge[];
 } {
 	const nodes: Node<ChatBranchNodeData>[] = branches.map((branch) => ({
 		id: String(branch.id),
@@ -54,7 +59,7 @@ export function buildChatFlowElements(
 	}));
 
 	const visibleIds = new Set(branches.map((branch) => branch.id));
-	const edges: Edge[] = [];
+	const edges: ChatBranchFlowEdge[] = [];
 
 	for (const branch of branches) {
 		const parentId = branch.parent_branch_id;
@@ -69,11 +74,25 @@ export function buildChatFlowElements(
 		edges.push({
 			id: `${parentId}-${branch.id}-${branch.fork_source_message_id}`,
 			source: String(parentId),
-			sourceHandle: forkHandleId(branch.fork_source_message_id),
+			sourceHandle: forkHandleId(branch.fork_source_message_id, "right"),
 			target: String(branch.id),
-			targetHandle: "target",
-			type: "smoothstep",
+			targetHandle: headerTargetHandleId("left"),
+			type: CHAT_BRANCH_EDGE_TYPE,
+			markerEnd: {
+				type: MarkerType.ArrowClosed,
+				width: 16,
+				height: 16,
+				color: "#94A3B8",
+			},
 			style: { stroke: "#94A3B8", strokeWidth: 2 },
+			data: {
+				parentBranchId: parentId,
+				childBranchId: branch.id,
+				sourceMessageId: branch.fork_source_message_id,
+				sourceSide: "right",
+				targetSide: "left",
+				clamp: "visible",
+			},
 		});
 	}
 
@@ -106,7 +125,7 @@ export function layoutVisibleChatBranchGraph(
 			ReadonlyMap<string, number>
 		>;
 	},
-): { nodes: Node<ChatBranchNodeData>[]; edges: Edge[] } {
+): { nodes: Node<ChatBranchNodeData>[]; edges: ChatBranchFlowEdge[] } {
 	const collapseOptions = options ?? {
 		allBranches: visibleBranches,
 		expandedBranchIds: new Set<number>(),

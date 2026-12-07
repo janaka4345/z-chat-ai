@@ -20,7 +20,10 @@ import {
 
 import { MessageResponse } from "#/components/ai-elements/message.tsx";
 import { ChatBranchHeader } from "#/features/canvas/chat/chat-branch-header.tsx";
-import type { ForkSpawnEvent } from "#/features/canvas/chat/chat-canvas-context.tsx";
+import type {
+	ForkSpawnEvent,
+	MessageScrollHandler,
+} from "#/features/canvas/chat/chat-canvas-context.tsx";
 import { useCtrlWheelCanvasZoom } from "#/features/canvas/chat/hooks/use-ctrl-wheel-canvas-zoom.ts";
 import { useForkHandleSync } from "#/features/canvas/chat/hooks/use-fork-handle-sync.ts";
 import {
@@ -31,6 +34,7 @@ import {
 } from "#/features/canvas/chat/lib/branch-display.ts";
 import type { ChatBranchNodeData } from "#/features/canvas/chat/lib/chat-graph-layout.ts";
 import {
+	type BubbleClamp,
 	type ForkHandlePosition,
 	forkHandlePositionStyle,
 } from "#/features/canvas/chat/lib/fork-handle-clamp.ts";
@@ -77,6 +81,14 @@ export type ChatBranchNodeExtraProps = {
 	onToggleExpand?: (branchId: number) => void;
 	onNodeResize?: (branchId: number, params: ResizeParams) => void;
 	onNodeResizeEnd?: (branchId: number, params: ResizeParams) => void;
+	onForkClampsChange?: (
+		branchId: number,
+		clamps: ReadonlyMap<string, BubbleClamp>,
+	) => void;
+	registerMessageScrollHandler?: (
+		branchId: number,
+		handler: MessageScrollHandler | null,
+	) => void;
 };
 
 function ForkChildPicker({
@@ -309,6 +321,8 @@ function ChatBranchNodeComponent({
 	onToggleExpand,
 	onNodeResize,
 	onNodeResizeEnd,
+	onForkClampsChange,
+	registerMessageScrollHandler,
 }: NodeProps & { data: ChatBranchNodeData } & ChatBranchNodeExtraProps) {
 	const { getViewport } = useReactFlow();
 	const scrollRef = useRef<HTMLDivElement>(null);
@@ -362,21 +376,43 @@ function ChatBranchNodeComponent({
 		isNearBottomRef.current = checkNearBottom();
 	}, [checkNearBottom]);
 
-	const { forkHandlePositions, registerForkBubbleRef, refreshNodeInternals } =
-		useForkHandleSync({
-			branchId: data.branchId,
-			scrollRef,
-			nodeRootRef,
-			forkSourceMessageIds,
-			syncDeps: [
-				childrenByForkMessage,
-				isActive,
-				segments,
-				nodeWidth,
-				nodeHeight,
-			],
-			onScroll: handleScrollNearBottom,
-		});
+	const getCanvasZoom = useCallback(() => getViewport().zoom, [getViewport]);
+
+	const handleClampsChange = useCallback(
+		(clamps: ReadonlyMap<string, BubbleClamp>) => {
+			onForkClampsChange?.(data.branchId, clamps);
+		},
+		[data.branchId, onForkClampsChange],
+	);
+
+	const {
+		forkHandlePositions,
+		registerForkBubbleRef,
+		refreshNodeInternals,
+		scrollToMessage,
+	} = useForkHandleSync({
+		branchId: data.branchId,
+		scrollRef,
+		nodeRootRef,
+		forkSourceMessageIds,
+		syncDeps: [
+			childrenByForkMessage,
+			isActive,
+			segments,
+			nodeWidth,
+			nodeHeight,
+		],
+		getCanvasZoom,
+		onClampsChange: handleClampsChange,
+		onScroll: handleScrollNearBottom,
+	});
+
+	useEffect(() => {
+		registerMessageScrollHandler?.(data.branchId, scrollToMessage);
+		return () => {
+			registerMessageScrollHandler?.(data.branchId, null);
+		};
+	}, [data.branchId, registerMessageScrollHandler, scrollToMessage]);
 
 	useCtrlWheelCanvasZoom(scrollRef);
 
@@ -421,8 +457,6 @@ function ChatBranchNodeComponent({
 		() => nodeRootRef.current?.getBoundingClientRect() ?? null,
 		[],
 	);
-
-	const getCanvasZoom = useCallback(() => getViewport().zoom, [getViewport]);
 
 	useEffect(() => {
 		if (!shouldAutoFocusComposer) {
@@ -493,31 +527,37 @@ function ChatBranchNodeComponent({
 						"ring-2 ring-[#0D9488] ring-offset-2 ring-offset-[#F4F5F7]",
 				)}
 			>
-				<Handle
-					type="target"
-					id="target"
-					position={Position.Left}
-					className="!bg-[#94A3B8]"
-				/>
-
-				{[...forkSourceMessageIds].map((messageId) => {
+				{[...forkSourceMessageIds].flatMap((messageId) => {
 					const position =
 						forkHandlePositions.get(messageId) ??
 						({ topPx: 240, clamp: "visible" } satisfies ForkHandlePosition);
 					const handleStyle = forkHandlePositionStyle(position);
-					return (
+					return [
 						<Handle
-							key={messageId}
+							key={`${messageId}-left`}
 							type="source"
-							id={forkHandleId(messageId)}
-							position={Position.Right}
+							id={forkHandleId(messageId, "left")}
+							position={Position.Left}
+							data-clamp={position.clamp}
 							style={{
 								top: handleStyle.top,
 								transform: handleStyle.transform,
 							}}
-							className="!-right-3 !size-2 !border-[#0D9488] !bg-[#0D9488] opacity-0"
-						/>
-					);
+							className="!-left-1 !size-2 !border-[#0D9488] !bg-[#0D9488] opacity-0"
+						/>,
+						<Handle
+							key={`${messageId}-right`}
+							type="source"
+							id={forkHandleId(messageId, "right")}
+							position={Position.Right}
+							data-clamp={position.clamp}
+							style={{
+								top: handleStyle.top,
+								transform: handleStyle.transform,
+							}}
+							className="!-right-1 !size-2 !border-[#0D9488] !bg-[#0D9488] opacity-0"
+						/>,
+					];
 				})}
 
 				<div

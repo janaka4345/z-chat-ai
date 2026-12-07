@@ -72,6 +72,27 @@ describe("computeForkHandleTopPx", () => {
 		const bubbleEl = mockElement(mockRect(200, 260));
 		expect(computeForkHandleTopPx(bubbleEl, scrollEl, nodeEl)).toBe(230);
 	});
+
+	it("clamps partially visible tall bubble midpoint within scrollport bounds", () => {
+		// Bubble top=60, bottom=140 -> partially visible inside [120, 400], midpoint=100 < 120
+		const partiallyAbove = mockElement(mockRect(60, 140));
+		expect(computeForkHandleTopPx(partiallyAbove, scrollEl, nodeEl)).toBe(120);
+
+		// Bubble top=380, bottom=460 -> partially visible inside [120, 400], midpoint=420 > 400
+		const partiallyBelow = mockElement(mockRect(380, 460));
+		expect(computeForkHandleTopPx(partiallyBelow, scrollEl, nodeEl)).toBe(400);
+	});
+
+	it("divides DOMRect deltas by canvas zoom to return local node pixels", () => {
+		// At zoom 0.5, screen rects are half size: node [0..240], scroll [60..200], bubble [100..130]
+		const zoomedNode = mockElement(mockRect(0, 240));
+		const zoomedScroll = mockElement(mockRect(60, 200));
+		const zoomedBubble = mockElement(mockRect(100, 130));
+
+		expect(
+			computeForkHandleTopPx(zoomedBubble, zoomedScroll, zoomedNode, 0.5),
+		).toBe(230);
+	});
 });
 
 describe("computeForkHandlePosition", () => {
@@ -83,6 +104,36 @@ describe("computeForkHandlePosition", () => {
 		expect(computeForkHandlePosition(bubbleEl, scrollEl, nodeEl)).toEqual({
 			clamp: "below",
 			topPx: 400,
+		});
+	});
+
+	it("treats exact top and bottom scrollport boundaries as clamped", () => {
+		const nodeEl = mockElement(mockRect(0, 480));
+		const scrollEl = mockElement(mockRect(120, 400));
+
+		const touchingTop = mockElement(mockRect(60, 120));
+		expect(computeForkHandlePosition(touchingTop, scrollEl, nodeEl)).toEqual({
+			clamp: "above",
+			topPx: 120,
+		});
+
+		const touchingBottom = mockElement(mockRect(400, 460));
+		expect(computeForkHandlePosition(touchingBottom, scrollEl, nodeEl)).toEqual(
+			{
+				clamp: "below",
+				topPx: 400,
+			},
+		);
+	});
+
+	it("scales topPx by canvas zoom while preserving clamp state", () => {
+		const nodeEl = mockElement(mockRect(0, 240));
+		const scrollEl = mockElement(mockRect(60, 200));
+		const bubbleEl = mockElement(mockRect(20, 50));
+
+		expect(computeForkHandlePosition(bubbleEl, scrollEl, nodeEl, 0.5)).toEqual({
+			clamp: "above",
+			topPx: 120,
 		});
 	});
 });

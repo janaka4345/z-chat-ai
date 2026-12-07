@@ -181,4 +181,103 @@ describe("useForkHandleSync", () => {
 		expect(disconnectMock).toHaveBeenCalled();
 		vi.unstubAllGlobals();
 	});
+
+	it("reports clamp transitions via onClampsChange and scrolls to message via scrollToMessage", () => {
+		const scrollEl = document.createElement("div");
+		const nodeEl = document.createElement("div");
+		const bubbleEl = document.createElement("div");
+		const onClampsChange = vi.fn();
+
+		const scrollToSpy = vi.fn();
+		Object.defineProperty(scrollEl, "scrollTo", {
+			value: scrollToSpy,
+			writable: true,
+		});
+		Object.defineProperty(scrollEl, "scrollTop", {
+			value: 300,
+			writable: true,
+		});
+
+		vi.spyOn(scrollEl, "getBoundingClientRect").mockReturnValue({
+			top: 100,
+			bottom: 400,
+			left: 0,
+			right: 300,
+			width: 300,
+			height: 300,
+			x: 0,
+			y: 100,
+			toJSON: () => ({}),
+		});
+		vi.spyOn(nodeEl, "getBoundingClientRect").mockReturnValue({
+			top: 50,
+			bottom: 500,
+			left: 0,
+			right: 300,
+			width: 300,
+			height: 450,
+			x: 0,
+			y: 50,
+			toJSON: () => ({}),
+		});
+
+		let bubbleTop = 20;
+		vi.spyOn(bubbleEl, "getBoundingClientRect").mockImplementation(() => ({
+			top: bubbleTop,
+			bottom: bubbleTop + 60,
+			left: 10,
+			right: 290,
+			width: 280,
+			height: 60,
+			x: 10,
+			y: bubbleTop,
+			toJSON: () => ({}),
+		}));
+
+		const scrollRef = { current: scrollEl };
+		const nodeRootRef = { current: nodeEl };
+
+		const { result, rerender } = renderHook(
+			({ ids }: { ids: string[] }) =>
+				useForkHandleSync({
+					branchId: 11,
+					scrollRef,
+					nodeRootRef,
+					forkSourceMessageIds: ids,
+					syncDeps: [],
+					onClampsChange,
+				}),
+			{ initialProps: { ids: [] as string[] } },
+		);
+
+		act(() => {
+			result.current.registerForkBubbleRef("msg-clamped", bubbleEl);
+		});
+		rerender({ ids: ["msg-clamped"] });
+
+		expect(onClampsChange).toHaveBeenLastCalledWith(
+			new Map([["msg-clamped", "above"]]),
+		);
+
+		// Scrolling to the message centers it inside scrollEl
+		const didScroll = result.current.scrollToMessage("msg-clamped");
+		expect(didScroll).toBe(true);
+		expect(scrollToSpy).toHaveBeenCalledWith(
+			expect.objectContaining({
+				top: 100, // 300 + (20 - 100) - (300 - 60)/2 = 300 - 80 - 120 = 100
+			}),
+		);
+
+		// Missing message id returns false
+		expect(result.current.scrollToMessage("missing")).toBe(false);
+
+		// Moving bubble back into view reports visible
+		bubbleTop = 180;
+		act(() => {
+			scrollEl.dispatchEvent(new Event("scroll"));
+		});
+		expect(onClampsChange).toHaveBeenLastCalledWith(
+			new Map([["msg-clamped", "visible"]]),
+		);
+	});
 });

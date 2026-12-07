@@ -1,3 +1,4 @@
+import { Handle, Position } from "@xyflow/react";
 import {
 	ChevronRightIcon,
 	GitForkIcon,
@@ -11,6 +12,7 @@ import {
 	TooltipTrigger,
 } from "#/components/ui/tooltip.tsx";
 import type { ForkOriginInfo } from "#/features/canvas/chat/lib/branch-display.ts";
+import { headerTargetHandleId } from "#/features/canvas/chat/lib/edge-routing.ts";
 import { CHAT_WINDOW_DRAG_HANDLE_CLASS } from "#/features/canvas/constants.ts";
 import { MergeBackSection } from "#/features/canvas/merge-back-section.tsx";
 import { cn } from "#/lib/utils.ts";
@@ -67,11 +69,24 @@ export function ChatBranchHeader({
 }: ChatBranchHeaderProps) {
 	return (
 		<header
+			data-testid="chat-branch-header"
 			className={cn(
 				CHAT_WINDOW_DRAG_HANDLE_CLASS,
 				"relative shrink-0 cursor-grab select-none border-b border-[#E2E5EA] px-4 py-3 active:cursor-grabbing",
 			)}
 		>
+			<Handle
+				type="target"
+				id={headerTargetHandleId("left")}
+				position={Position.Left}
+				className="!-left-1 !size-2 !border-[#94A3B8] !bg-[#94A3B8] opacity-0"
+			/>
+			<Handle
+				type="target"
+				id={headerTargetHandleId("right")}
+				position={Position.Right}
+				className="!-right-1 !size-2 !border-[#94A3B8] !bg-[#94A3B8] opacity-0"
+			/>
 			<Tooltip>
 				<TooltipTrigger
 					render={
