@@ -20,6 +20,10 @@ vi.mock("#/features/canvas/canvas-home.tsx", () => ({
 	CanvasHome: () => <div data-testid="canvas-home-mock">Canvas Workspace</div>,
 }));
 
+vi.mock("@tanstack/react-devtools", () => ({
+	TanStackDevtools: () => null,
+}));
+
 function renderAtPath(initialEntry: string) {
 	const queryClient = new QueryClient({
 		defaultOptions: { queries: { retry: false } },
@@ -160,15 +164,20 @@ describe("Landing and Canvas route split", () => {
 		expect(screen.getByText(/buried tangents/i)).toBeTruthy();
 		expect(screen.getByText(/scroll fatigue/i)).toBeTruthy();
 
-		// Workflow section: video pointing to /demo-workflow.mp4 + fallback state + 4 steps
+		// Workflow section: video pointing to /demo-workflow.mp4 + poster while loading + error fallback + 4 steps
 		const video = container.querySelector("video");
 		expect(video).toBeTruthy();
 		const source = video?.querySelector("source");
 		expect(source?.getAttribute("src")).toBe("/demo-workflow.mp4");
 
-		// Trigger video error to verify clean fallback poster state
-		if (video) {
-			fireEvent.error(video);
+		// Poster placeholder is visible immediately while video is loading/missing
+		expect(screen.getByText(/walkthrough recording/i)).toBeTruthy();
+
+		// Hides poster once video data loads, and restores it if source errors
+		if (video && source) {
+			fireEvent.loadedData(video);
+			expect(screen.queryByText(/walkthrough recording/i)).toBeNull();
+			fireEvent.error(source);
 		}
 		expect(screen.getByText(/walkthrough recording/i)).toBeTruthy();
 

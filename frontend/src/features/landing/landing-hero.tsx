@@ -1,7 +1,7 @@
-import { Link } from "@tanstack/react-router";
-import { ArrowDown, ArrowRight } from "lucide-react";
+import { ArrowDown } from "lucide-react";
 
 import { buttonVariants } from "#/components/ui/button.tsx";
+import { OpenCanvasLink } from "#/features/landing/landing-shared.tsx";
 import { cn } from "#/lib/utils.ts";
 
 function BranchingTopologyDiagram() {
@@ -222,16 +222,7 @@ export function LandingHero() {
 					</p>
 
 					<div className="mt-7 flex flex-wrap items-center gap-3">
-						<Link
-							to="/canvas"
-							className={cn(
-								buttonVariants({ size: "lg" }),
-								"h-10 rounded-[6px] bg-[#0D9488] px-5 text-sm font-semibold text-white hover:bg-[#0F766E] dark:bg-[#14B8A6] dark:text-[#0F1419] dark:hover:bg-[#0D9488] dark:hover:text-white",
-							)}
-						>
-							Open Canvas
-							<ArrowRight className="size-4" aria-hidden />
-						</Link>
+						<OpenCanvasLink size="lg" className="h-10 px-5 text-sm" />
 
 						<a
 							href="#workflow"

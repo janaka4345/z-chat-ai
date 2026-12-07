@@ -1,16 +1,11 @@
-import { Link } from "@tanstack/react-router";
-import { ArrowRight, GitBranch, Moon, Sun } from "lucide-react";
+import { GitBranch, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 
-import { buttonVariants } from "#/components/ui/button.tsx";
-import { cn } from "#/lib/utils.ts";
-
-const NAV_LINKS = [
-	{ href: "#why-branching", label: "Why Branching" },
-	{ href: "#workflow", label: "Workflow" },
-	{ href: "#capabilities", label: "Capabilities" },
-] as const;
+import {
+	LANDING_SECTION_LINKS,
+	OpenCanvasLink,
+} from "#/features/landing/landing-shared.tsx";
 
 export function LandingHeader() {
 	const { resolvedTheme, setTheme } = useTheme();
@@ -48,7 +43,7 @@ export function LandingHeader() {
 					aria-label="Landing sections"
 					className="order-3 flex w-full items-center justify-between gap-4 border-t border-[#E2E5EA] pt-2 text-sm text-[#5C6B7A] md:order-2 md:w-auto md:justify-center md:gap-6 md:border-t-0 md:pt-0 dark:border-[#2A3140] dark:text-[#94A3B8]"
 				>
-					{NAV_LINKS.map((item) => (
+					{LANDING_SECTION_LINKS.map((item) => (
 						<a
 							key={item.href}
 							href={item.href}
@@ -73,16 +68,7 @@ export function LandingHeader() {
 						)}
 					</button>
 
-					<Link
-						to="/canvas"
-						className={cn(
-							buttonVariants({ size: "default" }),
-							"rounded-[6px] bg-[#0D9488] px-3.5 text-white hover:bg-[#0F766E] dark:bg-[#14B8A6] dark:text-[#0F1419] dark:hover:bg-[#0D9488] dark:hover:text-white",
-						)}
-					>
-						Open Canvas
-						<ArrowRight className="size-3.5" aria-hidden />
-					</Link>
+					<OpenCanvasLink size="default" className="px-3.5" />
 				</div>
 			</div>
 		</header>

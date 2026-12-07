@@ -25,20 +25,18 @@ function RootLayout() {
 					<Outlet />
 					<Toaster />
 				</TooltipProvider>
-				{import.meta.env.MODE !== "test" ? (
-					<TanStackDevtools
-						config={{
-							position: "bottom-right",
-						}}
-						plugins={[
-							{
-								name: "Tanstack Router",
-								render: <TanStackRouterDevtoolsPanel />,
-							},
-							TanStackQueryDevtools,
-						]}
-					/>
-				) : null}
+				<TanStackDevtools
+					config={{
+						position: "bottom-right",
+					}}
+					plugins={[
+						{
+							name: "Tanstack Router",
+							render: <TanStackRouterDevtoolsPanel />,
+						},
+						TanStackQueryDevtools,
+					]}
+				/>
 			</TanstackQueryProvider>
 		</ThemeProvider>
 	);

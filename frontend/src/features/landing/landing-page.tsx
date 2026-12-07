@@ -4,8 +4,8 @@ import {
 	LandingCapabilitiesSection,
 	LandingFooterSection,
 	LandingProblemSection,
-	LandingWorkflowSection,
 } from "#/features/landing/landing-sections.tsx";
+import { LandingWorkflowSection } from "#/features/landing/landing-workflow.tsx";
 
 export function LandingPage() {
 	return (
