@@ -48,7 +48,7 @@ export function Composer({
 	return (
 		<div
 			className={cn(
-				"flex flex-col gap-2 border-t border-[#E2E5EA] pt-3",
+				"flex flex-col gap-2 border-t border-[#E2E5EA] pt-3 dark:border-[#2A3140]",
 				className,
 			)}
 			data-slot="composer"
@@ -68,7 +68,7 @@ export function Composer({
 					type="button"
 					aria-label="Send message"
 					disabled={inputDisabled || value.trim().length === 0}
-					className="min-h-11 bg-[#0D9488] text-white hover:bg-[#0F766E]"
+					className="min-h-11 bg-[#0D9488] text-white hover:bg-[#0F766E] dark:bg-[#14B8A6] dark:text-[#0F1419] dark:hover:bg-[#0D9488] dark:hover:text-white"
 					onClick={() => void submit()}
 				>
 					Send

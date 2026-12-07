@@ -68,7 +68,7 @@ describe("Landing and Canvas route split", () => {
 		renderAtPath("/");
 
 		expect(
-			await screen.findByRole("heading", { name: /branching chat canvas/i }),
+			await screen.findByRole("heading", { name: /z chat ai/i }),
 		).toBeTruthy();
 		expect(screen.queryByTestId("canvas-home-mock")).toBeNull();
 	});
@@ -149,15 +149,47 @@ describe("Landing and Canvas route split", () => {
 			expect(link.getAttribute("href")).toBe("/canvas");
 		}
 
-		// Hero secondary link & static topology diagram
+		// Hero secondary link & interactive mini-canvas
 		expect(
 			screen
 				.getByRole("link", { name: /see the workflow/i })
 				.getAttribute("href"),
 		).toBe("#workflow");
+
+		const miniCanvas = screen.getByRole("region", {
+			name: /interactive branching canvas preview/i,
+		});
+		expect(miniCanvas).toBeTruthy();
+
+		// Fork spawns #detour-03, Merge back updates merged count, Collapse/Expand toggles subtree, Reset restores
+		fireEvent.click(
+			within(miniCanvas).getByRole("button", { name: /^fork$/i }),
+		);
+		expect(within(miniCanvas).getByText(/HOT index updates/i)).toBeTruthy();
+
+		fireEvent.click(
+			within(miniCanvas).getByRole("button", { name: /merge back to #main/i }),
+		);
+		expect(within(miniCanvas).getByText(/3 branches · 2 merged/i)).toBeTruthy();
+
+		fireEvent.click(
+			within(miniCanvas).getByRole("button", { name: /collapse/i }),
+		);
+		expect(within(miniCanvas).getByText(/subtree collapsed/i)).toBeTruthy();
+
+		fireEvent.click(
+			within(miniCanvas).getByRole("button", { name: /^expand \(/i }),
+		);
 		expect(
-			screen.getByRole("img", { name: /branching topology diagram/i }),
+			within(miniCanvas).getByText(/xmin \/ xmax visibility/i),
 		).toBeTruthy();
+
+		fireEvent.click(
+			within(miniCanvas).getByRole("button", {
+				name: /reset interactive preview/i,
+			}),
+		);
+		expect(within(miniCanvas).getByText(/2 branches · 1 merged/i)).toBeTruthy();
 
 		// Problem section: 3 failure modes
 		expect(screen.getByText(/context pollution/i)).toBeTruthy();

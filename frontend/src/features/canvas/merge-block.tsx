@@ -39,7 +39,7 @@ export function MergeBlockMessage({ message }: MergeBlockMessageProps) {
 				Merged from branch
 			</p>
 			{metadataLine.length > 0 ? (
-				<p className="mb-2 font-mono text-[15px] font-normal tabular-nums leading-[1.5] text-[#5C6B7A]">
+				<p className="mb-2 font-mono text-[15px] font-normal tabular-nums leading-[1.5] text-[#5C6B7A] dark:text-[#94A3B8]">
 					{metadataLine}
 				</p>
 			) : null}

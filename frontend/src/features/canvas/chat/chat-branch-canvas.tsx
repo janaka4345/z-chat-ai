@@ -14,6 +14,7 @@ import {
 	type XYPosition,
 } from "@xyflow/react";
 import { LayoutGridIcon } from "lucide-react";
+import { useTheme } from "next-themes";
 import {
 	type RefObject,
 	useCallback,
@@ -101,7 +102,7 @@ function CanvasBreadcrumbOverlay({
 }: CanvasBreadcrumbOverlayProps) {
 	return (
 		<div
-			className="pointer-events-auto absolute inset-x-0 top-0 z-20 flex h-8 items-center justify-between gap-2 border-b border-[#E2E5EA] bg-[#FFFFFF] px-3"
+			className="pointer-events-auto absolute inset-x-0 top-0 z-20 flex h-8 items-center justify-between gap-2 border-b border-[#E2E5EA] bg-[#FFFFFF] px-3 dark:border-[#2A3140] dark:bg-[#1A1F26]"
 			data-testid="canvas-breadcrumb-overlay"
 		>
 			<BranchBreadcrumbs
@@ -260,6 +261,8 @@ function ChatBranchCanvasViewport({
 		allBranchFallbackPositions,
 	} = useCanvasGraphLayout(allBranches, activeBranchId, collapseState);
 
+	const { resolvedTheme } = useTheme();
+	const isDark = resolvedTheme === "dark";
 	const { fitView } = useReactFlow();
 	const updateNodeInternals = useUpdateNodeInternals();
 	const overviewFitThreadRef = useRef<string | undefined>(undefined);
@@ -510,7 +513,7 @@ function ChatBranchCanvasViewport({
 				</p>
 				<button
 					type="button"
-					className="w-fit text-[15px] font-semibold text-[#0D9488] underline-offset-2 hover:underline"
+					className="w-fit text-[15px] font-semibold text-[#0D9488] underline-offset-2 hover:underline dark:text-[#14B8A6]"
 					onClick={() => void branchesQuery.refetch()}
 				>
 					Try again
@@ -522,10 +525,10 @@ function ChatBranchCanvasViewport({
 	if (displayNodes.length === 0) {
 		return (
 			<div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
-				<h2 className="font-serif text-[24px] font-semibold leading-[1.2] text-[#0F1419]">
+				<h2 className="font-serif text-[24px] font-semibold leading-[1.2] text-[#0F1419] dark:text-[#E8EAEF]">
 					Your branch map
 				</h2>
-				<p className="max-w-md text-[15px] font-normal leading-[1.5] text-[#5C6B7A]">
+				<p className="max-w-md text-[15px] font-normal leading-[1.5] text-[#5C6B7A] dark:text-[#94A3B8]">
 					Fork any assistant reply to explore a detour. Chat nodes appear here
 					as you branch.
 				</p>
@@ -559,9 +562,9 @@ function ChatBranchCanvasViewport({
 					onNodeDragStop={onNodeDragStop}
 					onNodeClick={handleNodeClick}
 					proOptions={{ hideAttribution: true }}
-					className="h-full min-h-0 flex-1 rounded-[10px] bg-[#F4F5F7] pt-8"
+					className="h-full min-h-0 flex-1 rounded-[10px] bg-[#F4F5F7] pt-8 dark:bg-[#12151A]"
 				>
-					<Background color="#E2E5EA" gap={24} />
+					<Background color={isDark ? "#2A3140" : "#E2E5EA"} gap={24} />
 					<CanvasMinimap onBranchSelect={handleMinimapSelect} />
 				</ReactFlow>
 			</div>

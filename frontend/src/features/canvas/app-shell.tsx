@@ -1,5 +1,7 @@
-import { HistoryIcon } from "lucide-react";
+import { GitBranch, HistoryIcon } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+
+import { ThemeToggle } from "#/components/theme-toggle.tsx";
 
 import { Button } from "#/components/ui/button.tsx";
 import {
@@ -72,7 +74,7 @@ export function AppShellLayout({
 	}, [historyOpen]);
 
 	const shellSurface =
-		"rounded-[10px] border border-[#E2E5EA] bg-white p-4 shadow-sm";
+		"rounded-[10px] border border-[#E2E5EA] bg-white p-4 shadow-sm dark:border-[#2A3140] dark:bg-[#1A1F26]";
 
 	const historyPanel = (
 		<nav
@@ -131,12 +133,27 @@ export function AppShellLayout({
 				: "flex flex-col gap-4";
 
 	return (
-		<div
-			className="flex h-dvh flex-col overflow-hidden font-sans text-[15px] leading-normal text-[#0F1419]"
-			style={{ backgroundColor: "#F4F5F7" }}
-		>
+		<div className="flex h-dvh flex-col overflow-hidden bg-[#F4F5F7] font-sans text-[15px] leading-normal text-[#0F1419] dark:bg-[#12151A] dark:text-[#E8EAEF]">
 			<div className="mx-auto flex min-h-0 w-full max-w-[1400px] flex-1 flex-col gap-4 px-6 py-4 lg:px-8 lg:py-6">
-				{mobileToolbar}
+				<div className="flex items-center justify-between gap-3">
+					<div className="flex items-center gap-2">
+						{mobileToolbar}
+						<a
+							href="/"
+							className="inline-flex items-center gap-2 rounded-[6px] px-1.5 py-1 text-[#0F1419] transition-colors hover:text-[#0D9488] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D9488] dark:text-[#E8EAEF] dark:hover:text-[#14B8A6] dark:focus-visible:ring-[#14B8A6]"
+						>
+							<GitBranch
+								className="size-4 text-[#0D9488] dark:text-[#14B8A6]"
+								aria-hidden
+							/>
+							<span className="font-serif text-sm font-semibold tracking-tight">
+								Z Chat AI
+							</span>
+						</a>
+					</div>
+
+					<ThemeToggle />
+				</div>
 
 				<div className={cn("min-h-0 min-w-0 w-full flex-1 gap-6", gridClass)}>
 					{!useOverlayChrome && historyPanel}

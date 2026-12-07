@@ -28,7 +28,7 @@ function secondsUntilRetry(nextRetryAt: string): number {
 function MergeProgress() {
 	return (
 		<p
-			className="flex items-center gap-2 text-[15px] leading-[1.5] text-[#5C6B7A]"
+			className="flex items-center gap-2 text-[15px] leading-[1.5] text-[#5C6B7A] dark:text-[#94A3B8]"
 			role="status"
 			aria-live="polite"
 			aria-busy="true"
@@ -68,15 +68,17 @@ function MergeFailureInline({ event }: { event: MergeEventItem }) {
 	return (
 		<div
 			role="alert"
-			className="flex flex-col gap-2 rounded-md border border-[#DC2626]/30 bg-[#FEF2F2] px-3 py-3"
+			className="flex flex-col gap-2 rounded-md border border-[#DC2626]/30 bg-[#FEF2F2] px-3 py-3 dark:border-[#7F1D1D] dark:bg-[#2A1215]"
 		>
-			<p className="text-[18px] font-semibold leading-[1.25] text-[#0F1419]">
+			<p className="text-[18px] font-semibold leading-[1.25] text-[#0F1419] dark:text-[#E8EAEF]">
 				Merge didn&apos;t complete
 			</p>
-			<p className="text-[15px] leading-[1.5] text-[#5C6B7A]">{errorMessage}</p>
+			<p className="text-[15px] leading-[1.5] text-[#5C6B7A] dark:text-[#94A3B8]">
+				{errorMessage}
+			</p>
 			{secondsLeft !== null && secondsLeft > 0 ? (
 				<p
-					className="text-[15px] leading-[1.5] text-[#5C6B7A]"
+					className="text-[15px] leading-[1.5] text-[#5C6B7A] dark:text-[#94A3B8]"
 					aria-live="polite"
 				>
 					Retrying in {secondsLeft}s…
@@ -96,12 +98,12 @@ export function MergeDlqBanner({
 	return (
 		<div
 			role="status"
-			className="flex flex-col gap-2 rounded-md border border-[#CA8A04]/40 border-l-4 border-l-[#CA8A04] bg-[#FFFBEB] px-3 py-3"
+			className="flex flex-col gap-2 rounded-md border border-[#CA8A04]/40 border-l-4 border-l-[#CA8A04] bg-[#FFFBEB] px-3 py-3 dark:bg-[#1F1B12]"
 		>
-			<p className="text-[18px] font-semibold leading-[1.25] text-[#0F1419]">
+			<p className="text-[18px] font-semibold leading-[1.25] text-[#0F1419] dark:text-[#E8EAEF]">
 				Merge could not be completed
 			</p>
-			<p className="text-[15px] leading-[1.5] text-[#5C6B7A]">
+			<p className="text-[15px] leading-[1.5] text-[#5C6B7A] dark:text-[#94A3B8]">
 				Automatic retries have stopped. Use Try again to enqueue a new merge, or
 				keep working on other branches.
 			</p>

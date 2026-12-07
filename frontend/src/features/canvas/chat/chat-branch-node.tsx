@@ -111,24 +111,24 @@ function ForkChildPicker({
 		// biome-ignore lint/a11y/noStaticElementInteractions: stop click propagation from branch picker popover to canvas
 		// biome-ignore lint/a11y/useKeyWithClickEvents: inner buttons handle keyboard events
 		<div
-			className="nodrag nopan absolute right-0 top-full z-20 mt-1 min-w-[160px] rounded-[8px] border border-[#E2E5EA] bg-white py-1 shadow-md"
+			className="nodrag nopan absolute right-0 top-full z-20 mt-1 min-w-[160px] rounded-[8px] border border-[#E2E5EA] bg-white py-1 shadow-md dark:border-[#2A3140] dark:bg-[#1A1F26]"
 			onClick={(event) => event.stopPropagation()}
 		>
-			<p className="px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wide text-[#5C6B7A]">
+			<p className="px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wide text-[#5C6B7A] dark:text-[#94A3B8]">
 				Open branch
 			</p>
 			{childBranchIds.map((branchId) => (
 				<button
 					key={branchId}
 					type="button"
-					className="flex w-full items-center gap-2 px-3 py-2 text-left text-[14px] text-[#0F1419] hover:bg-[#F4F5F7]"
+					className="flex w-full items-center gap-2 px-3 py-2 text-left text-[14px] text-[#0F1419] hover:bg-[#F4F5F7] dark:text-[#E8EAEF] dark:hover:bg-[#12151A]"
 					onClick={() => {
 						onSelect(branchId);
 						onClose();
 					}}
 				>
 					<GitForkIcon
-						className="size-3.5 shrink-0 text-[#0D9488]"
+						className="size-3.5 shrink-0 text-[#0D9488] dark:text-[#14B8A6]"
 						aria-hidden
 					/>
 					{getBranchTitle(branchId, branches)}
@@ -239,12 +239,12 @@ function ChatMessageBubble({
 					}
 				}}
 				className={cn(
-					"relative max-w-[85%] rounded-[8px] border border-[#E2E5EA] bg-white px-3 py-2 text-[15px] leading-[1.5] text-[#0F1419]",
+					"relative max-w-[85%] rounded-[8px] border border-[#E2E5EA] bg-white px-3 py-2 text-[15px] leading-[1.5] text-[#0F1419] dark:border-[#2A3140] dark:bg-[#12151A] dark:text-[#E8EAEF]",
 					isUser
-						? "border-r-[3px] border-r-[#5C6B7A]"
-						: "border-l-[3px] border-l-[#0D9488]",
+						? "border-r-[3px] border-r-[#5C6B7A] dark:border-r-[#94A3B8]"
+						: "border-l-[3px] border-l-[#0D9488] dark:border-l-[#14B8A6]",
 					showForkPort &&
-						"border-[#0D9488] border-l-[3px] border-l-[#0D9488] pb-5",
+						"border-[#0D9488] border-l-[3px] border-l-[#0D9488] pb-5 dark:border-[#14B8A6] dark:border-l-[#14B8A6]",
 				)}
 			>
 				{isUser ? (
@@ -254,12 +254,12 @@ function ChatMessageBubble({
 				)}
 				{showForkPort ? (
 					<>
-						<span className="pointer-events-none absolute bottom-1 right-2 font-mono text-[9px] font-semibold uppercase tracking-wide text-[#0D9488]">
+						<span className="pointer-events-none absolute bottom-1 right-2 font-mono text-[9px] font-semibold uppercase tracking-wide text-[#0D9488] dark:text-[#14B8A6]">
 							⤳ branched
 						</span>
 						<button
 							type="button"
-							className="nodrag nopan pointer-events-auto absolute -right-3 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-full border border-[#0D9488] bg-white text-[#0D9488] shadow-sm hover:bg-[#F0FDFA]"
+							className="nodrag nopan pointer-events-auto absolute -right-3 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-full border border-[#0D9488] bg-white text-[#0D9488] shadow-sm hover:bg-[#F0FDFA] dark:border-[#14B8A6] dark:bg-[#1A1F26] dark:text-[#14B8A6] dark:hover:bg-[#12151A]"
 							aria-label={`Open branch from this reply (${childBranchIds.length})`}
 							onClick={handleForkNavigate}
 						>
@@ -297,7 +297,7 @@ function MessageListSkeleton() {
 				<div
 					key={`skeleton-${slot}`}
 					className={cn(
-						"h-12 animate-pulse rounded-[8px] bg-[#E2E5EA]",
+						"h-12 animate-pulse rounded-[8px] bg-[#E2E5EA] dark:bg-[#2A3140]",
 						slot % 2 === 0 ? "ml-0 w-[75%]" : "ml-auto w-[65%]",
 					)}
 				/>
@@ -534,9 +534,9 @@ function ChatBranchNodeComponent({
 						: { maxHeight: CHAT_NODE_H }),
 				}}
 				className={cn(
-					"relative flex flex-col overflow-hidden rounded-[10px] border border-[#E2E5EA] bg-white shadow-sm",
+					"relative flex flex-col overflow-hidden rounded-[10px] border border-[#E2E5EA] bg-white shadow-sm dark:border-[#2A3140] dark:bg-[#1A1F26]",
 					isActive &&
-						"ring-2 ring-[#0D9488] ring-offset-2 ring-offset-[#F4F5F7]",
+						"ring-2 ring-[#0D9488] ring-offset-2 ring-offset-[#F4F5F7] dark:ring-[#14B8A6] dark:ring-offset-[#12151A]",
 				)}
 			>
 				{[...forkSourceMessageIds].flatMap((messageId) => {
@@ -603,7 +603,7 @@ function ChatBranchNodeComponent({
 					>
 						{isLoadingMessages ? (
 							<div className="space-y-2">
-								<p className="text-[15px] font-normal leading-[1.5] text-[#5C6B7A]">
+								<p className="text-[15px] font-normal leading-[1.5] text-[#5C6B7A] dark:text-[#94A3B8]">
 									Loading messages…
 								</p>
 								<MessageListSkeleton />
@@ -611,12 +611,12 @@ function ChatBranchNodeComponent({
 						) : null}
 						{!isLoadingMessages && isMessagesError ? (
 							<div className="flex flex-col gap-2 py-2">
-								<p className="text-[15px] font-normal leading-[1.5] text-[#5C6B7A]">
+								<p className="text-[15px] font-normal leading-[1.5] text-[#5C6B7A] dark:text-[#94A3B8]">
 									Couldn&apos;t load messages
 								</p>
 								<button
 									type="button"
-									className="nodrag nopan w-fit text-[15px] font-semibold text-[#0D9488] underline-offset-2 hover:underline"
+									className="nodrag nopan w-fit text-[15px] font-semibold text-[#0D9488] underline-offset-2 hover:underline dark:text-[#14B8A6]"
 									onClick={(event) => {
 										event.stopPropagation();
 										onRetryMessages?.();
@@ -661,7 +661,7 @@ function ChatBranchNodeComponent({
 
 						{streamState.isStreaming && streamState.streamingText.length > 0 ? (
 							<div className="flex w-full justify-start">
-								<div className="max-w-[85%] rounded-[8px] border border-[#E2E5EA] border-l-[3px] border-l-[#0D9488] bg-white px-3 py-2 text-[15px] leading-[1.5] text-[#0F1419]">
+								<div className="max-w-[85%] rounded-[8px] border border-[#E2E5EA] border-l-[3px] border-l-[#0D9488] bg-white px-3 py-2 text-[15px] leading-[1.5] text-[#0F1419] dark:border-[#2A3140] dark:border-l-[#14B8A6] dark:bg-[#12151A] dark:text-[#E8EAEF]">
 									<MessageResponse isAnimating>
 										{streamState.streamingText}
 									</MessageResponse>
@@ -671,7 +671,10 @@ function ChatBranchNodeComponent({
 
 						{streamState.isStreaming &&
 						streamState.streamingText.length === 0 ? (
-							<p className="text-[15px] text-[#5C6B7A]" aria-busy="true">
+							<p
+								className="text-[15px] text-[#5C6B7A] dark:text-[#94A3B8]"
+								aria-busy="true"
+							>
 								Assistant is responding…
 							</p>
 						) : null}
@@ -680,7 +683,7 @@ function ChatBranchNodeComponent({
 					{/* biome-ignore lint/a11y/noStaticElementInteractions: stop click propagation and focus branch when clicking composer area */}
 					{/* biome-ignore lint/a11y/useKeyWithClickEvents: inner textarea and buttons handle keyboard events */}
 					<div
-						className="nodrag nopan shrink-0 border-t border-[#E2E5EA] px-3 py-3"
+						className="nodrag nopan shrink-0 border-t border-[#E2E5EA] px-3 py-3 dark:border-[#2A3140]"
 						onClick={(event) => {
 							event.stopPropagation();
 							focusSelf();
@@ -688,7 +691,7 @@ function ChatBranchNodeComponent({
 					>
 						{streamState.streamError !== null ? (
 							<p
-								className="mb-2 rounded-md border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[13px] leading-[1.4] text-[#B91C1C]"
+								className="mb-2 rounded-md border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[13px] leading-[1.4] text-[#B91C1C] dark:border-[#7F1D1D] dark:bg-[#2A1215] dark:text-[#FCA5A5]"
 								role="alert"
 							>
 								{streamState.streamError}
@@ -696,7 +699,7 @@ function ChatBranchNodeComponent({
 						) : null}
 						{streamState.streamWarning !== null ? (
 							<p
-								className="mb-2 rounded-md border border-[#E2E5EA] bg-[#F4F5F7] px-3 py-2 text-[13px] leading-[1.4] text-[#5C6B7A]"
+								className="mb-2 rounded-md border border-[#E2E5EA] bg-[#F4F5F7] px-3 py-2 text-[13px] leading-[1.4] text-[#5C6B7A] dark:border-[#2A3140] dark:bg-[#12151A] dark:text-[#94A3B8]"
 								role="status"
 							>
 								{streamState.streamWarning}
