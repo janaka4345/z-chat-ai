@@ -1,3 +1,5 @@
+import { normalizeCanvasZoom } from "#/features/canvas/chat/lib/edge-routing.ts";
+
 export type BubbleClamp = "visible" | "above" | "below";
 
 export type ForkHandlePosition = {
@@ -28,7 +30,7 @@ export function computeForkHandleTopPx(
 	nodeEl: HTMLElement,
 	zoom = 1,
 ): number {
-	const safeZoom = Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
+	const safeZoom = normalizeCanvasZoom(zoom);
 	const nodeRect = nodeEl.getBoundingClientRect();
 	const scrollRect = scrollEl.getBoundingClientRect();
 	const bubbleRect = bubbleEl.getBoundingClientRect();

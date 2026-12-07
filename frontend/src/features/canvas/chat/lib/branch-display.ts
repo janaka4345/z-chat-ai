@@ -15,9 +15,11 @@ export type DisplaySegment = {
 	inherited: boolean;
 };
 
+export type EdgeSide = "left" | "right";
+
 export function forkHandleId(
 	messageId: string,
-	side: "left" | "right" = "right",
+	side: EdgeSide = "right",
 ): string {
 	return `fork-${messageId}-${side}`;
 }

@@ -101,6 +101,7 @@ vi.mock("@xyflow/react", async (importOriginal) => {
 });
 
 import { ChatBranchCanvas } from "#/features/canvas/chat/chat-branch-canvas.tsx";
+import { CLAMPED_EDGE_Z_INDEX } from "#/features/canvas/chat/hooks/use-dynamic-chat-edges.ts";
 import {
 	makeChatTestBranch,
 	makeChatTestMessage,
@@ -438,6 +439,7 @@ describe("05: Dynamic left/right message-anchored bezier edges & scroll-out clam
 		await waitFor(() => {
 			expect(getFlowEdge(1, 2).data?.clamp).toBe("above");
 		});
+		expect(getFlowEdge(1, 2).zIndex).toBe(CLAMPED_EDGE_Z_INDEX);
 
 		// Rendered edge shows clamped state + dashed stroke + interactive anchor dot
 		const renderedEdge = screen.getByTestId("chat-branch-edge");

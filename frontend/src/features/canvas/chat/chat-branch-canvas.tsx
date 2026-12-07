@@ -4,7 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 import {
 	Background,
 	type EdgeTypes,
-	MarkerType,
 	type Node,
 	type NodeProps,
 	type NodeTypes,
@@ -31,16 +30,15 @@ import { CanvasMinimap } from "#/features/canvas/canvas-minimap.tsx";
 import {
 	CHAT_BRANCH_EDGE_TYPE,
 	ChatBranchEdge,
-	type ChatBranchFlowEdge,
 } from "#/features/canvas/chat/chat-branch-edge.tsx";
 import { ChatBranchNode } from "#/features/canvas/chat/chat-branch-node.tsx";
 import {
 	ChatCanvasContext,
 	type ChatCanvasContextValue,
-	type MessageScrollHandler,
 	useChatCanvasContext,
 } from "#/features/canvas/chat/chat-canvas-context.tsx";
 import { useCanvasGraphLayout } from "#/features/canvas/chat/hooks/use-canvas-graph-layout.ts";
+import { useDynamicChatEdges } from "#/features/canvas/chat/hooks/use-dynamic-chat-edges.ts";
 import { useForkSpawnAndAutoArrange } from "#/features/canvas/chat/hooks/use-fork-spawn-and-auto-arrange.ts";
 import { useSubtreeDragAndPersist } from "#/features/canvas/chat/hooks/use-subtree-drag-and-persist.ts";
 import { getChildrenByForkMessage } from "#/features/canvas/chat/lib/branch-display.ts";
@@ -48,14 +46,8 @@ import {
 	CHAT_BRANCH_NODE_TYPE,
 	type ChatBranchNodeData,
 } from "#/features/canvas/chat/lib/chat-graph-layout.ts";
+import { prefersReducedMotion } from "#/features/canvas/chat/lib/motion.ts";
 import {
-	forkClampKey,
-	isNodeOffscreen,
-	resolveEdgeHandles,
-} from "#/features/canvas/chat/lib/edge-routing.ts";
-import type { BubbleClamp } from "#/features/canvas/chat/lib/fork-handle-clamp.ts";
-import {
-	CHAT_NODE_H,
 	CHAT_NODE_W,
 	FIT_VIEW_DURATION_MS,
 	MAX_CANVAS_ZOOM,
@@ -76,16 +68,6 @@ export type ChatBranchCanvasProps = {
 	branchesOverride?: readonly BranchSummary[];
 	className?: string;
 };
-
-function prefersReducedMotion(): boolean {
-	if (
-		typeof window === "undefined" ||
-		typeof window.matchMedia !== "function"
-	) {
-		return false;
-	}
-	return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
 
 function scheduleFitView(fn: () => void): void {
 	requestAnimationFrame(() => {
@@ -242,15 +224,9 @@ function ChatBranchCanvasViewport({
 		visibleBranches,
 	} = useCanvasGraphLayout(allBranches, activeBranchId, expandedBranchIds);
 
-	const { fitView, getViewport, setCenter } = useReactFlow();
+	const { fitView } = useReactFlow();
 	const updateNodeInternals = useUpdateNodeInternals();
 	const overviewFitThreadRef = useRef<string | undefined>(undefined);
-	const messageScrollHandlersRef = useRef<Map<number, MessageScrollHandler>>(
-		new Map(),
-	);
-	const [forkClampsByKey, setForkClampsByKey] = useState<
-		Map<string, BubbleClamp>
-	>(() => new Map());
 
 	const fitViewDuration = prefersReducedMotion() ? 0 : FIT_VIEW_DURATION_MS;
 
@@ -374,96 +350,19 @@ function ChatBranchCanvasViewport({
 		applyBatchPositions,
 	});
 
-	const handleForkClampsChange = useCallback(
-		(branchId: number, clamps: ReadonlyMap<string, BubbleClamp>) => {
-			setForkClampsByKey((prev) => {
-				const prefix = `${branchId}:`;
-				let changed = false;
-				const next = new Map<string, BubbleClamp>();
-
-				for (const [key, value] of prev) {
-					if (key.startsWith(prefix)) {
-						const msgId = key.slice(prefix.length);
-						if (!clamps.has(msgId)) {
-							changed = true;
-						}
-					} else {
-						next.set(key, value);
-					}
-				}
-
-				for (const [messageId, clamp] of clamps) {
-					const key = forkClampKey(branchId, messageId);
-					if (prev.get(key) !== clamp) {
-						changed = true;
-					}
-					next.set(key, clamp);
-				}
-
-				return changed ? next : prev;
-			});
-		},
-		[],
-	);
-
-	const registerMessageScrollHandler = useCallback(
-		(branchId: number, handler: MessageScrollHandler | null) => {
-			if (handler === null) {
-				messageScrollHandlersRef.current.delete(branchId);
-			} else {
-				messageScrollHandlersRef.current.set(branchId, handler);
-			}
-		},
-		[],
-	);
-
-	const handleScrollToForkSource = useCallback(
-		(parentBranchId: number, sourceMessageId: string) => {
-			messageScrollHandlersRef.current.get(parentBranchId)?.(sourceMessageId);
-
-			const parentPos =
-				resolvedPositions.get(parentBranchId) ??
-				fallbackPositions.get(parentBranchId);
-			const containerEl = canvasContainerRef.current;
-			if (parentPos === undefined || containerEl === null) {
-				return;
-			}
-
-			const containerRect = containerEl.getBoundingClientRect();
-			const viewport = getViewport();
-			const dims = resolvedDimensions.get(parentBranchId);
-			const parentWidth = dims?.width ?? CHAT_NODE_W;
-			const parentHeight = dims?.height ?? CHAT_NODE_H;
-
-			if (
-				isNodeOffscreen(
-					{
-						x: parentPos.x,
-						y: parentPos.y,
-						width: parentWidth,
-						height: parentHeight,
-					},
-					viewport,
-					{ width: containerRect.width, height: containerRect.height },
-				)
-			) {
-				void setCenter(
-					parentPos.x + parentWidth / 2,
-					parentPos.y + parentHeight / 2,
-					{ zoom: viewport.zoom, duration: fitViewDuration },
-				);
-			}
-		},
-		[
-			canvasContainerRef,
-			fallbackPositions,
-			fitViewDuration,
-			getViewport,
-			resolvedDimensions,
-			resolvedPositions,
-			setCenter,
-		],
-	);
+	const {
+		displayEdges,
+		handleForkClampsChange,
+		registerMessageScrollHandler,
+		handleScrollToForkSource,
+	} = useDynamicChatEdges({
+		edges,
+		resolvedPositions,
+		fallbackPositions,
+		resolvedDimensions,
+		canvasContainerRef,
+		fitViewDuration,
+	});
 
 	const displayNodes = useMemo(
 		() =>
@@ -478,60 +377,6 @@ function ChatBranchCanvasViewport({
 				};
 			}),
 		[nodes, activeBranchId, resolvedDimensions, resolvedPositions],
-	);
-
-	const displayEdges = useMemo<ChatBranchFlowEdge[]>(
-		() =>
-			edges.map((edge) => {
-				const data = edge.data;
-				if (data === undefined) {
-					return edge;
-				}
-				const parentPos = resolvedPositions.get(data.parentBranchId) ??
-					fallbackPositions.get(data.parentBranchId) ?? { x: 0, y: 0 };
-				const childPos = resolvedPositions.get(data.childBranchId) ??
-					fallbackPositions.get(data.childBranchId) ?? { x: 0, y: 0 };
-				const parentWidth =
-					resolvedDimensions.get(data.parentBranchId)?.width ?? CHAT_NODE_W;
-				const childWidth =
-					resolvedDimensions.get(data.childBranchId)?.width ?? CHAT_NODE_W;
-
-				const assignment = resolveEdgeHandles(
-					{ x: parentPos.x, width: parentWidth },
-					{ x: childPos.x, width: childWidth },
-					data.sourceMessageId,
-				);
-				const clamp =
-					forkClampsByKey.get(
-						forkClampKey(data.parentBranchId, data.sourceMessageId),
-					) ?? "visible";
-
-				return {
-					...edge,
-					type: CHAT_BRANCH_EDGE_TYPE,
-					sourceHandle: assignment.sourceHandle,
-					targetHandle: assignment.targetHandle,
-					markerEnd: {
-						type: MarkerType.ArrowClosed,
-						width: 16,
-						height: 16,
-						color: "#94A3B8",
-					},
-					data: {
-						...data,
-						sourceSide: assignment.sourceSide,
-						targetSide: assignment.targetSide,
-						clamp,
-					},
-				};
-			}),
-		[
-			edges,
-			fallbackPositions,
-			forkClampsByKey,
-			resolvedDimensions,
-			resolvedPositions,
-		],
 	);
 
 	const canvasContextValue = useMemo<ChatCanvasContextValue>(

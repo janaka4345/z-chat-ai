@@ -125,7 +125,7 @@ function ChatBranchEdgeComponent({
 						aria-label="Scroll parent window to forked message"
 						data-testid="clamped-edge-anchor-dot"
 						data-clamp={clamp}
-						className="nodrag nopan cursor-pointer focus-visible:outline-none"
+						className="nodrag nopan group cursor-pointer focus-visible:outline-none"
 						style={{ pointerEvents: "all" }}
 						onClick={handleClick}
 						onKeyDown={handleKeyDown}
@@ -135,6 +135,16 @@ function ChatBranchEdgeComponent({
 							cy={sourceY}
 							r={11}
 							fill="transparent"
+							aria-hidden
+						/>
+						<circle
+							cx={sourceX}
+							cy={sourceY}
+							r={8}
+							fill="none"
+							stroke="#0D9488"
+							strokeWidth={2}
+							className="opacity-0 group-focus-visible:opacity-100"
 							aria-hidden
 						/>
 						<circle

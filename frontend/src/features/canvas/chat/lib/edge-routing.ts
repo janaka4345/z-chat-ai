@@ -1,13 +1,16 @@
-import { forkHandleId } from "#/features/canvas/chat/lib/branch-display.ts";
+import {
+	type EdgeSide,
+	forkHandleId,
+} from "#/features/canvas/chat/lib/branch-display.ts";
 
-export type EdgeSide = "left" | "right";
+export type { EdgeSide };
 
 export type HorizontalBounds = {
 	x: number;
 	width: number;
 };
 
-export type NodeScreenRect = {
+export type NodeFlowRect = {
 	x: number;
 	y: number;
 	width: number;
@@ -32,12 +35,12 @@ export type EdgeHandleAssignment = {
 	targetHandle: string;
 };
 
-export function headerTargetHandleId(side: EdgeSide): string {
-	return `target-${side}`;
+export function normalizeCanvasZoom(zoom: number | undefined): number {
+	return zoom !== undefined && Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
 }
 
-export function forkClampKey(branchId: number, messageId: string): string {
-	return `${branchId}:${messageId}`;
+export function headerTargetHandleId(side: EdgeSide): string {
+	return `target-${side}`;
 }
 
 export function resolveEdgeSides(
@@ -72,7 +75,7 @@ export function resolveEdgeHandles(
  * (accounting for current pan and zoom).
  */
 export function isNodeOffscreen(
-	node: NodeScreenRect,
+	node: NodeFlowRect,
 	viewport: CanvasViewport,
 	container: ContainerDimensions,
 	margin = 16,
@@ -80,8 +83,7 @@ export function isNodeOffscreen(
 	if (container.width <= 0 || container.height <= 0) {
 		return false;
 	}
-	const zoom =
-		Number.isFinite(viewport.zoom) && viewport.zoom > 0 ? viewport.zoom : 1;
+	const zoom = normalizeCanvasZoom(viewport.zoom);
 	const screenLeft = node.x * zoom + viewport.x;
 	const screenTop = node.y * zoom + viewport.y;
 	const screenRight = (node.x + node.width) * zoom + viewport.x;

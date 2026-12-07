@@ -8,21 +8,13 @@ import {
 	useState,
 } from "react";
 
+import { normalizeCanvasZoom } from "#/features/canvas/chat/lib/edge-routing.ts";
 import {
 	type BubbleClamp,
 	computeForkHandlePosition,
 	type ForkHandlePosition,
 } from "#/features/canvas/chat/lib/fork-handle-clamp.ts";
-
-function prefersReducedMotion(): boolean {
-	if (
-		typeof window === "undefined" ||
-		typeof window.matchMedia !== "function"
-	) {
-		return false;
-	}
-	return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
+import { prefersReducedMotion } from "#/features/canvas/chat/lib/motion.ts";
 
 export type UseForkHandleSyncOptions = {
 	branchId: number;
@@ -248,8 +240,7 @@ export function useForkHandleSync({
 
 			const scrollRect = scrollEl.getBoundingClientRect();
 			const bubbleRect = bubbleEl.getBoundingClientRect();
-			const rawZoom = getCanvasZoom?.() ?? 1;
-			const zoom = Number.isFinite(rawZoom) && rawZoom > 0 ? rawZoom : 1;
+			const zoom = normalizeCanvasZoom(getCanvasZoom?.());
 			const deltaTop = (bubbleRect.top - scrollRect.top) / zoom;
 			const scrollHeight = scrollRect.height / zoom;
 			const bubbleHeight = bubbleRect.height / zoom;
