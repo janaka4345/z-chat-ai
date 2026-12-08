@@ -6,27 +6,21 @@ import { cn } from "#/lib/utils.ts";
 const WORKFLOW_STEPS = [
 	{
 		step: "01",
-		title: "Start a thread",
+		title: "Start on Main",
 		detail:
-			"Open a root conversation on Postgres MVCC & Vacuum to establish your baseline mental model.",
+			"Ask your main question — like planning a 3-day trip to New York.",
 	},
 	{
 		step: "02",
-		title: "Fork a detour",
+		title: "Fork a side question",
 		detail:
-			"Branch from a specific assistant response into #detour-01 to unpack xmin/xmax tuple visibility without derailing #main.",
+			'Branch off any reply (like "Subway or Uber from JFK?") into its own window without cluttering Main.',
 	},
 	{
 		step: "03",
-		title: "Navigate & collapse subtrees",
+		title: "Merge the answer back",
 		detail:
-			"Collapse settled branches behind compact count badges and re-orient quickly with the minimap and breadcrumbs.",
-	},
-	{
-		step: "04",
-		title: "Merge insights back",
-		detail:
-			"Append a distilled merge block back to #main so your primary thread retains the takeaway without the detour noise.",
+			"Send the takeaway back to Main as a clean summary block so your plan stays easy to read.",
 	},
 ] as const;
 
@@ -44,11 +38,11 @@ export function LandingWorkflowSection() {
 						Workflow
 					</p>
 					<h2 className="mt-2 font-serif text-2xl font-semibold tracking-tight text-[#0F1419] sm:text-3xl dark:text-[#E8EAEF]">
-						How a Postgres MVCC &amp; Vacuum deep-dive unfolds.
+						How a trip-planning chat unfolds.
 					</h2>
 					<p className="mt-3 text-sm leading-relaxed text-[#5C6B7A] sm:text-base dark:text-[#94A3B8]">
-						Follow one end-to-end session from initial question to parallel
-						detours, subtree collapse, and final merge back.
+						Start on Main, fork a side question into its own window, and merge
+						the takeaway back.
 					</p>
 				</div>
 
@@ -60,7 +54,7 @@ export function LandingWorkflowSection() {
 									demo-workflow.mp4
 								</span>
 								<span className="rounded-full border border-[#E2E5EA] bg-[#F4F5F7] px-2 py-0.5 font-mono text-[11px] tabular-nums text-[#5C6B7A] dark:border-[#2A3140] dark:bg-[#12151A] dark:text-[#94A3B8]">
-									4-step walkthrough
+									3-step walkthrough
 								</span>
 							</div>
 
@@ -97,8 +91,7 @@ export function LandingWorkflowSection() {
 											<code className="font-mono text-[#0F1419] dark:text-[#E8EAEF]">
 												/demo-workflow.mp4
 											</code>{" "}
-											into public assets to play the recorded Postgres MVCC
-											&amp; Vacuum session here.
+											into public assets to play the walkthrough here.
 										</p>
 									</div>
 								) : null}

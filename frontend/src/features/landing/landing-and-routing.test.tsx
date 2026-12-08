@@ -152,7 +152,7 @@ describe("Landing and Canvas route split", () => {
 		// Hero secondary link & interactive mini-canvas
 		expect(
 			screen
-				.getByRole("link", { name: /see the workflow/i })
+				.getByRole("link", { name: /see how it works/i })
 				.getAttribute("href"),
 		).toBe("#workflow");
 
@@ -161,27 +161,35 @@ describe("Landing and Canvas route split", () => {
 		});
 		expect(miniCanvas).toBeTruthy();
 
-		// Fork spawns #detour-03, Merge back updates merged count, Collapse/Expand toggles subtree, Reset restores
+		// Fork spawns Transit?, Merge back appends merge block to Main, Collapse/Expand toggles child, Reset restores
 		fireEvent.click(
 			within(miniCanvas).getByRole("button", { name: /^fork$/i }),
 		);
-		expect(within(miniCanvas).getByText(/HOT index updates/i)).toBeTruthy();
+		expect(
+			within(miniCanvas).getByText(/subway or uber from jfk/i),
+		).toBeTruthy();
+		expect(within(miniCanvas).getByText(/2 branches · 0 merged/i)).toBeTruthy();
 
 		fireEvent.click(
-			within(miniCanvas).getByRole("button", { name: /merge back to #main/i }),
+			within(miniCanvas).getByRole("button", { name: /merge back/i }),
 		);
-		expect(within(miniCanvas).getByText(/3 branches · 2 merged/i)).toBeTruthy();
+		expect(within(miniCanvas).getByText(/2 branches · 1 merged/i)).toBeTruthy();
+		expect(
+			within(miniCanvas).getByText(/merged from branch · transit\?/i),
+		).toBeTruthy();
 
 		fireEvent.click(
 			within(miniCanvas).getByRole("button", { name: /collapse/i }),
 		);
-		expect(within(miniCanvas).getByText(/subtree collapsed/i)).toBeTruthy();
+		expect(
+			within(miniCanvas).getByText(/1 branch collapsed/i),
+		).toBeTruthy();
 
 		fireEvent.click(
 			within(miniCanvas).getByRole("button", { name: /^expand \(/i }),
 		);
 		expect(
-			within(miniCanvas).getByText(/xmin \/ xmax visibility/i),
+			within(miniCanvas).getByText(/subway or uber from jfk/i),
 		).toBeTruthy();
 
 		fireEvent.click(
@@ -189,14 +197,14 @@ describe("Landing and Canvas route split", () => {
 				name: /reset interactive preview/i,
 			}),
 		);
-		expect(within(miniCanvas).getByText(/2 branches · 1 merged/i)).toBeTruthy();
+		expect(within(miniCanvas).getByText(/1 branch · 0 merged/i)).toBeTruthy();
 
-		// Problem section: 3 failure modes
-		expect(screen.getByText(/context pollution/i)).toBeTruthy();
-		expect(screen.getByText(/buried tangents/i)).toBeTruthy();
-		expect(screen.getByText(/scroll fatigue/i)).toBeTruthy();
+		// Problem section: 3 simple cards
+		expect(screen.getByText(/messy threads/i)).toBeTruthy();
+		expect(screen.getByText(/lost context/i)).toBeTruthy();
+		expect(screen.getByText(/endless scrolling/i)).toBeTruthy();
 
-		// Workflow section: video pointing to /demo-workflow.mp4 + poster while loading + error fallback + 4 steps
+		// Workflow section: video pointing to /demo-workflow.mp4 + poster while loading + error fallback + 3 steps
 		const video = container.querySelector("video");
 		expect(video).toBeTruthy();
 		const source = video?.querySelector("source");
@@ -214,19 +222,24 @@ describe("Landing and Canvas route split", () => {
 		expect(screen.getByText(/walkthrough recording/i)).toBeTruthy();
 
 		expect(
-			screen.getByRole("heading", { name: /postgres mvcc & vacuum/i }),
+			screen.getByRole("heading", { name: /how a trip-planning chat unfolds/i }),
 		).toBeTruthy();
-		expect(screen.getByText(/start a thread/i)).toBeTruthy();
-		expect(screen.getByText(/fork a detour/i)).toBeTruthy();
-		expect(screen.getByText(/navigate & collapse subtrees/i)).toBeTruthy();
-		expect(screen.getByText(/merge insights back/i)).toBeTruthy();
+		expect(
+			screen.getByRole("heading", { name: /start on main/i }),
+		).toBeTruthy();
+		expect(
+			screen.getByRole("heading", { name: /fork a side question/i }),
+		).toBeTruthy();
+		expect(
+			screen.getByRole("heading", { name: /merge the answer back/i }),
+		).toBeTruthy();
 
 		// Core capabilities: 5 cards
-		expect(screen.getByText(/fork & inheritance/i)).toBeTruthy();
-		expect(screen.getByText(/concurrent per-branch streaming/i)).toBeTruthy();
-		expect(screen.getByText(/two-way subtree collapse/i)).toBeTruthy();
+		expect(screen.getByText(/branch from any reply/i)).toBeTruthy();
+		expect(screen.getByText(/run branches side by side/i)).toBeTruthy();
+		expect(screen.getByText(/hide finished branches/i)).toBeTruthy();
 		expect(screen.getByText(/minimap & breadcrumbs/i)).toBeTruthy();
-		expect(screen.getByText(/append-only merge/i)).toBeTruthy();
+		expect(screen.getByText(/merge takeaways back/i)).toBeTruthy();
 
 		// Footer
 		expect(screen.getByRole("contentinfo")).toBeTruthy();

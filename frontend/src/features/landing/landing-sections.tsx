@@ -16,64 +16,62 @@ import { cn } from "#/lib/utils.ts";
 const PROBLEM_CARDS = [
 	{
 		code: "01",
-		title: "Context Pollution",
-		linearSymptom: "One off-topic question shifts every subsequent reply.",
+		title: "Messy threads",
+		linearSymptom: "One side question derails the rest of your conversation.",
 		spatialFix:
-			"Forking isolates experimental detours so the parent thread keeps a clean, focused context window.",
+			"Forking keeps detours in their own window so Main stays focused.",
 	},
 	{
 		code: "02",
-		title: "Buried Tangents",
-		linearSymptom:
-			"Follow-up insights get trapped dozens of turns above your current prompt.",
+		title: "Lost context",
+		linearSymptom: "Good answers get buried dozens of messages up.",
 		spatialFix:
-			"Every tangent lives as an explicit node anchored to the exact message where the question arose.",
+			"Every branch stays attached to the exact message it came from.",
 	},
 	{
 		code: "03",
-		title: "Scroll Fatigue",
-		linearSymptom:
-			"A single vertical transcript hides how sub-questions relate to your main goal.",
+		title: "Endless scrolling",
+		linearSymptom: "A single long scroll hides how ideas connect.",
 		spatialFix:
-			"Spatial edges, breadcrumbs, and collapsible subtrees keep the full shape of your research visible.",
+			"Side-by-side windows and collapse badges keep everything easy to scan.",
 	},
 ] as const;
 
 const CAPABILITIES = [
 	{
 		icon: GitBranch,
-		tag: "INHERITANCE",
-		title: "Fork & Inheritance",
+		tag: "FORK",
+		title: "Branch from any reply",
 		description:
-			"Create a child branch from any completed assistant message while inheriting context cleanly up to that fork point.",
+			"Start a new chat window from any assistant message, keeping the context up to that point.",
 	},
 	{
 		icon: Radio,
-		tag: "CONCURRENCY",
-		title: "Concurrent Per-Branch Streaming",
+		tag: "STREAM",
+		title: "Run branches side by side",
 		description:
-			"Stream responses independently on separate branches without aborting active work when you switch focus or pan.",
+			"Ask follow-ups in parallel windows without waiting or losing your place.",
 	},
 	{
 		icon: FoldVertical,
-		tag: "HIERARCHY",
-		title: "Two-Way Subtree Collapse",
+		tag: "COLLAPSE",
+		title: "Hide finished branches",
 		description:
-			"Collapse deep or finished subtrees into compact count badges and re-expand them with preserved relative layout.",
+			"Collapse side branches into a compact count badge and reopen them anytime.",
 	},
 	{
 		icon: Compass,
-		tag: "ORIENTATION",
-		title: "Minimap & Breadcrumbs",
+		tag: "NAVIGATE",
+		title: "Minimap & breadcrumbs",
 		description:
-			"Track your depth from root to active leaf and jump across branches cleanly on an unconstrained infinite canvas.",
+			"See where you are in the tree and jump to any branch in one click.",
 	},
 	{
 		icon: GitMerge,
-		tag: "SYNTHESIS",
-		title: "Append-Only Merge",
+		tag: "MERGE",
+		title: "Merge takeaways back",
 		description:
-			"Bring verified conclusions back into the parent thread as an immutable, amber-cued merge block.",
+			"Send a clean summary from a child branch back into its parent thread.",
 	},
 ] as const;
 
@@ -89,12 +87,12 @@ export function LandingProblemSection() {
 						Why Branching
 					</p>
 					<h2 className="mt-2 font-serif text-2xl font-semibold tracking-tight text-[#0F1419] sm:text-3xl dark:text-[#E8EAEF]">
-						Linear chat breaks down when learning gets non-linear.
+						Normal chat breaks down when one question leads to another.
 					</h2>
 					<p className="mt-3 text-sm leading-relaxed text-[#5C6B7A] sm:text-base dark:text-[#94A3B8]">
-						Deep technical study rarely moves in a straight line. A single
-						vertical chat log forces you to choose between losing your place or
-						skipping important side questions.
+						Real thinking rarely moves in a straight line. A single chat box
+						forces you to choose between losing your place or skipping side
+						questions.
 					</p>
 				</div>
 
@@ -138,7 +136,7 @@ export function LandingCapabilitiesSection() {
 						Capabilities
 					</p>
 					<h2 className="mt-2 font-serif text-2xl font-semibold tracking-tight text-[#0F1419] sm:text-3xl dark:text-[#E8EAEF]">
-						Built for spatial orientation at branch scale.
+						Everything you need to think in branches.
 					</h2>
 				</div>
 
@@ -188,11 +186,10 @@ export function LandingFooterSection() {
 								Ready to explore
 							</p>
 							<h2 className="mt-2 font-serif text-2xl font-semibold tracking-tight text-[#0F1419] dark:text-[#E8EAEF]">
-								Start your first branching research thread.
+								Try your first branching chat.
 							</h2>
 							<p className="mt-2 text-sm text-[#5C6B7A] dark:text-[#94A3B8]">
-								No waitlist or account setup required. Open the workspace and
-								map your next deep-dive.
+								Open the canvas and start exploring side by side.
 							</p>
 						</div>
 
