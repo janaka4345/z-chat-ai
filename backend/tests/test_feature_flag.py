@@ -47,11 +47,13 @@ async def test_gated_routes_return_404_when_alpha_off(
     alpha_off: None,
 ) -> None:
     cases = [
+        ("GET", "/api/v1/me"),
         ("GET", "/api/v1/threads"),
         ("POST", "/api/v1/threads"),
         ("GET", "/api/v1/branches/1/messages"),
         ("POST", "/api/v1/branches/1/fork"),
         ("GET", "/api/v1/admin/merge-queue/dlq"),
+        ("GET", "/api/v1/admin/merge-queue/pending"),
     ]
     for method, path in cases:
         response = await api_client.request(method, path, headers=_owner_headers())
@@ -68,12 +70,18 @@ async def test_ungated_routes_reachable_when_alpha_off(
     assert health.status_code == 200
     assert health.json() == {"status": "ok"}
 
-    me = await api_client.get("/api/v1/me", headers=_owner_headers())
-    assert me.status_code == 200
-    assert "user_id" in me.json()
-
     metrics = await api_client.get("/metrics/")
     assert metrics.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_me_allowed_when_alpha_on(
+    api_client: AsyncClient,
+    alpha_on: None,
+) -> None:
+    me = await api_client.get("/api/v1/me", headers=_owner_headers())
+    assert me.status_code == 200
+    assert me.json() == {"user_id": str(OWNER_USER_ID)}
 
 
 @pytest.mark.asyncio

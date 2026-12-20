@@ -14,6 +14,7 @@ describe("apiFetch", () => {
 	});
 
 	it("attaches X-User-Id when VITE_DEV_USER_ID is set", async () => {
+		delete import.meta.env.VITE_API_AUTH_TOKEN;
 		import.meta.env.VITE_DEV_USER_ID = "00000000-0000-4000-8000-000000000003";
 		const { apiFetch } = await import("#/lib/api-client.ts");
 
@@ -21,12 +22,15 @@ describe("apiFetch", () => {
 
 		expect(fetch).toHaveBeenCalledOnce();
 		const [, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
-		expect(new Headers(init.headers).get("X-User-Id")).toBe(
+		const headers = new Headers(init.headers);
+		expect(headers.get("X-User-Id")).toBe(
 			"00000000-0000-4000-8000-000000000003",
 		);
+		expect(headers.has("Authorization")).toBe(false);
 	});
 
-	it("omits X-User-Id when VITE_DEV_USER_ID is unset", async () => {
+	it("omits X-User-Id and Authorization when neither env var is set", async () => {
+		delete import.meta.env.VITE_API_AUTH_TOKEN;
 		delete import.meta.env.VITE_DEV_USER_ID;
 		const { apiFetch } = await import("#/lib/api-client.ts");
 
@@ -37,7 +41,57 @@ describe("apiFetch", () => {
 
 		expect(fetch).toHaveBeenCalledOnce();
 		const [, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
-		expect(new Headers(init.headers).has("X-User-Id")).toBe(false);
+		const headers = new Headers(init.headers);
+		expect(headers.has("X-User-Id")).toBe(false);
+		expect(headers.has("Authorization")).toBe(false);
+	});
+
+	it("attaches Authorization Bearer token when VITE_API_AUTH_TOKEN is set", async () => {
+		import.meta.env.VITE_API_AUTH_TOKEN = "signed-payload.hmac-signature";
+		delete import.meta.env.VITE_DEV_USER_ID;
+		const { apiFetch } = await import("#/lib/api-client.ts");
+
+		await apiFetch("/api/v1/me", { method: "GET" });
+
+		expect(fetch).toHaveBeenCalledOnce();
+		const [, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
+		const headers = new Headers(init.headers);
+		expect(headers.get("Authorization")).toBe(
+			"Bearer signed-payload.hmac-signature",
+		);
+		expect(headers.has("X-User-Id")).toBe(false);
+	});
+
+	it("prefers Authorization Bearer token over VITE_DEV_USER_ID when both are set", async () => {
+		import.meta.env.VITE_API_AUTH_TOKEN = "signed-payload.hmac-signature";
+		import.meta.env.VITE_DEV_USER_ID = "00000000-0000-4000-8000-000000000003";
+		const { apiFetch } = await import("#/lib/api-client.ts");
+
+		await apiFetch("/api/v1/threads", { method: "GET" });
+
+		expect(fetch).toHaveBeenCalledOnce();
+		const [, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
+		const headers = new Headers(init.headers);
+		expect(headers.get("Authorization")).toBe(
+			"Bearer signed-payload.hmac-signature",
+		);
+		expect(headers.has("X-User-Id")).toBe(false);
+	});
+
+	it("preserves caller-provided Authorization header", async () => {
+		import.meta.env.VITE_API_AUTH_TOKEN = "env-token.sig";
+		const { apiFetch } = await import("#/lib/api-client.ts");
+
+		await apiFetch("/api/v1/me", {
+			method: "GET",
+			headers: { Authorization: "Bearer override-token.sig" },
+		});
+
+		expect(fetch).toHaveBeenCalledOnce();
+		const [, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
+		expect(new Headers(init.headers).get("Authorization")).toBe(
+			"Bearer override-token.sig",
+		);
 	});
 
 	it("sends PATCH /api/v1/threads/{threadId}/branches/layout with updates payload", async () => {
