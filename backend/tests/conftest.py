@@ -38,6 +38,9 @@ def _test_env(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest) -
     )
     monkeypatch.setenv("DATABASE_URL", test_db_url)
     monkeypatch.setenv("APP_SECRET", TEST_APP_SECRET)
+    # Disable rate limiting by default for integration tests; test_cors_and_rate_limit.py enables it.
+    if request.module.__name__ != "tests.test_cors_and_rate_limit":
+        monkeypatch.setenv("RATE_LIMIT_ENABLED", "0")
     # Default alpha on for integration suites; test_feature_flag.py controls its own toggle.
     if request.module.__name__ != "tests.test_feature_flag":
         monkeypatch.setenv("FF_PRIVATE_ALPHA", "1")
