@@ -1,6 +1,4 @@
-# Production frontend image — TanStack Start SSR via srvx (D-22).
-# Build: pnpm + vite build → dist/server/server.js (fetch handler) + dist/client static assets.
-# Run: srvx serves static client and forwards dynamic requests to the server entry.
+# Production frontend image — static Vite SPA served via nginx:alpine on port 3000.
 
 FROM node:22-slim AS build
 
@@ -19,19 +17,11 @@ RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm build
 
-FROM node:22-slim
+FROM nginx:alpine
 
-WORKDIR /app
-
-RUN corepack enable
-
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN pnpm install --frozen-lockfile --prod
-
-COPY --from=build /app/dist ./dist
-
-ENV NODE_ENV=production
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/dist /usr/share/nginx/html
 
 EXPOSE 3000
 
-CMD ["pnpm", "start"]
+CMD ["nginx", "-g", "daemon off;"]

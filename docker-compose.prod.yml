@@ -53,9 +53,6 @@ services:
   frontend:
     build:
       context: ./frontend
-    environment:
-      SERVER_URL: http://backend:8000
-      NODE_ENV: production
     depends_on:
       - backend
     expose:
