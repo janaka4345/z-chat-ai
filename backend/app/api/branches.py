@@ -14,6 +14,13 @@ from app.auth.authorization import authorize_branch_owner, authorize_thread_owne
 from app.auth.dependencies import CurrentUser, get_current_user
 from app.errors.exceptions import AppError, validation_error
 from app.persistence.graph_repository import GraphRepository
+from app.rate_limit import (
+    fork_rate_limit,
+    is_rate_limit_exempt,
+    limiter,
+    merge_rate_limit,
+    messages_rate_limit,
+)
 from app.request_context import request_id_ctx
 from app.schemas.branches import (
     BranchLayoutBatchRequest,
@@ -152,7 +159,9 @@ async def list_branch_messages(
     "/branches/{branch_id}/fork",
     response_model=ForkResponse,
 )
+@limiter.limit(fork_rate_limit, exempt_when=is_rate_limit_exempt)
 async def fork_branch(
+    request: Request,
     branch_id: int,
     body: ForkRequest,
     user: Annotated[CurrentUser, Depends(get_current_user)],
@@ -183,7 +192,9 @@ async def fork_branch(
     "/branches/{branch_id}/merge",
     response_model=MergeResponse,
 )
+@limiter.limit(merge_rate_limit, exempt_when=is_rate_limit_exempt)
 async def merge_branch(
+    request: Request,
     branch_id: int,
     body: MergeRequest,
     user: Annotated[CurrentUser, Depends(get_current_user)],
@@ -211,6 +222,7 @@ async def merge_branch(
 
 
 @router.post("/branches/{branch_id}/messages")
+@limiter.limit(messages_rate_limit, exempt_when=is_rate_limit_exempt)
 async def stream_branch_messages(
     branch_id: int,
     body: MessageStreamRequest,

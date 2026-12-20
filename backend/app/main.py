@@ -15,6 +15,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from prometheus_client import make_asgi_app
+from slowapi.errors import RateLimitExceeded
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -34,6 +35,7 @@ from app.persistence.session import (
     get_async_engine,
     get_session_factory,
 )
+from app.rate_limit import limiter
 from app.request_context import request_id_ctx
 from app.services.merge_worker import MergeQueueWorker
 from app.settings import get_settings
@@ -88,20 +90,20 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+app.state.limiter = limiter
 
 _default_cors_origins = [
     "http://localhost:3000",
     "https://z-chat-ai-frontend.vercel.app",
     "https://z-chat-ai.orynlabs.site",
-    "https://z-chzat-ai.orynlabs.site",
 ]
 _extra_cors = [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[*_default_cors_origins, *_extra_cors],
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-User-Id", "X-Request-Id"],
 )
 
 app.include_router(api_router)
@@ -144,6 +146,20 @@ async def request_id_middleware(request: Request, call_next):
                 }
             )
         )
+
+
+@app.exception_handler(RateLimitExceeded)
+async def rate_limit_exceeded_handler(
+    _request: Request, exc: RateLimitExceeded
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=429,
+        content={
+            "code": "RATE_LIMIT_EXCEEDED",
+            "message": "Rate limit exceeded",
+            "details": {"limit": str(exc.detail)},
+        },
+    )
 
 
 @app.exception_handler(AppError)

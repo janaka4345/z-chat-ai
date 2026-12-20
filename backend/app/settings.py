@@ -92,6 +92,26 @@ class Settings(BaseSettings):
         validation_alias="FF_PRIVATE_ALPHA",
         description="When false, gated branch/merge/thread routes return 404",
     )
+    rate_limit_enabled: bool = Field(
+        default=True,
+        validation_alias="RATE_LIMIT_ENABLED",
+        description="Enable application-level rate limiting via slowapi",
+    )
+    rate_limit_messages: str = Field(
+        default="30/minute",
+        validation_alias="RATE_LIMIT_MESSAGES",
+        description="Rate limit for POST /api/v1/branches/{id}/messages",
+    )
+    rate_limit_fork: str = Field(
+        default="60/minute",
+        validation_alias="RATE_LIMIT_FORK",
+        description="Rate limit for POST /api/v1/branches/{id}/fork",
+    )
+    rate_limit_merge: str = Field(
+        default="30/minute",
+        validation_alias="RATE_LIMIT_MERGE",
+        description="Rate limit for POST /api/v1/branches/{id}/merge",
+    )
 
     @field_validator("admin_user_ids")
     @classmethod
