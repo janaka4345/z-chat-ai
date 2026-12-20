@@ -6,14 +6,18 @@ import hashlib
 import json
 import re
 import sys
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from app.services.agent_runtime import get_agent_runtime
 from app.services.context_service import ContextService
 from app.settings import Settings
 from eval.summarization.rules import evaluate_rules
+
+SummarizeFn = Callable[[str], Awaitable[str]]
 
 CORPUS_DIR = Path(__file__).resolve().parents[1] / "corpus" / "summarization"
 REPORT_PATH = Path(__file__).resolve().parents[1] / "reports" / "summarization-baseline.json"
@@ -95,7 +99,11 @@ def _extract_summary_text(messages: list[dict[str, str]]) -> str:
     return ""
 
 
-async def run_fixture(path: Path) -> dict[str, Any]:
+async def run_fixture(
+    path: Path,
+    *,
+    summarize_fn: SummarizeFn | None = None,
+) -> dict[str, Any]:
     fixture = json.loads(path.read_text(encoding="utf-8"))
     fixture_id = fixture.get("id", path.stem)
 
@@ -103,7 +111,7 @@ async def run_fixture(path: Path) -> dict[str, Any]:
     service = ContextService(
         repository=repository,
         settings=_eval_settings(),
-        summarize_fn=stub_summarize,
+        summarize_fn=summarize_fn or stub_summarize,
     )
 
     result = await service.build_context(session=None, branch_id=1)
@@ -121,17 +129,32 @@ async def run_fixture(path: Path) -> dict[str, Any]:
     }
 
 
-async def run_all() -> dict[str, Any]:
+async def run_all(
+    *,
+    live: bool = False,
+    summarize_fn: SummarizeFn | None = None,
+) -> dict[str, Any]:
     fixture_paths = sorted(CORPUS_DIR.glob("*.json"))
     if not fixture_paths:
         raise FileNotFoundError(f"No fixtures found in {CORPUS_DIR}")
 
+    effective_summarize_fn: SummarizeFn
+    if summarize_fn is not None:
+        effective_summarize_fn = summarize_fn
+    elif live:
+        effective_summarize_fn = get_agent_runtime().summarize
+    else:
+        effective_summarize_fn = stub_summarize
+
     fixtures: list[dict[str, Any]] = []
     for path in fixture_paths:
-        fixtures.append(await run_fixture(path))
+        fixtures.append(
+            await run_fixture(path, summarize_fn=effective_summarize_fn)
+        )
 
     overall_pass = all(item["pass"] for item in fixtures)
     report = {
+        "mode": "live" if live else "stub",
         "timestamp": datetime.now(UTC).isoformat(),
         "fixtures": fixtures,
         "overall_pass": overall_pass,

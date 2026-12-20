@@ -22,8 +22,38 @@ def set_agent_runtime(runtime: AgentRuntime | None) -> None:
     _runtime_override = runtime
 
 
+def _extract_text_content(content: Any) -> str:
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts: list[str] = []
+        for item in content:
+            if isinstance(item, str):
+                parts.append(item)
+            elif isinstance(item, dict) and item.get("type") == "text":
+                parts.append(str(item.get("text", "")))
+        return "".join(parts)
+    return str(content) if content is not None else ""
+
+
+def _to_lc_messages(messages: list[dict[str, str]]) -> list[Any]:
+    from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+
+    lc_messages: list[Any] = []
+    for message in messages:
+        role = message.get("role", "user")
+        content = message.get("content", "")
+        if role == "system":
+            lc_messages.append(SystemMessage(content=content))
+        elif role == "assistant":
+            lc_messages.append(AIMessage(content=content))
+        else:
+            lc_messages.append(HumanMessage(content=content))
+    return lc_messages
+
+
 class AgentRuntime:
-    """OpenAI streaming via deepagents/langchain-openai; injectable for tests."""
+    """OpenAI streaming and summarization routed through deepagents; injectable for tests."""
 
     def __init__(
         self,
@@ -31,23 +61,26 @@ class AgentRuntime:
         settings: Settings | None = None,
         stream_fn: StreamFn | None = None,
         summarize_fn: SummarizeFn | None = None,
+        agent: Any = None,
     ) -> None:
         self._settings = settings or get_settings()
         self._stream_fn = stream_fn
         self._summarize_fn = summarize_fn
-        self._agent: Any = None
+        self._agent: Any = agent
 
     def create_agent(self) -> Any:
-        """Build the deepagents graph (lazy — not needed for ChatOpenAI streaming)."""
+        """Build (and cache) the deepagents LangGraph runnable."""
         if self._agent is not None:
             return self._agent
 
         from deepagents import create_deep_agent
+        from langchain_openai import ChatOpenAI
 
-        model_name = self._settings.openai_model
-        if not model_name.startswith("openai:"):
-            model_name = f"openai:{model_name}"
-        self._agent = create_deep_agent(model=model_name, tools=[])
+        model = ChatOpenAI(
+            model=self._settings.openai_model,
+            api_key=self._settings.openai_api_key,
+        )
+        self._agent = create_deep_agent(model=model, tools=[])
         return self._agent
 
     async def stream_completion(
@@ -59,48 +92,36 @@ class AgentRuntime:
                 yield token
             return
 
-        from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
-        from langchain_openai import ChatOpenAI
+        agent = self.create_agent()
+        lc_messages = _to_lc_messages(messages)
 
-        lc_messages: list[Any] = []
-        for message in messages:
-            role = message.get("role", "user")
-            content = message.get("content", "")
-            if role == "system":
-                lc_messages.append(SystemMessage(content=content))
-            elif role == "assistant":
-                lc_messages.append(AIMessage(content=content))
-            else:
-                lc_messages.append(HumanMessage(content=content))
-
-        model = ChatOpenAI(
-            model=self._settings.openai_model,
-            api_key=self._settings.openai_api_key,
-        )
-        async for chunk in model.astream(lc_messages):
-            if chunk.content:
-                yield str(chunk.content)
+        async for event in agent.astream_events(
+            {"messages": lc_messages},
+            version="v2",
+        ):
+            if event.get("event") != "on_chat_model_stream":
+                continue
+            chunk = event.get("data", {}).get("chunk")
+            if chunk is None:
+                continue
+            delta = _extract_text_content(getattr(chunk, "content", None))
+            if delta:
+                yield delta
 
     async def summarize(self, text: str) -> str:
         if self._summarize_fn is not None:
             return await self._summarize_fn(text)
 
         from langchain_core.messages import HumanMessage
-        from langchain_openai import ChatOpenAI
 
-        model = ChatOpenAI(
-            model=self._settings.openai_model,
-            api_key=self._settings.openai_api_key,
+        agent = self.create_agent()
+        prompt = (
+            "Summarize the following conversation excerpt concisely "
+            "for use as prior context:\n\n"
+            f"{text}"
         )
-        response = await model.ainvoke(
-            [
-                HumanMessage(
-                    content=(
-                        "Summarize the following conversation excerpt concisely "
-                        "for use as prior context:\n\n"
-                        f"{text}"
-                    )
-                )
-            ]
-        )
-        return str(response.content)
+        result = await agent.ainvoke({"messages": [HumanMessage(content=prompt)]})
+        if isinstance(result, dict) and result.get("messages"):
+            last_message = result["messages"][-1]
+            return _extract_text_content(getattr(last_message, "content", last_message))
+        return _extract_text_content(getattr(result, "content", result))
