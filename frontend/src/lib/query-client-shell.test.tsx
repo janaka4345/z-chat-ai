@@ -1,18 +1,25 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { Home } from "#/lib/home-shell.tsx";
+import {
+	getContext,
+	TanstackQueryProvider,
+} from "#/integrations/tanstack-query/root-provider.tsx";
+
+function QueryClientProbe() {
+	const client = useQueryClient();
+	return <div data-testid="qc-ready">{client ? "ready" : "missing"}</div>;
+}
 
 describe("QueryClient shell", () => {
-	it("wraps Home with the same QueryClient pattern as getContext()", () => {
-		const queryClient = new QueryClient();
+	it("provides the QueryClient built by getContext()", () => {
+		const { queryClient } = getContext();
 		render(
-			<QueryClientProvider client={queryClient}>
-				<Home />
-			</QueryClientProvider>,
+			<TanstackQueryProvider queryClient={queryClient}>
+				<QueryClientProbe />
+			</TanstackQueryProvider>,
 		);
-		expect(screen.getByText("History")).toBeTruthy();
-		expect(screen.getByText("Canvas preview")).toBeTruthy();
+		expect(screen.getByTestId("qc-ready").textContent).toBe("ready");
 	});
 });

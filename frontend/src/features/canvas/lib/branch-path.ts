@@ -6,7 +6,7 @@ export type BreadcrumbSegment = {
 	path: string;
 };
 
-function branchTitle(path: string): string {
+export function formatBranchTitle(path: string): string {
 	const segments = path.split(".").filter(Boolean);
 	const last = segments[segments.length - 1];
 	return last !== undefined && last.length > 0 ? `Branch ${last}` : "Root";
@@ -38,7 +38,7 @@ export function buildBreadcrumbPath(
 
 	return chain.map((branch) => ({
 		id: branch.id,
-		label: branchTitle(branch.path),
+		label: formatBranchTitle(branch.path),
 		path: branch.path,
 	}));
 }

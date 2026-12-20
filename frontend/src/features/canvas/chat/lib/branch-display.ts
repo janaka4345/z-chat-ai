@@ -1,3 +1,4 @@
+import { formatBranchTitle } from "#/features/canvas/lib/branch-path.ts";
 import type { BranchSummary, MessageSummary } from "#/lib/api-client.ts";
 
 const FORK_ORIGIN_SNIPPET_MAX_CHARS = 60;
@@ -146,7 +147,5 @@ export function getBranchTitle(
 	if (branch === undefined) {
 		return "Branch";
 	}
-	const segments = branch.path.split(".").filter(Boolean);
-	const last = segments[segments.length - 1];
-	return last !== undefined && last.length > 0 ? `Branch ${last}` : "Root";
+	return formatBranchTitle(branch.path);
 }

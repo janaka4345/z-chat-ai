@@ -141,10 +141,10 @@ function ForkChildPicker({
 			ref={menuRef}
 			role="menu"
 			aria-label="Open branched replies"
-			className="nodrag nopan absolute right-0 top-full z-20 mt-1 min-w-[160px] rounded-[8px] border border-[#E2E5EA] bg-white py-1 shadow-md dark:border-[#2A3140] dark:bg-[#1A1F26]"
+			className="nodrag nopan absolute right-0 top-full z-20 mt-1 min-w-[160px] rounded-[8px] border border-canvas-border bg-canvas-surface py-1 shadow-md"
 			onClick={(event) => event.stopPropagation()}
 		>
-			<p className="px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wide text-[#5C6B7A] dark:text-[#94A3B8]">
+			<p className="px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wide text-canvas-muted">
 				Open branch
 			</p>
 			{childBranchIds.map((branchId) => (
@@ -152,14 +152,14 @@ function ForkChildPicker({
 					key={branchId}
 					type="button"
 					role="menuitem"
-					className="flex w-full items-center gap-2 px-3 py-2 text-left text-[14px] text-[#0F1419] hover:bg-[#F4F5F7] dark:text-[#E8EAEF] dark:hover:bg-[#12151A]"
+					className="flex w-full items-center gap-2 px-3 py-2 text-left text-[14px] text-canvas-text hover:bg-canvas-field"
 					onClick={() => {
 						onSelect(branchId);
 						onClose();
 					}}
 				>
 					<GitForkIcon
-						className="size-3.5 shrink-0 text-[#0D9488] dark:text-[#14B8A6]"
+						className="size-3.5 shrink-0 text-canvas-accent"
 						aria-hidden
 					/>
 					{getBranchTitle(branchId, branches)}
@@ -270,12 +270,12 @@ function ChatMessageBubble({
 					}
 				}}
 				className={cn(
-					"relative max-w-[85%] rounded-[8px] border border-[#E2E5EA] bg-white px-3 py-2 text-[15px] leading-[1.5] text-[#0F1419] dark:border-[#2A3140] dark:bg-[#12151A] dark:text-[#E8EAEF]",
+					"relative max-w-[85%] rounded-[8px] border border-canvas-border bg-canvas-surface px-3 py-2 text-[15px] leading-[1.5] text-canvas-text",
 					isUser
-						? "border-r-[3px] border-r-[#5C6B7A] dark:border-r-[#94A3B8]"
-						: "border-l-[3px] border-l-[#0D9488] dark:border-l-[#14B8A6]",
+						? "border-r-[3px] border-r-canvas-muted"
+						: "border-l-[3px] border-l-canvas-accent",
 					showForkPort &&
-						"border-[#0D9488] border-l-[3px] border-l-[#0D9488] pb-5 dark:border-[#14B8A6] dark:border-l-[#14B8A6]",
+						"border-canvas-accent border-l-[3px] border-l-canvas-accent pb-5",
 				)}
 			>
 				{isUser ? (
@@ -570,9 +570,9 @@ function ChatBranchNodeComponent({
 						: { maxHeight: CHAT_NODE_H }),
 				}}
 				className={cn(
-					"relative flex flex-col overflow-hidden rounded-[10px] border border-[#E2E5EA] bg-white shadow-sm dark:border-[#2A3140] dark:bg-[#1A1F26]",
+					"relative flex flex-col overflow-hidden rounded-[10px] border border-canvas-border bg-canvas-surface shadow-sm",
 					isActive &&
-						"ring-2 ring-[#0D9488] ring-offset-2 ring-offset-[#F4F5F7] dark:ring-[#14B8A6] dark:ring-offset-[#12151A]",
+						"ring-2 ring-canvas-accent ring-offset-2 ring-offset-canvas-field",
 				)}
 			>
 				{[...forkSourceMessageIds].flatMap((messageId) => {
@@ -668,7 +668,7 @@ function ChatBranchNodeComponent({
 									type="button"
 									data-testid="load-older-messages-button"
 									disabled={isFetchingOlderMessages}
-									className="nodrag nopan rounded-[6px] border border-[#E2E5EA] bg-[#F4F5F7] px-3 py-1 text-[13px] font-semibold text-[#0D9488] transition-colors hover:bg-[#E2E5EA]/60 disabled:opacity-60 dark:border-[#2A3140] dark:bg-[#12151A] dark:text-[#14B8A6] dark:hover:bg-[#2A3140]/60"
+									className="nodrag nopan rounded-[6px] border border-canvas-border bg-canvas-field px-3 py-1 text-[13px] font-semibold text-canvas-accent transition-colors hover:bg-canvas-border/60 disabled:opacity-60"
 									onClick={(event) => {
 										event.stopPropagation();
 										onLoadOlderMessages?.();

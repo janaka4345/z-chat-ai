@@ -51,7 +51,7 @@ One coherent surface: **pan/zoom the canvas → see chat windows at fork points 
 | 12 | Fork creation | **In scope** (see Q25) |
 | 13 | Initial view | `fitView` all nodes on thread load (overview first) |
 | 14 | URL | `?thread=&branch=` (existing home search) |
-| 15 | Composer | Decorative attach/emoji; working send |
+| 15 | Composer | Send-only (locked Pass 7 design; no attach/emoji) |
 | 16 | Edge origin | Fork **port** on assistant bubble `fork-{messageId}` |
 | 17 | Child content | Inherited prefix through **M** + divider + own messages |
 | 18 | Port visibility | Ports where children exist; **plus** fork-create on active (Q25) |
