@@ -77,6 +77,23 @@ class Settings(BaseSettings):
         validation_alias="MERGE_RETRY_BASE_SECONDS",
         description="Base backoff seconds for merge worker retries",
     )
+    enable_in_process_merge_worker: bool = Field(
+        default=False,
+        validation_alias="ENABLE_IN_PROCESS_MERGE_WORKER",
+        description="Opt-in flag to run the merge queue worker inside the FastAPI lifespan (local dev)",
+    )
+    cron_secret: str | None = Field(
+        default=None,
+        validation_alias="CRON_SECRET",
+        description="Bearer secret for internal serverless merge-queue tick endpoint (falls back to APP_SECRET)",
+    )
+    merge_tick_batch_size: int = Field(
+        default=25,
+        ge=1,
+        le=200,
+        validation_alias="MERGE_TICK_BATCH_SIZE",
+        description="Maximum number of due merge events processed per serverless cron tick",
+    )
     openai_model: str = Field(
         default="gpt-4o-mini",
         validation_alias="OPENAI_MODEL",

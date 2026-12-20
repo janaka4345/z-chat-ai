@@ -200,13 +200,19 @@ class GraphRepository:
         parent_branch_id: int,
         now: datetime,
     ) -> MergeEvent | None:
-        pending = await self.get_canonical_pending_merges_for_parent(
-            session,
-            parent_branch_id,
+        stmt = (
+            select(MergeEvent)
+            .where(
+                MergeEvent.target_branch_id == parent_branch_id,
+                MergeEvent.status == "pending",
+            )
+            .order_by(MergeEvent.created_at.asc(), MergeEvent.id.asc())
+            .limit(1)
+            .with_for_update(skip_locked=True)
         )
-        if not pending:
+        head = (await session.execute(stmt)).scalar_one_or_none()
+        if head is None:
             return None
-        head = pending[0]
         if head.next_retry_at is not None and head.next_retry_at > now:
             return None
         return head

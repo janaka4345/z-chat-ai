@@ -76,10 +76,13 @@ async def lifespan(app: FastAPI):
         log.warning("OPENAI_API_KEY not set")
 
     merge_worker: MergeQueueWorker | None = None
-    if "PYTEST_CURRENT_TEST" not in os.environ:
+    if (
+        settings.enable_in_process_merge_worker
+        and "PYTEST_CURRENT_TEST" not in os.environ
+    ):
         merge_worker = MergeQueueWorker(app.state.session_factory)
         merge_worker.start()
-        log.info("merge queue worker started")
+        log.info("in-process merge queue worker started")
 
     try:
         yield
