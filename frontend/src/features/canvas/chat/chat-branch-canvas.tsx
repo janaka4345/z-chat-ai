@@ -149,14 +149,22 @@ function ChatBranchNodeWithContext(
 		registerMessageScrollHandler,
 	} = useChatCanvasContext();
 
-	const { segments, forkOrigin, isLoading, isError, refetch } =
-		useBranchMessageSegments({
-			threadId,
-			branchId: props.data.branchId,
-			branches,
-			activeBranchId,
-			enabled: true,
-		});
+	const {
+		segments,
+		forkOrigin,
+		isLoading,
+		isError,
+		hasOlderMessages,
+		isFetchingOlderMessages,
+		loadOlderMessages,
+		refetch,
+	} = useBranchMessageSegments({
+		threadId,
+		branchId: props.data.branchId,
+		branches,
+		activeBranchId,
+		enabled: true,
+	});
 
 	const setActiveBranchId = useCallback(
 		(id: number | undefined) => {
@@ -182,6 +190,9 @@ function ChatBranchNodeWithContext(
 			forkOrigin={forkOrigin}
 			isLoadingMessages={isLoading}
 			isMessagesError={isError}
+			hasOlderMessages={hasOlderMessages}
+			isFetchingOlderMessages={isFetchingOlderMessages}
+			onLoadOlderMessages={loadOlderMessages}
 			onRetryMessages={refetch}
 			childrenByForkMessage={childrenByForkMessage}
 			branches={branches}

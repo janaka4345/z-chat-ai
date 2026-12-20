@@ -254,8 +254,11 @@ describe("draggable chat windows with subtree drag, Alt-drag & persistence", () 
 			branchesState.map((b) => ({ ...b })),
 		);
 
-		vi.spyOn(apiClient, "listBranchMessages").mockImplementation(
-			async (branchId: number) => [...(messagesByBranch.get(branchId) ?? [])],
+		vi.spyOn(apiClient, "listBranchMessagesPage").mockImplementation(
+			async (branchId: number) => ({
+				messages: [...(messagesByBranch.get(branchId) ?? [])],
+				nextCursor: undefined,
+			}),
 		);
 
 		updateLayoutSpy = vi

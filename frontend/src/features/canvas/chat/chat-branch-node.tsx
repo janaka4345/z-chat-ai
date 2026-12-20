@@ -72,6 +72,9 @@ export type ChatBranchNodeExtraProps = {
 	forkOrigin?: ForkOriginInfo | null;
 	isLoadingMessages?: boolean;
 	isMessagesError?: boolean;
+	hasOlderMessages?: boolean;
+	isFetchingOlderMessages?: boolean;
+	onLoadOlderMessages?: () => void;
 	onRetryMessages?: () => void;
 	childrenByForkMessage?: ReadonlyMap<string, readonly number[]>;
 	branches?: readonly BranchSummary[];
@@ -316,6 +319,9 @@ function ChatBranchNodeComponent({
 	forkOrigin = null,
 	isLoadingMessages = false,
 	isMessagesError = false,
+	hasOlderMessages = false,
+	isFetchingOlderMessages = false,
+	onLoadOlderMessages,
 	onRetryMessages,
 	childrenByForkMessage = new Map(),
 	branches = [],
@@ -623,6 +629,24 @@ function ChatBranchNodeComponent({
 									}}
 								>
 									Try again
+								</button>
+							</div>
+						) : null}
+						{!isLoadingMessages && !isMessagesError && hasOlderMessages ? (
+							<div className="flex justify-center pb-1">
+								<button
+									type="button"
+									data-testid="load-older-messages-button"
+									disabled={isFetchingOlderMessages}
+									className="nodrag nopan rounded-[6px] border border-[#E2E5EA] bg-[#F4F5F7] px-3 py-1 text-[13px] font-semibold text-[#0D9488] transition-colors hover:bg-[#E2E5EA]/60 disabled:opacity-60 dark:border-[#2A3140] dark:bg-[#12151A] dark:text-[#14B8A6] dark:hover:bg-[#2A3140]/60"
+									onClick={(event) => {
+										event.stopPropagation();
+										onLoadOlderMessages?.();
+									}}
+								>
+									{isFetchingOlderMessages
+										? "Loading older messages…"
+										: "Load older messages"}
 								</button>
 							</div>
 						) : null}

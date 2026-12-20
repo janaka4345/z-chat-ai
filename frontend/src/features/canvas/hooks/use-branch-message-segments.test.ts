@@ -38,16 +38,22 @@ describe("useActiveBranchAncestorPrefetch", () => {
 		vi.restoreAllMocks();
 	});
 
-	it("prefetchQuery fires for ancestor ids on active branch change only", async () => {
-		const listBranchMessages = vi.spyOn(apiClient, "listBranchMessages");
-		listBranchMessages.mockImplementation(async (branchId: number) =>
-			CHAT_TEST_MESSAGES.filter((message) => message.branch_id === branchId),
+	it("prefetchInfiniteQuery fires for ancestor ids on active branch change only", async () => {
+		const listBranchMessagesPage = vi.spyOn(
+			apiClient,
+			"listBranchMessagesPage",
 		);
+		listBranchMessagesPage.mockImplementation(async (branchId: number) => ({
+			messages: CHAT_TEST_MESSAGES.filter(
+				(message) => message.branch_id === branchId,
+			),
+			nextCursor: undefined,
+		}));
 
 		const queryClient = new QueryClient({
 			defaultOptions: { queries: { retry: false } },
 		});
-		const prefetchSpy = vi.spyOn(queryClient, "prefetchQuery");
+		const prefetchSpy = vi.spyOn(queryClient, "prefetchInfiniteQuery");
 
 		const { rerender } = renderHook(
 			({ activeBranchId }: { activeBranchId: number | undefined }) =>
@@ -108,11 +114,17 @@ describe("useBranchMessageSegments", () => {
 		vi.restoreAllMocks();
 	});
 
-	it("useQuery enabled when branchId is in active ancestor chain", async () => {
-		const listBranchMessages = vi.spyOn(apiClient, "listBranchMessages");
-		listBranchMessages.mockImplementation(async (branchId: number) =>
-			CHAT_TEST_MESSAGES.filter((message) => message.branch_id === branchId),
+	it("useInfiniteQuery enabled when branchId is in active ancestor chain", async () => {
+		const listBranchMessagesPage = vi.spyOn(
+			apiClient,
+			"listBranchMessagesPage",
 		);
+		listBranchMessagesPage.mockImplementation(async (branchId: number) => ({
+			messages: CHAT_TEST_MESSAGES.filter(
+				(message) => message.branch_id === branchId,
+			),
+			nextCursor: undefined,
+		}));
 
 		const queryClient = new QueryClient({
 			defaultOptions: { queries: { retry: false } },
@@ -130,15 +142,24 @@ describe("useBranchMessageSegments", () => {
 		);
 
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
-		expect(listBranchMessages).toHaveBeenCalledWith(2);
+		expect(listBranchMessagesPage).toHaveBeenCalledWith(
+			2,
+			expect.objectContaining({ cursor: undefined }),
+		);
 		expect(result.current.segments.length).toBeGreaterThan(0);
 	});
 
 	it("returns only own messages and forkOrigin metadata for child branches", async () => {
-		const listBranchMessages = vi.spyOn(apiClient, "listBranchMessages");
-		listBranchMessages.mockImplementation(async (branchId: number) =>
-			CHAT_TEST_MESSAGES.filter((message) => message.branch_id === branchId),
+		const listBranchMessagesPage = vi.spyOn(
+			apiClient,
+			"listBranchMessagesPage",
 		);
+		listBranchMessagesPage.mockImplementation(async (branchId: number) => ({
+			messages: CHAT_TEST_MESSAGES.filter(
+				(message) => message.branch_id === branchId,
+			),
+			nextCursor: undefined,
+		}));
 
 		const queryClient = new QueryClient({
 			defaultOptions: { queries: { retry: false } },
@@ -156,7 +177,10 @@ describe("useBranchMessageSegments", () => {
 		);
 
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
-		expect(listBranchMessages).toHaveBeenCalledWith(5);
+		expect(listBranchMessagesPage).toHaveBeenCalledWith(
+			5,
+			expect.objectContaining({ cursor: undefined }),
+		);
 		expect(
 			result.current.segments.every(
 				(segment) =>
@@ -178,14 +202,20 @@ describe("useBranchMessageSegments", () => {
 
 	it("shared queryKeys.messages prevents duplicate fetches for same branchId", async () => {
 		let branchOneFetchCount = 0;
-		const listBranchMessages = vi.spyOn(apiClient, "listBranchMessages");
-		listBranchMessages.mockImplementation(async (branchId: number) => {
+		const listBranchMessagesPage = vi.spyOn(
+			apiClient,
+			"listBranchMessagesPage",
+		);
+		listBranchMessagesPage.mockImplementation(async (branchId: number) => {
 			if (branchId === 1) {
 				branchOneFetchCount += 1;
 			}
-			return CHAT_TEST_MESSAGES.filter(
-				(message) => message.branch_id === branchId,
-			);
+			return {
+				messages: CHAT_TEST_MESSAGES.filter(
+					(message) => message.branch_id === branchId,
+				),
+				nextCursor: undefined,
+			};
 		});
 
 		const queryClient = new QueryClient({
@@ -194,9 +224,18 @@ describe("useBranchMessageSegments", () => {
 			},
 		});
 
-		await queryClient.prefetchQuery({
+		await queryClient.prefetchInfiniteQuery<
+			apiClient.MessagePage,
+			Error,
+			apiClient.MessagePage,
+			ReturnType<typeof queryKeys.messages>,
+			apiClient.MessagePageCursor | undefined
+		>({
 			queryKey: queryKeys.messages(1),
-			queryFn: () => listBranchMessages(1),
+			queryFn: ({ pageParam }) =>
+				listBranchMessagesPage(1, { cursor: pageParam }),
+			initialPageParam: undefined,
+			getNextPageParam: (lastPage) => lastPage.nextCursor,
 		});
 
 		const { result } = renderHook(
@@ -213,7 +252,10 @@ describe("useBranchMessageSegments", () => {
 		await waitFor(() => expect(result.current.isLoading).toBe(false));
 
 		expect(branchOneFetchCount).toBe(1);
-		expect(listBranchMessages).toHaveBeenCalledWith(2);
+		expect(listBranchMessagesPage).toHaveBeenCalledWith(
+			2,
+			expect.objectContaining({ cursor: undefined }),
+		);
 		expect(queryClient.getQueryData(queryKeys.messages(1))).toBeDefined();
 	});
 });
