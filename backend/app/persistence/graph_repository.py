@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import uuid
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
@@ -17,7 +18,44 @@ from app.errors.exceptions import (
 )
 from app.models.graph import Branch, Edge, ForkEvent, MergeEvent, Message, Thread
 from app.schemas.branches import BranchLayoutUpdateItem
-from app.settings import DEFAULT_DEV_USER_ID
+from app.settings import DEFAULT_DEV_USER_ID, get_settings
+
+log = logging.getLogger(__name__)
+
+
+def clear_stale_stream_lock(
+    branch: Branch,
+    *,
+    ttl_seconds: int | None = None,
+    now: datetime | None = None,
+) -> bool:
+    """Clear a branch's stream lock if it exceeded STREAM_LOCK_TTL_SECONDS or lacks a timestamp."""
+    if not branch.is_streaming:
+        return False
+
+    effective_ttl = (
+        ttl_seconds
+        if ttl_seconds is not None
+        else get_settings().stream_lock_ttl_seconds
+    )
+    current_time = now if now is not None else datetime.now(UTC)
+    started_at = branch.stream_started_at
+
+    is_stale = started_at is None or (
+        current_time - started_at >= timedelta(seconds=effective_ttl)
+    )
+    if not is_stale:
+        return False
+
+    log.warning(
+        "Auto-expiring stale stream lock on branch_id=%s (stream_started_at=%s, ttl_seconds=%s)",
+        branch.id,
+        started_at.isoformat() if started_at is not None else None,
+        effective_ttl,
+    )
+    branch.is_streaming = False
+    branch.stream_started_at = None
+    return True
 
 
 @asynccontextmanager
@@ -263,6 +301,10 @@ class GraphRepository:
             if source_branch is None:
                 raise validation_error(message="Source branch not found")
 
+            if target_branch.is_streaming:
+                clear_stale_stream_lock(target_branch)
+            if source_branch.is_streaming:
+                clear_stale_stream_lock(source_branch)
             if target_branch.is_streaming or source_branch.is_streaming:
                 locked = target_branch if target_branch.is_streaming else source_branch
                 raise stream_lock_active(locked)
@@ -617,6 +659,8 @@ class GraphRepository:
                 if source_branch is None:
                     raise validation_error(message="Source branch not found")
 
+                if source_branch.is_streaming:
+                    clear_stale_stream_lock(source_branch)
                 if source_branch.is_streaming:
                     raise stream_lock_active(source_branch)
 

@@ -36,6 +36,18 @@ def forbidden(
     )
 
 
+def not_found(
+    message: str = "Not found",
+    details: dict[str, Any] | None = None,
+) -> AppError:
+    return AppError(
+        status_code=404,
+        code="NOT_FOUND",
+        message=message,
+        details=details,
+    )
+
+
 def validation_error(
     message: str = "Validation error",
     details: dict[str, Any] | None = None,
