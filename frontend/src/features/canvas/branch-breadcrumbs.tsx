@@ -41,7 +41,7 @@ export function BranchBreadcrumbs({
 						<button
 							type="button"
 							className={cn(
-								"rounded px-1 py-0 text-[11px] font-semibold leading-none tracking-[0.06em] uppercase",
+								"inline-flex min-h-11 items-center rounded px-2 py-0 text-[11px] font-semibold leading-none tracking-[0.06em] uppercase",
 								isActive
 									? "text-[#0D9488] dark:text-[#14B8A6]"
 									: "text-[#5C6B7A] hover:text-[#0F1419] dark:text-[#94A3B8] dark:hover:text-[#E8EAEF]",

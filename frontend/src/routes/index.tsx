@@ -1,5 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
+import { RouteErrorBoundary } from "#/components/route-error-boundary.tsx";
 import { LandingPage } from "#/features/landing/landing-page.tsx";
 import { canvasSearchSchema } from "#/routes/canvas.tsx";
 
@@ -17,4 +18,5 @@ export const Route = createFileRoute("/")({
 		}
 	},
 	component: LandingPage,
+	errorComponent: RouteErrorBoundary,
 });

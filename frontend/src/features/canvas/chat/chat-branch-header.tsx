@@ -144,7 +144,7 @@ export function ChatBranchHeader({
 							data-testid="collapsed-branch-count-badge"
 							aria-label={`Expand ${collapsedCountLabel}`}
 							onClick={onToggleCollapseClick}
-							className="nodrag nopan inline-flex items-center gap-1 rounded-full border border-[#0D9488]/30 bg-[#0D9488]/10 px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums leading-[1.4] text-[#0F766E] transition-colors hover:border-[#0D9488] hover:bg-[#0D9488]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D9488] dark:border-[#14B8A6]/30 dark:bg-[#14B8A6]/15 dark:text-[#14B8A6] dark:hover:border-[#14B8A6] dark:hover:bg-[#14B8A6]/25 dark:focus-visible:ring-[#14B8A6]"
+							className="nodrag nopan pointer-events-auto inline-flex items-center gap-1 rounded-full border border-[#0D9488]/30 bg-[#0D9488]/10 px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums leading-[1.4] text-[#0F766E] transition-colors hover:border-[#0D9488] hover:bg-[#0D9488]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D9488] dark:border-[#14B8A6]/30 dark:bg-[#14B8A6]/15 dark:text-[#14B8A6] dark:hover:border-[#14B8A6] dark:hover:bg-[#14B8A6]/25 dark:focus-visible:ring-[#14B8A6]"
 						>
 							<ChevronRightIcon className="size-3 shrink-0" aria-hidden />
 							<span>{collapsedCountLabel}</span>
@@ -157,7 +157,7 @@ export function ChatBranchHeader({
 				<button
 					type="button"
 					data-testid="branch-collapse-toggle"
-					className="nodrag nopan absolute right-2 top-2 flex min-h-11 min-w-11 items-center justify-center rounded-md text-[#5C6B7A] transition-colors hover:bg-[#F4F5F7] hover:text-[#0F1419] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D9488] dark:text-[#94A3B8] dark:hover:bg-[#12151A] dark:hover:text-[#E8EAEF] dark:focus-visible:ring-[#14B8A6]"
+					className="nodrag nopan pointer-events-auto absolute right-2 top-2 flex min-h-11 min-w-11 items-center justify-center rounded-md text-[#5C6B7A] transition-colors hover:bg-[#F4F5F7] hover:text-[#0F1419] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D9488] dark:text-[#94A3B8] dark:hover:bg-[#12151A] dark:hover:text-[#E8EAEF] dark:focus-visible:ring-[#14B8A6]"
 					aria-label={toggleLabel}
 					aria-expanded={!hasCollapsedChildren}
 					title={toggleLabel}

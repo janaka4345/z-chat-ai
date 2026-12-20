@@ -121,7 +121,7 @@ function isBranchCollapsedWithIndex<T extends CollapseBranchNode>(
 	if (state.expandedBranchIds.has(branch.id)) {
 		return false;
 	}
-	return branchDepth(branch.path) === CANVAS_COLLAPSE_DEPTH;
+	return branchDepth(branch.path) >= CANVAS_COLLAPSE_DEPTH;
 }
 
 export function isBranchCollapsed<T extends CollapseBranchNode>(

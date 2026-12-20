@@ -3,6 +3,7 @@ import "@xyflow/react/dist/style.css";
 import { useQuery } from "@tanstack/react-query";
 import {
 	Background,
+	Controls,
 	type EdgeTypes,
 	type Node,
 	type NodeProps,
@@ -102,7 +103,7 @@ function CanvasBreadcrumbOverlay({
 }: CanvasBreadcrumbOverlayProps) {
 	return (
 		<div
-			className="pointer-events-auto absolute inset-x-0 top-0 z-20 flex h-8 items-center justify-between gap-2 border-b border-[#E2E5EA] bg-[#FFFFFF] px-3 dark:border-[#2A3140] dark:bg-[#1A1F26]"
+			className="pointer-events-auto absolute inset-x-0 top-0 z-20 flex min-h-11 items-center justify-between gap-2 border-b border-[#E2E5EA] bg-[#FFFFFF] px-3 dark:border-[#2A3140] dark:bg-[#1A1F26]"
 			data-testid="canvas-breadcrumb-overlay"
 		>
 			<BranchBreadcrumbs
@@ -573,9 +574,10 @@ function ChatBranchCanvasViewport({
 					onNodeDragStop={onNodeDragStop}
 					onNodeClick={handleNodeClick}
 					proOptions={{ hideAttribution: true }}
-					className="h-full min-h-0 flex-1 rounded-[10px] bg-[#F4F5F7] pt-8 dark:bg-[#12151A]"
+					className="h-full min-h-0 flex-1 rounded-[10px] bg-[#F4F5F7] pt-11 dark:bg-[#12151A]"
 				>
 					<Background color={isDark ? "#2A3140" : "#E2E5EA"} gap={24} />
+					<Controls showInteractive />
 					<CanvasMinimap onBranchSelect={handleMinimapSelect} />
 				</ReactFlow>
 			</div>
