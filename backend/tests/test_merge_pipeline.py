@@ -175,6 +175,7 @@ async def test_merge_stream_lock_on_apply(db_session: AsyncSession) -> None:
         idempotency_key="stream-lock-merge",
     )
     parent.is_streaming = True
+    parent.stream_started_at = datetime.now(UTC)
     await db_session.commit()
 
     with pytest.raises(Exception) as exc_info:

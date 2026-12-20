@@ -15,7 +15,7 @@ def _alembic_config() -> Config:
 
 def test_merge_event_has_unique_idempotency_key() -> None:
     constraints = {constraint.name for constraint in MergeEvent.__table__.constraints}
-    assert "uq_merge_events_idempotency_key" in constraints
+    assert "uq_merge_events_target_idempotency_key" in constraints
 
 
 def test_fork_event_has_idempotency_constraint() -> None:
