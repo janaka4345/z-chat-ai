@@ -9,13 +9,13 @@ import { queryKeys } from "#/lib/query-keys.ts";
 function BootstrapLoading() {
 	return (
 		<div
-			className="flex h-dvh items-center justify-center bg-[#F4F5F7] font-sans text-[15px] text-[#5C6B7A] dark:bg-[#12151A] dark:text-[#94A3B8]"
+			className="flex h-dvh items-center justify-center bg-canvas-field font-sans text-[15px] text-canvas-muted"
 			role="status"
 			aria-busy="true"
 			aria-label="Loading"
 		>
 			<div
-				className="h-10 w-48 animate-pulse rounded-lg bg-[#E2E5EA] dark:bg-[#2A3140]"
+				className="h-10 w-48 animate-pulse rounded-lg bg-canvas-border"
 				aria-hidden
 			/>
 		</div>
@@ -52,22 +52,22 @@ export function CanvasHome() {
 			<div
 				role="alert"
 				data-testid="bootstrap-error-banner"
-				className="flex h-dvh flex-col items-center justify-center bg-[#F4F5F7] px-6 text-[#0F1419] dark:bg-[#12151A] dark:text-[#E8EAEF]"
+				className="flex h-dvh flex-col items-center justify-center bg-canvas-field px-6 text-canvas-text"
 			>
-				<div className="w-full max-w-md rounded-[10px] border border-[#FECACA] bg-white p-6 shadow-sm dark:border-[#7F1D1D] dark:bg-[#1A1F26]">
-					<p className="font-mono text-xs font-semibold uppercase tracking-[0.06em] text-[#B91C1C] dark:text-[#FCA5A5]">
+				<div className="w-full max-w-md rounded-[10px] border border-destructive/40 bg-canvas-surface p-6 shadow-sm">
+					<p className="font-mono text-xs font-semibold uppercase tracking-[0.06em] text-destructive">
 						Connection error
 					</p>
 					<h1 className="mt-2 font-serif text-[22px] font-semibold leading-[1.25]">
 						Couldn&apos;t load your workspace
 					</h1>
-					<p className="mt-2 text-[15px] leading-[1.5] text-[#5C6B7A] dark:text-[#94A3B8]">
+					<p className="mt-2 text-[15px] leading-[1.5] text-canvas-muted">
 						{errorMessage}
 					</p>
 					<div className="mt-5">
 						<Button
 							type="button"
-							className="min-h-11 bg-[#0D9488] text-white hover:bg-[#0F766E] dark:bg-[#14B8A6] dark:text-[#0F1419]"
+							className="min-h-11 bg-canvas-accent text-primary-foreground hover:bg-canvas-accent-hover"
 							onClick={() => void bootstrapQuery.refetch()}
 						>
 							Try again

@@ -28,13 +28,10 @@ function ForkOriginChip({ forkOrigin }: { forkOrigin: ForkOriginInfo }) {
 		<div
 			data-testid="fork-origin-chip"
 			title={fullTitle}
-			className="inline-flex max-w-full items-center gap-1.5 rounded-[6px] border border-[#E2E5EA] bg-[#F4F5F7] px-2 py-0.5 text-[11px] leading-[1.4] text-[#5C6B7A] dark:border-[#2A3140] dark:bg-[#12151A] dark:text-[#94A3B8]"
+			className="inline-flex max-w-full items-center gap-1.5 rounded-[6px] border border-canvas-border bg-canvas-field px-2 py-0.5 text-[11px] leading-[1.4] text-canvas-muted"
 		>
-			<GitForkIcon
-				className="size-3 shrink-0 text-[#0D9488] dark:text-[#14B8A6]"
-				aria-hidden
-			/>
-			<span className="shrink-0 font-mono font-semibold text-[#0F1419] dark:text-[#E8EAEF]">
+			<GitForkIcon className="size-3 shrink-0 text-canvas-accent" aria-hidden />
+			<span className="shrink-0 font-mono font-semibold text-canvas-text">
 				{forkOrigin.parentTitle}
 			</span>
 			{forkOrigin.sourceSnippet !== null ? (
@@ -87,7 +84,7 @@ export function ChatBranchHeader({
 			data-testid="chat-branch-header"
 			className={cn(
 				CHAT_WINDOW_DRAG_HANDLE_CLASS,
-				"relative shrink-0 cursor-grab select-none border-b border-[#E2E5EA] px-4 py-3 active:cursor-grabbing dark:border-[#2A3140]",
+				"relative shrink-0 cursor-grab select-none border-b border-canvas-border px-4 py-3 active:cursor-grabbing",
 			)}
 		>
 			<Handle
@@ -113,14 +110,14 @@ export function ChatBranchHeader({
 							)}
 						>
 							<GripHorizontalIcon
-								className="mt-1 size-4 shrink-0 text-[#5C6B7A] dark:text-[#94A3B8]"
+								className="mt-1 size-4 shrink-0 text-canvas-muted"
 								aria-hidden
 							/>
 							<div className="min-w-0 flex-1">
-								<p className="truncate font-serif text-[18px] font-semibold leading-[1.25] text-[#0F1419] dark:text-[#E8EAEF]">
+								<p className="truncate font-serif text-[18px] font-semibold leading-[1.25] text-canvas-text">
 									{title}
 								</p>
-								<p className="truncate font-mono text-[12px] font-normal tabular-nums leading-[1.4] text-[#5C6B7A] dark:text-[#94A3B8]">
+								<p className="truncate font-mono text-[12px] font-normal tabular-nums leading-[1.4] text-canvas-muted">
 									{path}
 								</p>
 							</div>
@@ -157,7 +154,7 @@ export function ChatBranchHeader({
 				<button
 					type="button"
 					data-testid="branch-collapse-toggle"
-					className="nodrag nopan pointer-events-auto absolute right-2 top-2 flex min-h-11 min-w-11 items-center justify-center rounded-md text-[#5C6B7A] transition-colors hover:bg-[#F4F5F7] hover:text-[#0F1419] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D9488] dark:text-[#94A3B8] dark:hover:bg-[#12151A] dark:hover:text-[#E8EAEF] dark:focus-visible:ring-[#14B8A6]"
+					className="nodrag nopan pointer-events-auto absolute right-2 top-2 flex min-h-11 min-w-11 items-center justify-center rounded-md text-canvas-muted transition-colors hover:bg-canvas-field hover:text-canvas-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canvas-accent"
 					aria-label={toggleLabel}
 					aria-expanded={!hasCollapsedChildren}
 					title={toggleLabel}

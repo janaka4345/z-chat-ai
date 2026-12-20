@@ -12,6 +12,15 @@
 	--accent-teal: oklch(0.596 0.127 177.5);
 	--accent-teal-hover: oklch(0.52 0.11 177.5);
 
+	/* Semantic canvas tokens (DESIGN.md light palette) */
+	--canvas-field: #f4f5f7;
+	--canvas-surface: #ffffff;
+	--canvas-text: #0f1419;
+	--canvas-muted: #5c6b7a;
+	--canvas-border: #e2e5ea;
+	--canvas-accent: #0d9488;
+	--canvas-accent-hover: #0f766e;
+
 	--background: oklch(0.994 0 0);
 	--foreground: oklch(0 0 0);
 	--card: oklch(0.994 0 0);
@@ -47,7 +56,7 @@
 	--font-sans: Manrope, ui-sans-serif, system-ui, sans-serif;
 	--font-serif: Fraunces, ui-serif, Georgia, serif;
 	--font-mono: IBM Plex Mono, ui-monospace, monospace;
-	--radius: 1.4rem;
+	--radius: 0.625rem;
 	--shadow-x: 0px;
 	--shadow-y: 2px;
 	--shadow-blur: 3px;
@@ -68,12 +77,21 @@
 		0px 2px 3px 0px hsl(0 0% 0% / 0.16), 0px 8px 10px -1px hsl(0 0% 0% / 0.16);
 	--shadow-2xl: 0px 2px 3px 0px hsl(0 0% 0% / 0.4);
 	--tracking-normal: -0.025em;
-	--spacing: 0.27rem;
+	--spacing: 0.25rem;
 }
 
 .dark {
 	--accent-teal: oklch(0.72 0.12 185);
 	--accent-teal-hover: oklch(0.66 0.11 185);
+
+	/* Semantic canvas tokens (DESIGN.md dark palette) */
+	--canvas-field: #12151a;
+	--canvas-surface: #1a1f26;
+	--canvas-text: #e8eaef;
+	--canvas-muted: #94a3b8;
+	--canvas-border: #2a3140;
+	--canvas-accent: #14b8a6;
+	--canvas-accent-hover: #0d9488;
 	--background: oklch(0.2223 0.006 271.1393);
 	--foreground: oklch(0.9551 0 0);
 	--card: oklch(0.2568 0.0076 274.6528);
@@ -109,7 +127,7 @@
 	--font-sans: Manrope, ui-sans-serif, system-ui, sans-serif;
 	--font-serif: Fraunces, ui-serif, Georgia, serif;
 	--font-mono: IBM Plex Mono, ui-monospace, monospace;
-	--radius: 1.4rem;
+	--radius: 0.625rem;
 	--shadow-x: 0px;
 	--shadow-y: 2px;
 	--shadow-blur: 3px;
@@ -165,14 +183,22 @@
 	--color-sidebar-border: var(--sidebar-border);
 	--color-sidebar-ring: var(--sidebar-ring);
 
+	--color-canvas-field: var(--canvas-field);
+	--color-canvas-surface: var(--canvas-surface);
+	--color-canvas-text: var(--canvas-text);
+	--color-canvas-muted: var(--canvas-muted);
+	--color-canvas-border: var(--canvas-border);
+	--color-canvas-accent: var(--canvas-accent);
+	--color-canvas-accent-hover: var(--canvas-accent-hover);
+
 	--font-sans: var(--font-sans);
 	--font-mono: var(--font-mono);
 	--font-serif: var(--font-serif);
 
-	--radius-sm: calc(var(--radius) - 4px);
-	--radius-md: calc(var(--radius) - 2px);
-	--radius-lg: var(--radius);
-	--radius-xl: calc(var(--radius) + 4px);
+	--radius-sm: 6px;
+	--radius-md: 10px;
+	--radius-lg: 14px;
+	--radius-xl: 18px;
 
 	--shadow-2xs: var(--shadow-2xs);
 	--shadow-xs: var(--shadow-xs);
