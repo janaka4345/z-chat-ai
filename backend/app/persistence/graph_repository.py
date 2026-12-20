@@ -475,19 +475,36 @@ class GraphRepository:
         session: AsyncSession,
         *,
         branch_id: int,
-        after_created_at: datetime | None,
-        after_id: uuid.UUID | None,
-        limit: int,
+        after_created_at: datetime | None = None,
+        after_id: uuid.UUID | None = None,
+        before_created_at: datetime | None = None,
+        before_id: uuid.UUID | None = None,
+        order: str = "asc",
+        limit: int = 50,
     ) -> list[Message]:
         if limit > 100:
             raise ValueError("limit must be <= 100")
         if limit < 1:
             raise ValueError("limit must be >= 1")
+        if order not in ("asc", "desc"):
+            raise ValueError("order must be 'asc' or 'desc'")
+        if (after_created_at is not None or after_id is not None) and (
+            before_created_at is not None or before_id is not None
+        ):
+            raise ValueError(
+                "Cannot combine after_* and before_* cursors in the same request"
+            )
 
+        use_desc = order == "desc" or (
+            before_created_at is not None or before_id is not None
+        )
         stmt = (
             select(Message)
             .where(Message.branch_id == branch_id)
-            .order_by(Message.created_at.asc(), Message.id.asc())
+            .order_by(
+                Message.created_at.desc() if use_desc else Message.created_at.asc(),
+                Message.id.desc() if use_desc else Message.id.asc(),
+            )
             .limit(limit)
         )
 
@@ -501,14 +518,29 @@ class GraphRepository:
                 and_(Message.branch_id == branch_id, Message.id == after_id),
             )
             anchor_row = (await session.execute(anchor_stmt)).scalar_one_or_none()
-            if anchor_row is None:
-                raise ValueError("message cursor anchor not found")
-            if anchor_row.created_at != after_created_at:
+            if anchor_row is None or anchor_row.created_at != after_created_at:
                 raise ValueError("message cursor anchor not found")
 
             stmt = stmt.where(
                 tuple_(Message.created_at, Message.id)
                 > tuple_(after_created_at, after_id)
+            )
+        elif before_created_at is not None or before_id is not None:
+            if before_created_at is None or before_id is None:
+                raise ValueError(
+                    "before_created_at and before_id must be provided together"
+                )
+
+            anchor_stmt = select(Message).where(
+                and_(Message.branch_id == branch_id, Message.id == before_id),
+            )
+            anchor_row = (await session.execute(anchor_stmt)).scalar_one_or_none()
+            if anchor_row is None or anchor_row.created_at != before_created_at:
+                raise ValueError("message cursor anchor not found")
+
+            stmt = stmt.where(
+                tuple_(Message.created_at, Message.id)
+                < tuple_(before_created_at, before_id)
             )
 
         result = await session.execute(stmt)

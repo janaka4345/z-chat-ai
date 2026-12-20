@@ -244,8 +244,11 @@ describe("Two-way subtree collapse & expand with virtualization preservation", (
 		vi.spyOn(apiClient, "listThreadBranches").mockImplementation(async () =>
 			branchesStore.map((b) => ({ ...b })),
 		);
-		vi.spyOn(apiClient, "listBranchMessages").mockImplementation(
-			async (branchId) => messagesByBranch[branchId] ?? [],
+		vi.spyOn(apiClient, "listBranchMessagesPage").mockImplementation(
+			async (branchId) => ({
+				messages: messagesByBranch[branchId] ?? [],
+				nextCursor: undefined,
+			}),
 		);
 		updateLayoutSpy = vi
 			.spyOn(apiClient, "updateThreadBranchesLayout")

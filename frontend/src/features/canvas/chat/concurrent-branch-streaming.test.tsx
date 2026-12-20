@@ -272,8 +272,11 @@ describe("06: independent concurrent per-branch streaming", () => {
 			...branchesState,
 		]);
 
-		vi.spyOn(apiClient, "listBranchMessages").mockImplementation(
-			async (branchId: number) => [...(messagesByBranch.get(branchId) ?? [])],
+		vi.spyOn(apiClient, "listBranchMessagesPage").mockImplementation(
+			async (branchId: number) => ({
+				messages: [...(messagesByBranch.get(branchId) ?? [])],
+				nextCursor: undefined,
+			}),
 		);
 
 		vi.spyOn(apiClient, "updateThreadBranchesLayout").mockResolvedValue([]);

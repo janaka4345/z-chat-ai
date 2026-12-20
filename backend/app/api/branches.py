@@ -4,7 +4,7 @@ import logging
 import uuid
 from collections.abc import AsyncIterator
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import StreamingResponse
@@ -132,6 +132,9 @@ async def list_branch_messages(
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     after_created_at: Annotated[datetime | None, Query()] = None,
     after_id: Annotated[uuid.UUID | None, Query()] = None,
+    before_created_at: Annotated[datetime | None, Query()] = None,
+    before_id: Annotated[uuid.UUID | None, Query()] = None,
+    order: Annotated[Literal["asc", "desc"], Query()] = "asc",
 ) -> list[MessageResponse]:
     route = f"GET /api/v1/branches/{branch_id}/messages"
     await authorize_branch_owner(
@@ -148,6 +151,9 @@ async def list_branch_messages(
             branch_id=branch_id,
             after_created_at=after_created_at,
             after_id=after_id,
+            before_created_at=before_created_at,
+            before_id=before_id,
+            order=order,
             limit=limit,
         )
     except ValueError as exc:
