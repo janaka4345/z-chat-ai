@@ -1,4 +1,4 @@
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from urllib.parse import urlsplit, urlunsplit
 from uuid import UUID
 
@@ -103,7 +103,7 @@ class Settings(BaseSettings):
     def is_dev(self) -> bool:
         return self.env.strip().lower() == "dev"
 
-    @property
+    @cached_property
     def parsed_admin_user_ids(self) -> frozenset[UUID]:
         return _parse_admin_user_ids(self.admin_user_ids)
 

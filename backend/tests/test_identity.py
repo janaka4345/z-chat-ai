@@ -10,11 +10,11 @@ from httpx import ASGITransport, AsyncClient
 
 from app.main import app
 from app.settings import DEFAULT_DEV_USER_ID, get_settings
+from tests.conftest import TEST_APP_SECRET
 
 ENV_USER_ID = "00000000-0000-4000-8000-000000000002"
 HEADER_USER_ID = "00000000-0000-4000-8000-000000000003"
 BEARER_USER_ID = "00000000-0000-4000-8000-000000000004"
-TEST_APP_SECRET = "0123456789abcdef0123456789abcdef"
 
 
 def _independent_mint_token(user_id: str, secret: str) -> str:

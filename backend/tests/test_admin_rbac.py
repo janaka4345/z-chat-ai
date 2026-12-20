@@ -10,10 +10,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.tokens import mint_bearer_token
 from app.settings import get_settings
+from tests.conftest import TEST_APP_SECRET
 
 ADMIN_USER_ID = uuid.UUID("00000000-0000-4000-8000-000000000099")
 NON_ADMIN_USER_ID = uuid.UUID("00000000-0000-4000-8000-000000000088")
-TEST_APP_SECRET = "0123456789abcdef0123456789abcdef"
 ADMIN_ROUTES = (
     "/api/v1/admin/merge-queue/dlq",
     "/api/v1/admin/merge-queue/pending",
@@ -34,6 +34,26 @@ async def test_admin_routes_reject_non_admin_with_403(
     response = await api_client.get(
         path,
         headers={"X-User-Id": str(NON_ADMIN_USER_ID)},
+    )
+    assert response.status_code == 403
+    assert response.json()["code"] == "FORBIDDEN"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("path", ADMIN_ROUTES)
+async def test_admin_routes_reject_non_admin_bearer_in_non_dev_with_403(
+    api_client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+    path: str,
+) -> None:
+    monkeypatch.setenv("ENV", "production")
+    monkeypatch.setenv("ADMIN_USER_IDS", str(ADMIN_USER_ID))
+    get_settings.cache_clear()
+
+    token = mint_bearer_token(NON_ADMIN_USER_ID, TEST_APP_SECRET)
+    response = await api_client.get(
+        path,
+        headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 403
     assert response.json()["code"] == "FORBIDDEN"
