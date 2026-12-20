@@ -15,7 +15,7 @@ Secrets never go into Docker images. Runtime configuration lives in **`.env.prod
 
 `z-chat-ai` supports **dual deployment topologies**:
 - **Self-hosted Docker Compose** (`docker-compose.prod.yml`): Postgres + one-shot `migrate` + `backend` + standalone `worker` + static Nginx `frontend` + `caddy`.
-- **Serverless Vercel** (`backend/vercel.json` + `frontend/vercel.json`): FastAPI serverless function + Vercel Cron invoking `POST /api/v1/internal/merge-queue/tick` + static Vite SPA on Vercel CDN.
+- **Serverless Vercel** (`backend/vercel.json` + `frontend/vercel.json`): FastAPI serverless function + Vercel Cron invoking `GET /api/v1/internal/merge-queue/tick` (also accepts `POST`) + static Vite SPA on Vercel CDN.
 
 ## First-time bring-up
 
@@ -36,7 +36,7 @@ Edit `.env.prod` on the VPS (repo root — **not** inside a container):
 | `ENV` | `prod` (or `staging`) in deployed environments; disables raw `X-User-Id` fallback and requires HMAC bearer tokens |
 | `APP_SECRET` | Server secret, ≥32 random bytes (`openssl rand -hex 32`); signs/verifies HMAC bearer tokens |
 | `ADMIN_USER_IDS` | Comma-separated UUID allowlist for `/api/v1/admin/*` endpoints (fails closed when empty in non-dev) |
-| `CRON_SECRET` | Bearer secret for `POST /api/v1/internal/merge-queue/tick` (falls back to `APP_SECRET` when unset) |
+| `CRON_SECRET` | Bearer secret for `GET`/`POST /api/v1/internal/merge-queue/tick` (falls back to `APP_SECRET` when unset) |
 | `STREAM_LOCK_TTL_SECONDS` | Auto-expiry TTL for stale branch stream locks (default `120`) |
 | `ENABLE_IN_PROCESS_MERGE_WORKER` | Keep `false` in production (use standalone `worker` or Vercel Cron); set `true` only for single-process local dev |
 | `RATE_LIMIT_ENABLED` | Enable/disable `slowapi` rate limiting (default `true`) |
@@ -69,8 +69,8 @@ This builds and starts, in order:
 When deploying on Vercel (`backend/vercel.json` + `frontend/vercel.json`):
 
 - Set `ENV=prod`, `DATABASE_URL`, `APP_SECRET`, `ADMIN_USER_IDS`, `CRON_SECRET`, `OPENAI_API_KEY`, and `FF_PRIVATE_ALPHA=1` in the backend project environment variables.
-- `backend/vercel.json` schedules a Vercel Cron job calling `POST /api/v1/internal/merge-queue/tick` every minute, authenticated via `Authorization: Bearer <CRON_SECRET>` (falling back to `APP_SECRET`), running one bounded `SKIP LOCKED` batch.
-- Mint private-alpha bearer tokens for operators/users via `uv run python -m app.cli.mint_token <user-uuid>` and configure `VITE_API_BEARER_TOKEN` in the frontend deployment environment if needed.
+- `backend/vercel.json` schedules a Vercel Cron job calling `GET /api/v1/internal/merge-queue/tick` every minute (the endpoint also accepts `POST` for manual calls), authenticated via `Authorization: Bearer <CRON_SECRET>` (falling back to `APP_SECRET`), running one bounded `SKIP LOCKED` batch.
+- Mint private-alpha bearer tokens for operators/users via `uv run python -m app.cli.mint_token <user-uuid>` and configure `VITE_API_AUTH_TOKEN` in the frontend deployment environment if needed.
 
 Stack definition: [`docker-compose.prod.yml`](../docker-compose.prod.yml). Proxy routes: [`Caddyfile`](../Caddyfile) — `/api/*`, `/healthz`, `/metrics*` → backend; all other paths → frontend.
 
@@ -99,9 +99,9 @@ curl -sf http://localhost/healthz
 curl -sf http://localhost/metrics/ | head
 # Expected: text exposition with zchat_* counters
 
-# Dev identity probe (single-user alpha)
+# Authenticated identity probe (in ENV=prod, use a token minted via `python -m app.cli.mint_token <uuid>`; X-User-Id is dev-only)
 curl -sf http://localhost/api/v1/me \
-  -H "X-User-Id: 00000000-0000-4000-8000-000000000001"
+  -H "Authorization: Bearer <minted-token>"
 # Expected: {"user_id":"<uuid>"}
 ```
 
