@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import and_, func, or_, select, tuple_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.errors.exceptions import (
     fork_target_not_forkable,
@@ -16,6 +17,7 @@ from app.errors.exceptions import (
 )
 from app.models.graph import Branch, Edge, ForkEvent, MergeEvent, Message, Thread
 from app.schemas.branches import BranchLayoutUpdateItem
+from app.settings import DEFAULT_DEV_USER_ID
 
 
 @asynccontextmanager
@@ -37,8 +39,9 @@ class GraphRepository:
         *,
         owner_id: uuid.UUID | None = None,
     ) -> tuple[Thread, Branch]:
+        effective_owner_id = owner_id if owner_id is not None else DEFAULT_DEV_USER_ID
         async with _managed_transaction(session):
-            thread = Thread(owner_id=owner_id)
+            thread = Thread(owner_id=effective_owner_id)
             session.add(thread)
             await session.flush()
 
@@ -98,6 +101,7 @@ class GraphRepository:
             async with _managed_transaction(session):
                 existing = await self._select_merge_event_by_idempotency_key(
                     session,
+                    target_branch_id=target_branch_id,
                     idempotency_key=idempotency_key,
                 )
                 if existing is not None:
@@ -119,6 +123,7 @@ class GraphRepository:
             async with _managed_transaction(session):
                 return await self._load_existing_merge_event(
                     session,
+                    target_branch_id=target_branch_id,
                     idempotency_key=idempotency_key,
                 )
 
@@ -126,10 +131,12 @@ class GraphRepository:
         self,
         session: AsyncSession,
         *,
+        target_branch_id: int,
         idempotency_key: str,
     ) -> tuple[MergeEvent, bool]:
         existing = await self._select_merge_event_by_idempotency_key(
             session,
+            target_branch_id=target_branch_id,
             idempotency_key=idempotency_key,
         )
         if existing is None:
@@ -142,9 +149,13 @@ class GraphRepository:
         self,
         session: AsyncSession,
         *,
+        target_branch_id: int,
         idempotency_key: str,
     ) -> MergeEvent | None:
-        stmt = select(MergeEvent).where(MergeEvent.idempotency_key == idempotency_key)
+        stmt = select(MergeEvent).where(
+            MergeEvent.target_branch_id == target_branch_id,
+            MergeEvent.idempotency_key == idempotency_key,
+        )
         return (await session.execute(stmt)).scalar_one_or_none()
 
     async def get_canonical_pending_merges_for_parent(
@@ -207,16 +218,16 @@ class GraphRepository:
         target_branch_id: int,
         merge_event_id: int,
     ) -> bool:
-        stmt = select(Message).where(
-            Message.branch_id == target_branch_id,
-            Message.kind == "merge_block",
+        stmt = (
+            select(Message.id)
+            .where(
+                Message.branch_id == target_branch_id,
+                Message.kind == "merge_block",
+                Message.metadata_json.contains({"merge_event_id": merge_event_id}),
+            )
+            .limit(1)
         )
-        messages = (await session.execute(stmt)).scalars().all()
-        for message in messages:
-            metadata = message.metadata_json or {}
-            if metadata.get("merge_event_id") == merge_event_id:
-                return True
-        return False
+        return (await session.execute(stmt)).scalar_one_or_none() is not None
 
     async def apply_merge_block(
         self,
@@ -716,17 +727,18 @@ class GraphRepository:
         session: AsyncSession,
         branch_id: int,
     ) -> list[Branch]:
-        """Walk parent_branch_id from branch to root; returns root → leaf order."""
-        chain: list[Branch] = []
-        current_id: int | None = branch_id
-        while current_id is not None:
-            branch = await session.get(Branch, current_id)
-            if branch is None:
-                break
-            chain.append(branch)
-            current_id = branch.parent_branch_id
-        chain.reverse()
-        return chain
+        """Load full root → leaf ancestry in a single indexed LTREE query."""
+        target = aliased(Branch)
+        stmt = (
+            select(Branch)
+            .join(target, Branch.thread_id == target.thread_id)
+            .where(
+                target.id == branch_id,
+                Branch.path.op("@>")(target.path),
+            )
+            .order_by(func.nlevel(Branch.path).asc())
+        )
+        return list((await session.execute(stmt)).scalars().all())
 
     async def load_messages_for_branches(
         self,
