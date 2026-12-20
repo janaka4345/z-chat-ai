@@ -12,6 +12,18 @@ class AppError(Exception):
     details: dict[str, Any] | None = None
 
 
+def unauthorized(
+    message: str = "Unauthorized",
+    details: dict[str, Any] | None = None,
+) -> AppError:
+    return AppError(
+        status_code=401,
+        code="UNAUTHORIZED",
+        message=message,
+        details=details,
+    )
+
+
 def forbidden(
     message: str = "Forbidden",
     details: dict[str, Any] | None = None,

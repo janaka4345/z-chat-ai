@@ -26,6 +26,9 @@ if sys.platform.startswith("win"):
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 
+TEST_APP_SECRET = "0123456789abcdef0123456789abcdef"
+
+
 @pytest.fixture(autouse=True)
 def _test_env(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest) -> None:
     postgres_port = os.environ.get("POSTGRES_PORT", "5432")
@@ -34,7 +37,7 @@ def _test_env(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest) -
         f"postgresql+psycopg://zchat:zchat_dev_password@127.0.0.1:{postgres_port}/zchat?connect_timeout=3",
     )
     monkeypatch.setenv("DATABASE_URL", test_db_url)
-    monkeypatch.setenv("APP_SECRET", "0123456789abcdef0123456789abcdef")
+    monkeypatch.setenv("APP_SECRET", TEST_APP_SECRET)
     # Default alpha on for integration suites; test_feature_flag.py controls its own toggle.
     if request.module.__name__ != "tests.test_feature_flag":
         monkeypatch.setenv("FF_PRIVATE_ALPHA", "1")

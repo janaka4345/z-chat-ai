@@ -150,8 +150,14 @@ export async function apiFetch(
 	init: RequestInit = {},
 ): Promise<Response> {
 	const headers = new Headers(init.headers);
+	const apiAuthToken = env.VITE_API_AUTH_TOKEN;
 	const devUserId = env.VITE_DEV_USER_ID;
-	if (devUserId !== undefined) {
+
+	if (apiAuthToken !== undefined) {
+		if (!headers.has("Authorization")) {
+			headers.set("Authorization", `Bearer ${apiAuthToken}`);
+		}
+	} else if (devUserId !== undefined && !headers.has("X-User-Id")) {
 		headers.set("X-User-Id", devUserId);
 	}
 

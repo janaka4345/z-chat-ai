@@ -1,11 +1,21 @@
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from urllib.parse import urlsplit, urlunsplit
 from uuid import UUID
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_DEV_USER_ID = UUID("00000000-0000-4000-8000-000000000001")
+
+
+def _parse_admin_user_ids(raw: str) -> frozenset[UUID]:
+    parsed: set[UUID] = set()
+    for part in raw.split(","):
+        token = part.strip()
+        if not token:
+            continue
+        parsed.add(UUID(token))
+    return frozenset(parsed)
 
 
 class Settings(BaseSettings):
@@ -15,9 +25,19 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    env: str = Field(
+        default="dev",
+        validation_alias="ENV",
+        description="Runtime environment name ('dev' enables local X-User-Id fallback)",
+    )
     database_url: str = Field(..., min_length=1, description="SQLAlchemy database URL")
     app_secret: str = Field(
-        ..., min_length=16, description="Server secret for future crypto/session use"
+        ..., min_length=16, description="Server secret for HMAC bearer tokens"
+    )
+    admin_user_ids: str = Field(
+        default="",
+        validation_alias="ADMIN_USER_IDS",
+        description="Comma-separated allowlist of admin user UUIDs",
     )
     openai_api_key: str | None = Field(
         default=None, description="Optional until chat features land"
@@ -72,6 +92,20 @@ class Settings(BaseSettings):
         validation_alias="FF_PRIVATE_ALPHA",
         description="When false, gated branch/merge/thread routes return 404",
     )
+
+    @field_validator("admin_user_ids")
+    @classmethod
+    def _validate_admin_user_ids(cls, value: str) -> str:
+        _parse_admin_user_ids(value)
+        return value
+
+    @property
+    def is_dev(self) -> bool:
+        return self.env.strip().lower() == "dev"
+
+    @cached_property
+    def parsed_admin_user_ids(self) -> frozenset[UUID]:
+        return _parse_admin_user_ids(self.admin_user_ids)
 
     @property
     def async_database_url(self) -> str:

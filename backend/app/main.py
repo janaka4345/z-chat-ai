@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.api.router import api_router
 from app.auth.dependencies import CurrentUser, get_current_user
+from app.dependencies.feature_flags import require_private_alpha
 from app.errors.exceptions import AppError
 from app.observability.logging import (
     access_log,
@@ -121,13 +122,14 @@ async def request_id_middleware(request: Request, call_next):
     finally:
         request_id_ctx.reset(token)
         latency_ms = round((time.perf_counter() - start) * 1000, 2)
-        user_id: str | None = None
-        user_id_header = request.headers.get("X-User-Id")
-        if user_id_header:
-            try:
-                user_id = str(UUID(user_id_header))
-            except ValueError:
-                user_id = None
+        user_id: str | None = getattr(request.state, "user_id", None)
+        if user_id is None and get_settings().is_dev:
+            user_id_header = request.headers.get("X-User-Id")
+            if user_id_header:
+                try:
+                    user_id = str(UUID(user_id_header))
+                except ValueError:
+                    user_id = None
         access_log.info(
             json.dumps(
                 {
@@ -206,9 +208,9 @@ def healthz() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.get("/api/v1/me")
-async def dev_current_user(
+@app.get("/api/v1/me", dependencies=[Depends(require_private_alpha)])
+async def current_user_probe(
     user: Annotated[CurrentUser, Depends(get_current_user)],
 ) -> dict[str, str]:
-    """Dev-only identity probe — documents X-User-Id / DEV_USER_ID resolution."""
+    """Authenticated identity probe gated behind FF_PRIVATE_ALPHA."""
     return {"user_id": str(user.id)}
