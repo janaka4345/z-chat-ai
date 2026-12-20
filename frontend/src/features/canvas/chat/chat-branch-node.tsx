@@ -110,10 +110,37 @@ function ForkChildPicker({
 	onSelect: (branchId: number) => void;
 	onClose: () => void;
 }) {
+	const menuRef = useRef<HTMLDivElement | null>(null);
+
+	useEffect(() => {
+		const handleKeyDown = (event: KeyboardEvent) => {
+			if (event.key === "Escape") {
+				event.stopPropagation();
+				onClose();
+			}
+		};
+		const handlePointerDown = (event: globalThis.MouseEvent) => {
+			if (
+				menuRef.current !== null &&
+				!menuRef.current.contains(event.target as Node)
+			) {
+				onClose();
+			}
+		};
+		document.addEventListener("keydown", handleKeyDown);
+		document.addEventListener("mousedown", handlePointerDown);
+		return () => {
+			document.removeEventListener("keydown", handleKeyDown);
+			document.removeEventListener("mousedown", handlePointerDown);
+		};
+	}, [onClose]);
+
 	return (
-		// biome-ignore lint/a11y/noStaticElementInteractions: stop click propagation from branch picker popover to canvas
-		// biome-ignore lint/a11y/useKeyWithClickEvents: inner buttons handle keyboard events
+		// biome-ignore lint/a11y/useKeyWithClickEvents: Escape is handled via document keydown listener and inner menuitems handle keyboard events
 		<div
+			ref={menuRef}
+			role="menu"
+			aria-label="Open branched replies"
 			className="nodrag nopan absolute right-0 top-full z-20 mt-1 min-w-[160px] rounded-[8px] border border-[#E2E5EA] bg-white py-1 shadow-md dark:border-[#2A3140] dark:bg-[#1A1F26]"
 			onClick={(event) => event.stopPropagation()}
 		>
@@ -124,6 +151,7 @@ function ForkChildPicker({
 				<button
 					key={branchId}
 					type="button"
+					role="menuitem"
 					className="flex w-full items-center gap-2 px-3 py-2 text-left text-[14px] text-[#0F1419] hover:bg-[#F4F5F7] dark:text-[#E8EAEF] dark:hover:bg-[#12151A]"
 					onClick={() => {
 						onSelect(branchId);
@@ -264,6 +292,8 @@ function ChatMessageBubble({
 							type="button"
 							className="nodrag nopan pointer-events-auto absolute -right-3 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-full border border-[#0D9488] bg-white text-[#0D9488] shadow-sm hover:bg-[#F0FDFA] dark:border-[#14B8A6] dark:bg-[#1A1F26] dark:text-[#14B8A6] dark:hover:bg-[#12151A]"
 							aria-label={`Open branch from this reply (${childBranchIds.length})`}
+							aria-haspopup={childBranchIds.length > 1 ? "menu" : undefined}
+							aria-expanded={childBranchIds.length > 1 ? pickerOpen : undefined}
 							onClick={handleForkNavigate}
 						>
 							<GitForkIcon className="size-3" aria-hidden />

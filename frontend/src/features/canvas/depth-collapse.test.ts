@@ -111,18 +111,27 @@ describe("two-way subtree collapse state", () => {
 		);
 	});
 
-	it("supports two-way toggle on depth-3 auto-collapsed branch (expand then re-collapse)", () => {
+	it("supports single-level expansion (depth + 1) and two-way toggle on depth-3+ branches", () => {
 		const initial = createInitialCollapseState();
 
-		// Expand depth-3 branch 4 -> reveals 5 and 6
+		// Expand depth-3 branch 4 -> reveals ONLY direct child 5 (depth 4); 5 stays collapsed hiding 6
 		const expanded4 = toggleBranchCollapse(4, tree, initial);
 		expect(isBranchCollapsed(tree[3]!, tree, expanded4)).toBe(false);
+		expect(isBranchCollapsed(tree[4]!, tree, expanded4)).toBe(true);
+		expect(countCollapsedDescendants(tree[4]!, tree, expanded4)).toBe(1);
 		expect(filterBranchesForCollapse(tree, expanded4).map((b) => b.id)).toEqual(
+			[1, 2, 3, 4, 5],
+		);
+
+		// Expand depth-4 branch 5 -> now reveals 6
+		const expanded5 = toggleBranchCollapse(5, tree, expanded4);
+		expect(isBranchCollapsed(tree[4]!, tree, expanded5)).toBe(false);
+		expect(filterBranchesForCollapse(tree, expanded5).map((b) => b.id)).toEqual(
 			[1, 2, 3, 4, 5, 6],
 		);
 
 		// Re-collapse branch 4 -> hides 5 and 6 again
-		const recollapsed4 = toggleBranchCollapse(4, tree, expanded4);
+		const recollapsed4 = toggleBranchCollapse(4, tree, expanded5);
 		expect(isBranchCollapsed(tree[3]!, tree, recollapsed4)).toBe(true);
 		expect(countCollapsedDescendants(tree[3]!, tree, recollapsed4)).toBe(2);
 		expect(

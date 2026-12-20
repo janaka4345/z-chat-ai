@@ -25,15 +25,7 @@ export function HistoryRail({
 	const threadsQuery = useQuery({
 		queryKey: queryKeys.threads,
 		queryFn: listThreads,
-		retry: (_failureCount, error) => {
-			if (
-				error instanceof ApiClientError &&
-				(error.status === 403 || error.status === 404)
-			) {
-				return false;
-			}
-			return false;
-		},
+		retry: false,
 	});
 
 	const branchesQuery = useQuery({
