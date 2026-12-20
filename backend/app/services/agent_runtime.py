@@ -61,12 +61,11 @@ class AgentRuntime:
         settings: Settings | None = None,
         stream_fn: StreamFn | None = None,
         summarize_fn: SummarizeFn | None = None,
-        agent: Any = None,
     ) -> None:
         self._settings = settings or get_settings()
         self._stream_fn = stream_fn
         self._summarize_fn = summarize_fn
-        self._agent: Any = agent
+        self._agent: Any = None
 
     def create_agent(self) -> Any:
         """Build (and cache) the deepagents LangGraph runnable."""
