@@ -111,6 +111,46 @@ async def test_internal_tick_processes_due_merge_with_cron_secret_and_app_secret
     assert resp_fallback.json() == {"processed": 0}
 
 
+async def test_internal_tick_accepts_get_for_vercel_cron_with_auth(
+    api_client: AsyncClient,
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    repo = GraphRepository()
+    _thread, branches, _messages = await seed_branch_chain(
+        db_session, owner_id=OWNER_USER_ID, depth=2
+    )
+    event, _ = await repo.enqueue_merge_event(
+        db_session,
+        target_branch_id=branches[0].id,
+        source_branch_id=branches[1].id,
+        idempotency_key="cron-tick-get-1",
+    )
+    await db_session.commit()
+
+    monkeypatch.setenv("CRON_SECRET", "vercel-cron-secret")
+    get_settings.cache_clear()
+
+    missing = await api_client.get("/api/v1/internal/merge-queue/tick")
+    assert missing.status_code == 401
+
+    wrong = await api_client.get(
+        "/api/v1/internal/merge-queue/tick",
+        headers={"Authorization": "Bearer wrong-token"},
+    )
+    assert wrong.status_code == 403
+
+    resp = await api_client.get(
+        "/api/v1/internal/merge-queue/tick",
+        headers={"Authorization": "Bearer vercel-cron-secret"},
+    )
+    assert resp.status_code == 200
+    assert resp.json() == {"processed": 1}
+
+    await db_session.refresh(event)
+    assert event.status == "succeeded"
+
+
 async def test_skip_locked_prevents_concurrent_claim_of_same_merge_event(
     db_session: AsyncSession,
 ) -> None:

@@ -69,7 +69,10 @@ async def run_worker(*, poll_interval: float = 1.0, once: bool = False) -> int:
                 loop.add_signal_handler(sig, _request_shutdown)
             except NotImplementedError:
                 # Windows event loops do not support add_signal_handler; fall back to signal.signal.
-                signal.signal(sig, lambda _s, _f: _request_shutdown())
+                signal.signal(
+                    sig,
+                    lambda _s, _f: loop.call_soon_threadsafe(_request_shutdown),
+                )
 
         worker.start()
         log.info("standalone merge queue worker started (poll_interval=%ss)", poll_interval)

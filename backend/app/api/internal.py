@@ -29,15 +29,19 @@ def verify_internal_cron_auth(
         raise forbidden("Invalid internal cron secret")
 
 
-@router.post(
+@router.api_route(
     "/merge-queue/tick",
+    methods=["POST", "GET"],
     dependencies=[Depends(verify_internal_cron_auth)],
 )
 async def trigger_merge_queue_tick(
     request: Request,
     session: DbSession,
 ) -> dict[str, int]:
-    """Process one bounded batch of due merge events using SKIP LOCKED."""
+    """Process one bounded batch of due merge events using SKIP LOCKED.
+
+    Accepts both POST (manual/internal callers) and GET (Vercel Cron Jobs).
+    """
     settings = get_settings()
     worker = MergeQueueWorker(
         request.app.state.session_factory,
