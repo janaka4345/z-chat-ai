@@ -94,6 +94,12 @@ class Settings(BaseSettings):
         validation_alias="MERGE_TICK_BATCH_SIZE",
         description="Maximum number of due merge events processed per serverless cron tick",
     )
+    stream_lock_ttl_seconds: int = Field(
+        default=120,
+        ge=1,
+        validation_alias="STREAM_LOCK_TTL_SECONDS",
+        description="TTL in seconds before an unclosed branch stream lock is treated as stale and auto-expired",
+    )
     openai_model: str = Field(
         default="gpt-4o-mini",
         validation_alias="OPENAI_MODEL",
