@@ -363,7 +363,7 @@ describe("direct multi-window interaction & stable chat nodes", () => {
 		).toBeTruthy();
 
 		const chip = within(childNode).getByTestId("fork-origin-chip");
-		expect(chip.textContent).toContain("Branch root");
+		expect(chip.textContent).toContain("New thread");
 		expect(chip.textContent).toContain(
 			"This AI chatbot optimizes communication",
 		);
@@ -449,7 +449,7 @@ describe("direct multi-window interaction & stable chat nodes", () => {
 		// Explicit breadcrumb navigation DOES pan to the selected branch
 		const breadcrumbs = screen.getByTestId("canvas-breadcrumb-overlay");
 		fireEvent.click(
-			within(breadcrumbs).getByRole("button", { name: "Branch root" }),
+			within(breadcrumbs).getByRole("button", { name: "New thread" }),
 		);
 
 		await waitFor(() => {

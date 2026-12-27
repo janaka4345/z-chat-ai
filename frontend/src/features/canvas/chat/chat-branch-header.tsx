@@ -118,7 +118,7 @@ export function ChatBranchHeader({
 									{title}
 								</p>
 								<p className="truncate font-mono text-[12px] font-normal tabular-nums leading-[1.4] text-canvas-muted">
-									{path}
+									({path})
 								</p>
 							</div>
 						</div>

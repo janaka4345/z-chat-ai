@@ -13,6 +13,7 @@ class ThreadResponse(BaseModel):
 
     id: uuid.UUID
     owner_id: uuid.UUID | None
+    title: str | None = None
     created_at: datetime
 
 

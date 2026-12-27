@@ -52,7 +52,7 @@ export function buildChatFlowElements(
 		data: {
 			branchId: branch.id,
 			path: branch.path,
-			title: formatBranchTitle(branch.path),
+			title: formatBranchTitle(branch.path, branch.title),
 			hasChildren: branchHasChildren(branch, options.allBranches),
 			hasCollapsedChildren: isBranchCollapsed(
 				branch,

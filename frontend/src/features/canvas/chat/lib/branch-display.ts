@@ -147,5 +147,5 @@ export function getBranchTitle(
 	if (branch === undefined) {
 		return "Branch";
 	}
-	return formatBranchTitle(branch.path);
+	return formatBranchTitle(branch.path, branch.title);
 }

@@ -11,6 +11,7 @@ from app.schemas.branches import SseDoneEvent, SseTokenEvent
 from app.services.agent_runtime import AgentRuntime, get_agent_runtime
 from app.services.context_service import ContextService
 from app.services.stream_service import StreamService
+from app.services.title_service import TitleService
 
 
 class MessagePipelineService:
@@ -21,11 +22,15 @@ class MessagePipelineService:
         stream_service: StreamService | None = None,
         context_service: ContextService | None = None,
         agent_runtime: AgentRuntime | None = None,
+        title_service: TitleService | None = None,
     ) -> None:
         self._repository = repository or GraphRepository()
         self._stream_service = stream_service or StreamService(self._repository)
         self._context_service = context_service or ContextService(self._repository)
         self._agent_runtime = agent_runtime
+        self._title_service = title_service or TitleService(
+            agent_runtime=agent_runtime
+        )
 
     def _runtime(self) -> AgentRuntime:
         return self._agent_runtime or get_agent_runtime()
@@ -91,11 +96,22 @@ class MessagePipelineService:
             assistant_message_id = assistant_message.id
             await session.flush()
 
+            branch_title, thread_title = (
+                await self._title_service.generate_and_persist_if_needed(
+                    session,
+                    branch_id,
+                    user_content,
+                    assistant_content,
+                )
+            )
+
             yield SseDoneEvent(
                 type="done",
                 message_id=assistant_message_id,
                 warning=warning,
                 error=error,
+                branch_title=branch_title,
+                thread_title=thread_title,
             )
         finally:
             if lock_needs_release:

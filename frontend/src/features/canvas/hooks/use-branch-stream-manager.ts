@@ -2,7 +2,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { ApiClientError, streamBranchMessage } from "#/lib/api-client.ts";
+import {
+	ApiClientError,
+	type BranchSummary,
+	streamBranchMessage,
+	type ThreadSummary,
+} from "#/lib/api-client.ts";
 import { queryKeys } from "#/lib/query-keys.ts";
 
 export type BranchStreamState = {
@@ -155,10 +160,50 @@ export function useBranchStreamManager(threadId: string | undefined) {
 								...(warningText !== null ? { streamWarning: warningText } : {}),
 							}));
 						}
+						if (
+							event.branch_title !== null &&
+							event.branch_title !== undefined &&
+							threadId !== undefined
+						) {
+							const nextBranchTitle = event.branch_title;
+							queryClient.setQueryData<BranchSummary[]>(
+								queryKeys.branches(threadId),
+								(prev) =>
+									prev?.map((branch) =>
+										branch.id === branchId
+											? { ...branch, title: nextBranchTitle }
+											: branch,
+									),
+							);
+						}
+						if (
+							event.thread_title !== null &&
+							event.thread_title !== undefined &&
+							threadId !== undefined
+						) {
+							const nextThreadTitle = event.thread_title;
+							queryClient.setQueryData<ThreadSummary[]>(
+								queryKeys.threads,
+								(prev) =>
+									prev?.map((thread) =>
+										thread.id === threadId
+											? { ...thread, title: nextThreadTitle }
+											: thread,
+									),
+							);
+						}
 						await queryClient.invalidateQueries({
 							queryKey: queryKeys.messages(branchId),
 						});
 						await invalidateBranches();
+						if (
+							event.thread_title !== null &&
+							event.thread_title !== undefined
+						) {
+							await queryClient.invalidateQueries({
+								queryKey: queryKeys.threads,
+							});
+						}
 					}
 				}
 			} catch (error) {

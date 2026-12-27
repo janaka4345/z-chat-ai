@@ -76,6 +76,36 @@ describe("streamBranchMessage", () => {
 					message_id: "00000000-0000-4000-8000-000000000099",
 					warning: null,
 					error: null,
+					branch_title: null,
+					thread_title: null,
+				},
+			]);
+		} finally {
+			globalThis.fetch = originalFetch;
+		}
+	});
+
+	it("parses branch_title and thread_title from done events", async () => {
+		const response = sseResponse([
+			'data: {"type":"done","message_id":"00000000-0000-4000-8000-000000000100","branch_title":"Canvas Zoom Fix","thread_title":"Canvas Zoom Fix"}\n\n',
+		]);
+
+		const originalFetch = globalThis.fetch;
+		globalThis.fetch = vi.fn().mockResolvedValue(response) as typeof fetch;
+
+		try {
+			const events = [];
+			for await (const event of streamBranchMessage(42, "hello")) {
+				events.push(event);
+			}
+			expect(events).toEqual([
+				{
+					type: "done",
+					message_id: "00000000-0000-4000-8000-000000000100",
+					warning: null,
+					error: null,
+					branch_title: "Canvas Zoom Fix",
+					thread_title: "Canvas Zoom Fix",
 				},
 			]);
 		} finally {

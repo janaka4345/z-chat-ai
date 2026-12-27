@@ -233,7 +233,7 @@ describe("Issue 10: error boundaries, bootstrap 500 banner, ForkChildPicker a11y
 		);
 
 		expect(container.querySelector(".react-flow__controls")).not.toBeNull();
-		const crumb = screen.getByRole("button", { name: "Branch root" });
+		const crumb = screen.getByRole("button", { name: "New thread" });
 		expect(crumb.className).toContain("min-h-11");
 	});
 });

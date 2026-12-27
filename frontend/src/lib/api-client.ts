@@ -3,6 +3,7 @@ import { env } from "#/env.ts";
 export type ThreadSummary = {
 	id: string;
 	owner_id: string | null;
+	title?: string | null;
 	created_at: string;
 };
 
@@ -11,6 +12,7 @@ export type BranchSummary = {
 	thread_id: string;
 	parent_branch_id: number | null;
 	path: string;
+	title?: string | null;
 	created_at: string;
 	is_streaming: boolean;
 	stream_started_at: string | null;
@@ -54,6 +56,8 @@ export type StreamDoneEvent = {
 	message_id: string;
 	warning?: Record<string, unknown> | null;
 	error?: Record<string, unknown> | null;
+	branch_title?: string | null;
+	thread_title?: string | null;
 };
 
 export type StreamEvent = StreamTokenEvent | StreamDoneEvent;
@@ -362,6 +366,10 @@ function parseStreamEvent(raw: Record<string, unknown>): StreamEvent | null {
 				typeof raw.error === "object" && raw.error !== null
 					? (raw.error as Record<string, unknown>)
 					: null,
+			branch_title:
+				typeof raw.branch_title === "string" ? raw.branch_title : null,
+			thread_title:
+				typeof raw.thread_title === "string" ? raw.thread_title : null,
 		};
 	}
 	return null;

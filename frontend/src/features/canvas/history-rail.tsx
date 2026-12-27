@@ -4,6 +4,11 @@ import { useEffect } from "react";
 import { Button } from "#/components/ui/button.tsx";
 import type { useActiveBranch } from "#/features/canvas/hooks/use-active-branch.ts";
 import {
+	formatBranchPathSubheader,
+	formatBranchTitle,
+	formatThreadTitle,
+} from "#/features/canvas/lib/branch-path.ts";
+import {
 	ApiClientError,
 	createThread,
 	listThreadBranches,
@@ -159,10 +164,12 @@ export function HistoryRail({
 			<ul className="flex flex-col gap-1">
 				{threads.map((thread) => {
 					const isActiveThread = thread.id === threadId;
+					const threadTitle = formatThreadTitle(thread.title);
 					return (
 						<li key={thread.id}>
 							<button
 								type="button"
+								title={threadTitle}
 								className={cn(
 									"w-full rounded-lg px-2 py-2 text-left text-[15px] transition-colors",
 									isActiveThread
@@ -174,8 +181,8 @@ export function HistoryRail({
 									setActiveBranchId(undefined);
 								}}
 							>
-								<span className="font-mono text-[15px] tabular-nums">
-									{thread.id.slice(0, 8)}
+								<span className="block truncate text-[15px] leading-[1.35]">
+									{threadTitle}
 								</span>
 							</button>
 							{isActiveThread && (
@@ -257,19 +264,27 @@ function BranchList({
 		<ul className="mt-1 flex flex-col gap-1 pl-2">
 			{branchesQuery.data.map((branch) => {
 				const isActive = branch.id === activeBranchId;
+				const branchTitle = formatBranchTitle(branch.path, branch.title);
+				const branchPathSubheader = formatBranchPathSubheader(branch.path);
 				return (
 					<li key={branch.id}>
 						<button
 							type="button"
+							title={`${branchTitle} ${branchPathSubheader}`}
 							className={cn(
-								"w-full rounded-lg border px-2 py-2 text-left font-mono text-[15px] tabular-nums transition-colors",
+								"w-full rounded-lg border px-2 py-2 text-left transition-colors",
 								isActive
 									? "border-[#0D9488] bg-[#0D9488]/[0.08] font-semibold text-[#0F1419] dark:border-[#14B8A6] dark:bg-[#14B8A6]/15 dark:text-[#E8EAEF]"
 									: "border-transparent text-[#5C6B7A] hover:border-[#E2E5EA] hover:bg-[#F4F5F7] dark:text-[#94A3B8] dark:hover:border-[#2A3140] dark:hover:bg-[#12151A]",
 							)}
 							onClick={() => onSelectBranch(branch.id)}
 						>
-							{branch.path}
+							<span className="block truncate text-[14px] leading-[1.35]">
+								{branchTitle}
+							</span>
+							<span className="block truncate font-mono text-[12px] font-normal tabular-nums leading-[1.35] text-[#5C6B7A] dark:text-[#94A3B8]">
+								{branchPathSubheader}
+							</span>
 						</button>
 					</li>
 				);

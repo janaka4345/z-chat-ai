@@ -6,10 +6,24 @@ export type BreadcrumbSegment = {
 	path: string;
 };
 
-export function formatBranchTitle(path: string): string {
-	const segments = path.split(".").filter(Boolean);
-	const last = segments[segments.length - 1];
-	return last !== undefined && last.length > 0 ? `Branch ${last}` : "Root";
+export function formatThreadTitle(title?: string | null): string {
+	const trimmed = title?.trim();
+	return trimmed && trimmed.length > 0 ? trimmed : "New thread";
+}
+
+export function formatBranchTitle(
+	path: string,
+	title?: string | null,
+): string {
+	const trimmed = title?.trim();
+	if (trimmed && trimmed.length > 0) {
+		return trimmed;
+	}
+	return path === "root" ? "New thread" : "New branch";
+}
+
+export function formatBranchPathSubheader(path: string): string {
+	return `(${path})`;
 }
 
 /** Root → active ancestry chain for breadcrumbs (D-08). */
@@ -38,7 +52,7 @@ export function buildBreadcrumbPath(
 
 	return chain.map((branch) => ({
 		id: branch.id,
-		label: formatBranchTitle(branch.path),
+		label: formatBranchTitle(branch.path, branch.title),
 		path: branch.path,
 	}));
 }

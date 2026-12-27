@@ -7,6 +7,7 @@ from app.settings import Settings, get_settings
 
 StreamFn = Callable[[list[dict[str, str]]], AsyncIterator[str]]
 SummarizeFn = Callable[[str], Awaitable[str]]
+TitleFn = Callable[[str, str], Awaitable[str]]
 
 _runtime_override: AgentRuntime | None = None
 
@@ -61,10 +62,12 @@ class AgentRuntime:
         settings: Settings | None = None,
         stream_fn: StreamFn | None = None,
         summarize_fn: SummarizeFn | None = None,
+        title_fn: TitleFn | None = None,
     ) -> None:
         self._settings = settings or get_settings()
         self._stream_fn = stream_fn
         self._summarize_fn = summarize_fn
+        self._title_fn = title_fn
         self._agent: Any = None
 
     def create_agent(self) -> Any:
@@ -118,6 +121,27 @@ class AgentRuntime:
             "Summarize the following conversation excerpt concisely "
             "for use as prior context:\n\n"
             f"{text}"
+        )
+        result = await agent.ainvoke({"messages": [HumanMessage(content=prompt)]})
+        if isinstance(result, dict) and result.get("messages"):
+            last_message = result["messages"][-1]
+            return _extract_text_content(getattr(last_message, "content", last_message))
+        return _extract_text_content(getattr(result, "content", result))
+
+    async def generate_title(self, user_content: str, assistant_content: str) -> str:
+        if self._title_fn is not None:
+            return await self._title_fn(user_content, assistant_content)
+
+        from langchain_core.messages import HumanMessage
+
+        agent = self.create_agent()
+        excerpt = f"User: {user_content[:500]}"
+        if assistant_content.strip():
+            excerpt += f"\nAssistant: {assistant_content[:500]}"
+        prompt = (
+            "Write a short, descriptive title (3 to 6 words) for this conversation. "
+            "Return only the plain title text with no quotes, markdown, or trailing punctuation.\n\n"
+            f"{excerpt}"
         )
         result = await agent.ainvoke({"messages": [HumanMessage(content=prompt)]})
         if isinstance(result, dict) and result.get("messages"):

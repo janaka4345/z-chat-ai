@@ -347,7 +347,9 @@ describe("canvas golden path (CAN5B-12)", () => {
 
 		await waitForCanvasReady();
 
-		fireEvent.click(screen.getByRole("button", { name: "root.a" }));
+		fireEvent.click(
+			screen.getByRole("button", { name: /New branch.*\(root\.a\)/ }),
+		);
 
 		await waitFor(() => {
 			expect(mockSearch.branch).toBe(2);

@@ -89,7 +89,7 @@ describe("getForkOriginInfo", () => {
 
 		expect(info).toEqual({
 			parentBranchId: 2,
-			parentTitle: "Branch a",
+			parentTitle: "New branch",
 			sourceMessageId: "2-2",
 			sourceSnippet: "Adam combines momentum and per-parameter scaling.",
 		});
@@ -114,10 +114,21 @@ describe("getForkOriginInfo", () => {
 
 		expect(info).toEqual({
 			parentBranchId: 1,
-			parentTitle: "Branch root",
+			parentTitle: "New thread",
 			sourceMessageId: "1-2",
 			sourceSnippet: null,
 		});
+	});
+
+	it("uses persisted parent branch title when available", () => {
+		const titledBranches = CHAT_TEST_BRANCHES.map((branch) =>
+			branch.id === 1
+				? { ...branch, title: "Chatbot Value Proposition" }
+				: branch,
+		);
+		const info = getForkOriginInfo(2, titledBranches, []);
+
+		expect(info?.parentTitle).toBe("Chatbot Value Proposition");
 	});
 });
 

@@ -14,6 +14,7 @@ class BranchResponse(BaseModel):
     thread_id: uuid.UUID
     parent_branch_id: int | None
     path: str
+    title: str | None = None
     created_at: datetime
     is_streaming: bool
     stream_started_at: datetime | None
@@ -99,3 +100,5 @@ class SseDoneEvent(BaseModel):
     message_id: uuid.UUID
     warning: dict[str, Any] | None = None
     error: dict[str, Any] | None = None
+    branch_title: str | None = None
+    thread_title: str | None = None

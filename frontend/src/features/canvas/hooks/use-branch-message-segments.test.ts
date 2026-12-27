@@ -192,7 +192,7 @@ describe("useBranchMessageSegments", () => {
 		await waitFor(() => {
 			expect(result.current.forkOrigin).toEqual({
 				parentBranchId: 1,
-				parentTitle: "Branch root",
+				parentTitle: "New thread",
 				sourceMessageId: "1-4",
 				sourceSnippet:
 					"Happy to help! Fork any assistant reply to explore a tangent…",
