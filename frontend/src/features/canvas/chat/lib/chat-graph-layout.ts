@@ -14,6 +14,7 @@ import {
 	CHAT_NODE_W,
 	CHAT_WINDOW_DRAG_HANDLE_CLASS,
 } from "#/features/canvas/constants.ts";
+import { formatBranchTitle } from "#/features/canvas/lib/branch-path.ts";
 import {
 	branchHasChildren,
 	countCollapsedDescendants,
@@ -34,12 +35,6 @@ export type ChatBranchNodeData = {
 	collapsedDescendantCount: number;
 };
 
-function branchTitle(path: string): string {
-	const segments = path.split(".").filter(Boolean);
-	const last = segments[segments.length - 1];
-	return last !== undefined && last.length > 0 ? `Branch ${last}` : "Root";
-}
-
 export function buildChatFlowElements(
 	branches: readonly BranchSummary[],
 	options: {
@@ -57,7 +52,7 @@ export function buildChatFlowElements(
 		data: {
 			branchId: branch.id,
 			path: branch.path,
-			title: branchTitle(branch.path),
+			title: formatBranchTitle(branch.path),
 			hasChildren: branchHasChildren(branch, options.allBranches),
 			hasCollapsedChildren: isBranchCollapsed(
 				branch,

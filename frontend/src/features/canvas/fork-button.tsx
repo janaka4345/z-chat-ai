@@ -107,7 +107,7 @@ export function ForkButton({
 			disabled={disabled}
 			data-stream-locked={isStreaming ? "true" : "false"}
 			className={cn(
-				"opacity-0 transition-opacity group-hover/bubble:opacity-100 group-focus-within/bubble:opacity-100",
+				"opacity-0 transition-opacity [@media(pointer:coarse)]:opacity-70 group-hover/bubble:opacity-100 group-focus-within/bubble:opacity-100",
 				(mutation.isPending || isStreaming) && "opacity-100",
 			)}
 			onClick={() => {

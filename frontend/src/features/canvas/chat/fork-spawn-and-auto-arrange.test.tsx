@@ -196,8 +196,11 @@ async function setupApiSpies(options: {
 		state.branches.map((b) => ({ ...b })),
 	);
 
-	vi.spyOn(apiClient, "listBranchMessages").mockImplementation(
-		async (branchId: number) => [...(state.messagesByBranch[branchId] ?? [])],
+	vi.spyOn(apiClient, "listBranchMessagesPage").mockImplementation(
+		async (branchId: number) => ({
+			messages: [...(state.messagesByBranch[branchId] ?? [])],
+			nextCursor: undefined,
+		}),
 	);
 
 	vi.spyOn(apiClient, "updateThreadBranchesLayout").mockImplementation(

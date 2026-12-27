@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import uuid
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
@@ -8,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import and_, func, or_, select, tuple_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.errors.exceptions import (
     fork_target_not_forkable,
@@ -16,6 +18,44 @@ from app.errors.exceptions import (
 )
 from app.models.graph import Branch, Edge, ForkEvent, MergeEvent, Message, Thread
 from app.schemas.branches import BranchLayoutUpdateItem
+from app.settings import DEFAULT_DEV_USER_ID, get_settings
+
+log = logging.getLogger(__name__)
+
+
+def clear_stale_stream_lock(
+    branch: Branch,
+    *,
+    ttl_seconds: int | None = None,
+    now: datetime | None = None,
+) -> bool:
+    """Clear a branch's stream lock if it exceeded STREAM_LOCK_TTL_SECONDS or lacks a timestamp."""
+    if not branch.is_streaming:
+        return False
+
+    effective_ttl = (
+        ttl_seconds
+        if ttl_seconds is not None
+        else get_settings().stream_lock_ttl_seconds
+    )
+    current_time = now if now is not None else datetime.now(UTC)
+    started_at = branch.stream_started_at
+
+    is_stale = started_at is None or (
+        current_time - started_at >= timedelta(seconds=effective_ttl)
+    )
+    if not is_stale:
+        return False
+
+    log.warning(
+        "Auto-expiring stale stream lock on branch_id=%s (stream_started_at=%s, ttl_seconds=%s)",
+        branch.id,
+        started_at.isoformat() if started_at is not None else None,
+        effective_ttl,
+    )
+    branch.is_streaming = False
+    branch.stream_started_at = None
+    return True
 
 
 @asynccontextmanager
@@ -37,8 +77,9 @@ class GraphRepository:
         *,
         owner_id: uuid.UUID | None = None,
     ) -> tuple[Thread, Branch]:
+        effective_owner_id = owner_id if owner_id is not None else DEFAULT_DEV_USER_ID
         async with _managed_transaction(session):
-            thread = Thread(owner_id=owner_id)
+            thread = Thread(owner_id=effective_owner_id)
             session.add(thread)
             await session.flush()
 
@@ -98,6 +139,7 @@ class GraphRepository:
             async with _managed_transaction(session):
                 existing = await self._select_merge_event_by_idempotency_key(
                     session,
+                    target_branch_id=target_branch_id,
                     idempotency_key=idempotency_key,
                 )
                 if existing is not None:
@@ -119,6 +161,7 @@ class GraphRepository:
             async with _managed_transaction(session):
                 return await self._load_existing_merge_event(
                     session,
+                    target_branch_id=target_branch_id,
                     idempotency_key=idempotency_key,
                 )
 
@@ -126,10 +169,12 @@ class GraphRepository:
         self,
         session: AsyncSession,
         *,
+        target_branch_id: int,
         idempotency_key: str,
     ) -> tuple[MergeEvent, bool]:
         existing = await self._select_merge_event_by_idempotency_key(
             session,
+            target_branch_id=target_branch_id,
             idempotency_key=idempotency_key,
         )
         if existing is None:
@@ -142,9 +187,13 @@ class GraphRepository:
         self,
         session: AsyncSession,
         *,
+        target_branch_id: int,
         idempotency_key: str,
     ) -> MergeEvent | None:
-        stmt = select(MergeEvent).where(MergeEvent.idempotency_key == idempotency_key)
+        stmt = select(MergeEvent).where(
+            MergeEvent.target_branch_id == target_branch_id,
+            MergeEvent.idempotency_key == idempotency_key,
+        )
         return (await session.execute(stmt)).scalar_one_or_none()
 
     async def get_canonical_pending_merges_for_parent(
@@ -189,13 +238,19 @@ class GraphRepository:
         parent_branch_id: int,
         now: datetime,
     ) -> MergeEvent | None:
-        pending = await self.get_canonical_pending_merges_for_parent(
-            session,
-            parent_branch_id,
+        stmt = (
+            select(MergeEvent)
+            .where(
+                MergeEvent.target_branch_id == parent_branch_id,
+                MergeEvent.status == "pending",
+            )
+            .order_by(MergeEvent.created_at.asc(), MergeEvent.id.asc())
+            .limit(1)
+            .with_for_update(skip_locked=True)
         )
-        if not pending:
+        head = (await session.execute(stmt)).scalar_one_or_none()
+        if head is None:
             return None
-        head = pending[0]
         if head.next_retry_at is not None and head.next_retry_at > now:
             return None
         return head
@@ -207,16 +262,16 @@ class GraphRepository:
         target_branch_id: int,
         merge_event_id: int,
     ) -> bool:
-        stmt = select(Message).where(
-            Message.branch_id == target_branch_id,
-            Message.kind == "merge_block",
+        stmt = (
+            select(Message.id)
+            .where(
+                Message.branch_id == target_branch_id,
+                Message.kind == "merge_block",
+                Message.metadata_json.contains({"merge_event_id": merge_event_id}),
+            )
+            .limit(1)
         )
-        messages = (await session.execute(stmt)).scalars().all()
-        for message in messages:
-            metadata = message.metadata_json or {}
-            if metadata.get("merge_event_id") == merge_event_id:
-                return True
-        return False
+        return (await session.execute(stmt)).scalar_one_or_none() is not None
 
     async def apply_merge_block(
         self,
@@ -246,6 +301,10 @@ class GraphRepository:
             if source_branch is None:
                 raise validation_error(message="Source branch not found")
 
+            if target_branch.is_streaming:
+                clear_stale_stream_lock(target_branch)
+            if source_branch.is_streaming:
+                clear_stale_stream_lock(source_branch)
             if target_branch.is_streaming or source_branch.is_streaming:
                 locked = target_branch if target_branch.is_streaming else source_branch
                 raise stream_lock_active(locked)
@@ -416,19 +475,36 @@ class GraphRepository:
         session: AsyncSession,
         *,
         branch_id: int,
-        after_created_at: datetime | None,
-        after_id: uuid.UUID | None,
-        limit: int,
+        after_created_at: datetime | None = None,
+        after_id: uuid.UUID | None = None,
+        before_created_at: datetime | None = None,
+        before_id: uuid.UUID | None = None,
+        order: str = "asc",
+        limit: int = 50,
     ) -> list[Message]:
         if limit > 100:
             raise ValueError("limit must be <= 100")
         if limit < 1:
             raise ValueError("limit must be >= 1")
+        if order not in ("asc", "desc"):
+            raise ValueError("order must be 'asc' or 'desc'")
+        if (after_created_at is not None or after_id is not None) and (
+            before_created_at is not None or before_id is not None
+        ):
+            raise ValueError(
+                "Cannot combine after_* and before_* cursors in the same request"
+            )
 
+        use_desc = order == "desc" or (
+            before_created_at is not None or before_id is not None
+        )
         stmt = (
             select(Message)
             .where(Message.branch_id == branch_id)
-            .order_by(Message.created_at.asc(), Message.id.asc())
+            .order_by(
+                Message.created_at.desc() if use_desc else Message.created_at.asc(),
+                Message.id.desc() if use_desc else Message.id.asc(),
+            )
             .limit(limit)
         )
 
@@ -442,14 +518,29 @@ class GraphRepository:
                 and_(Message.branch_id == branch_id, Message.id == after_id),
             )
             anchor_row = (await session.execute(anchor_stmt)).scalar_one_or_none()
-            if anchor_row is None:
-                raise ValueError("message cursor anchor not found")
-            if anchor_row.created_at != after_created_at:
+            if anchor_row is None or anchor_row.created_at != after_created_at:
                 raise ValueError("message cursor anchor not found")
 
             stmt = stmt.where(
                 tuple_(Message.created_at, Message.id)
                 > tuple_(after_created_at, after_id)
+            )
+        elif before_created_at is not None or before_id is not None:
+            if before_created_at is None or before_id is None:
+                raise ValueError(
+                    "before_created_at and before_id must be provided together"
+                )
+
+            anchor_stmt = select(Message).where(
+                and_(Message.branch_id == branch_id, Message.id == before_id),
+            )
+            anchor_row = (await session.execute(anchor_stmt)).scalar_one_or_none()
+            if anchor_row is None or anchor_row.created_at != before_created_at:
+                raise ValueError("message cursor anchor not found")
+
+            stmt = stmt.where(
+                tuple_(Message.created_at, Message.id)
+                < tuple_(before_created_at, before_id)
             )
 
         result = await session.execute(stmt)
@@ -601,6 +692,8 @@ class GraphRepository:
                     raise validation_error(message="Source branch not found")
 
                 if source_branch.is_streaming:
+                    clear_stale_stream_lock(source_branch)
+                if source_branch.is_streaming:
                     raise stream_lock_active(source_branch)
 
                 message = await session.get(Message, source_message_id)
@@ -716,17 +809,18 @@ class GraphRepository:
         session: AsyncSession,
         branch_id: int,
     ) -> list[Branch]:
-        """Walk parent_branch_id from branch to root; returns root → leaf order."""
-        chain: list[Branch] = []
-        current_id: int | None = branch_id
-        while current_id is not None:
-            branch = await session.get(Branch, current_id)
-            if branch is None:
-                break
-            chain.append(branch)
-            current_id = branch.parent_branch_id
-        chain.reverse()
-        return chain
+        """Load full root → leaf ancestry in a single indexed LTREE query."""
+        target = aliased(Branch)
+        stmt = (
+            select(Branch)
+            .join(target, Branch.thread_id == target.thread_id)
+            .where(
+                target.id == branch_id,
+                Branch.path.op("@>")(target.path),
+            )
+            .order_by(func.nlevel(Branch.path).asc())
+        )
+        return list((await session.execute(stmt)).scalars().all())
 
     async def load_messages_for_branches(
         self,

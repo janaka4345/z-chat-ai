@@ -234,10 +234,11 @@ describe("canvas golden path (CAN5B-12)", () => {
 			.spyOn(apiClient, "listThreadBranches")
 			.mockImplementation(async () => [...branchesState]);
 
-		vi.spyOn(apiClient, "listBranchMessages").mockImplementation(
-			async (branchId: number) => {
-				return [...(messagesByBranch.get(branchId) ?? [])];
-			},
+		vi.spyOn(apiClient, "listBranchMessagesPage").mockImplementation(
+			async (branchId: number) => ({
+				messages: [...(messagesByBranch.get(branchId) ?? [])],
+				nextCursor: undefined,
+			}),
 		);
 
 		forkBranch = vi

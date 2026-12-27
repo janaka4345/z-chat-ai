@@ -106,7 +106,7 @@ uv run alembic upgrade head
 - `after_id`: branch id anchor from last row on the previous page
 - `limit`: page size, hard-capped at `100`
 
-Rows are returned in canonical tree order: `ORDER BY branches.path ASC, branches.id ASC`.
+Rows are returned in deterministic creation order: `ORDER BY branches.created_at ASC, branches.id ASC`.
 
 ## Phase 3 schema & identity
 

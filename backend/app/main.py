@@ -15,11 +15,13 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from prometheus_client import make_asgi_app
+from slowapi.errors import RateLimitExceeded
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.api.router import api_router
 from app.auth.dependencies import CurrentUser, get_current_user
+from app.dependencies.feature_flags import require_private_alpha
 from app.errors.exceptions import AppError
 from app.observability.logging import (
     access_log,
@@ -33,6 +35,7 @@ from app.persistence.session import (
     get_async_engine,
     get_session_factory,
 )
+from app.rate_limit import limiter
 from app.request_context import request_id_ctx
 from app.services.merge_worker import MergeQueueWorker
 from app.settings import get_settings
@@ -73,10 +76,13 @@ async def lifespan(app: FastAPI):
         log.warning("OPENAI_API_KEY not set")
 
     merge_worker: MergeQueueWorker | None = None
-    if "PYTEST_CURRENT_TEST" not in os.environ:
+    if (
+        settings.enable_in_process_merge_worker
+        and "PYTEST_CURRENT_TEST" not in os.environ
+    ):
         merge_worker = MergeQueueWorker(app.state.session_factory)
         merge_worker.start()
-        log.info("merge queue worker started")
+        log.info("in-process merge queue worker started")
 
     try:
         yield
@@ -87,20 +93,20 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+app.state.limiter = limiter
 
 _default_cors_origins = [
     "http://localhost:3000",
     "https://z-chat-ai-frontend.vercel.app",
     "https://z-chat-ai.orynlabs.site",
-    "https://z-chzat-ai.orynlabs.site",
 ]
 _extra_cors = [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[*_default_cors_origins, *_extra_cors],
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-User-Id", "X-Request-Id"],
 )
 
 app.include_router(api_router)
@@ -121,13 +127,14 @@ async def request_id_middleware(request: Request, call_next):
     finally:
         request_id_ctx.reset(token)
         latency_ms = round((time.perf_counter() - start) * 1000, 2)
-        user_id: str | None = None
-        user_id_header = request.headers.get("X-User-Id")
-        if user_id_header:
-            try:
-                user_id = str(UUID(user_id_header))
-            except ValueError:
-                user_id = None
+        user_id: str | None = getattr(request.state, "user_id", None)
+        if user_id is None and get_settings().is_dev:
+            user_id_header = request.headers.get("X-User-Id")
+            if user_id_header:
+                try:
+                    user_id = str(UUID(user_id_header))
+                except ValueError:
+                    user_id = None
         access_log.info(
             json.dumps(
                 {
@@ -142,6 +149,20 @@ async def request_id_middleware(request: Request, call_next):
                 }
             )
         )
+
+
+@app.exception_handler(RateLimitExceeded)
+async def rate_limit_exceeded_handler(
+    _request: Request, exc: RateLimitExceeded
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=429,
+        content={
+            "code": "RATE_LIMIT_EXCEEDED",
+            "message": "Rate limit exceeded",
+            "details": {"limit": str(exc.detail)},
+        },
+    )
 
 
 @app.exception_handler(AppError)
@@ -206,9 +227,9 @@ def healthz() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.get("/api/v1/me")
-async def dev_current_user(
+@app.get("/api/v1/me", dependencies=[Depends(require_private_alpha)])
+async def current_user_probe(
     user: Annotated[CurrentUser, Depends(get_current_user)],
 ) -> dict[str, str]:
-    """Dev-only identity probe — documents X-User-Id / DEV_USER_ID resolution."""
+    """Authenticated identity probe gated behind FF_PRIVATE_ALPHA."""
     return {"user_id": str(user.id)}

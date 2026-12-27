@@ -3,6 +3,7 @@ from sqlalchemy import func, select
 
 from app.models.graph import Branch, Edge, MergeEvent, Thread
 from app.persistence.graph_repository import GraphRepository
+from app.settings import DEFAULT_DEV_USER_ID
 
 
 @pytest.mark.asyncio
@@ -40,7 +41,7 @@ async def test_round_trip_thread_branches_merge(db_session) -> None:
 async def test_transaction_rollback_on_failure(db_session) -> None:
     with pytest.raises(RuntimeError, match="forced failure"):
         async with db_session.begin():
-            thread = Thread()
+            thread = Thread(owner_id=DEFAULT_DEV_USER_ID)
             db_session.add(thread)
             await db_session.flush()
 

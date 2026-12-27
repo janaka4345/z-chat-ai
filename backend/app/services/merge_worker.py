@@ -70,7 +70,12 @@ class MergeQueueWorker:
             except TimeoutError:
                 continue
 
-    async def run_once(self, session: AsyncSession) -> int:
+    async def run_once(
+        self,
+        session: AsyncSession,
+        *,
+        max_events: int | None = None,
+    ) -> int:
         now = datetime.now(UTC)
         parent_ids = await self._repository.fetch_parent_branch_ids_with_due_merges(
             session,
@@ -78,6 +83,8 @@ class MergeQueueWorker:
         )
         processed = 0
         for parent_id in parent_ids:
+            if max_events is not None and processed >= max_events:
+                break
             event = await self._repository.fetch_head_due_merge_for_parent(
                 session,
                 parent_branch_id=parent_id,

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
+
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,12 +21,14 @@ async def _seed_many_messages(
     count: int,
     content_prefix: str,
 ) -> None:
+    base = datetime(2026, 1, 1, 0, 0, 0, tzinfo=UTC)
     for index in range(count):
         db_session.add(
             Message(
                 branch_id=branch_id,
                 role="user" if index % 2 == 0 else "assistant",
                 content=f"{content_prefix} turn {index} " + ("x" * 80),
+                created_at=base + timedelta(seconds=index),
             )
         )
     await db_session.commit()

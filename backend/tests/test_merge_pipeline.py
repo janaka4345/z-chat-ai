@@ -175,6 +175,7 @@ async def test_merge_stream_lock_on_apply(db_session: AsyncSession) -> None:
         idempotency_key="stream-lock-merge",
     )
     parent.is_streaming = True
+    parent.stream_started_at = datetime.now(UTC)
     await db_session.commit()
 
     with pytest.raises(Exception) as exc_info:
@@ -201,7 +202,13 @@ async def test_merge_http_non_owner_forbidden(
 async def test_admin_dlq_list(
     api_client: AsyncClient,
     db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    from app.settings import get_settings
+
+    monkeypatch.setenv("ADMIN_USER_IDS", str(OWNER_USER_ID))
+    get_settings.cache_clear()
+
     parent, child = await _seed_parent_child(db_session)
     repo = GraphRepository()
     merge_event, _ = await repo.enqueue_merge_event(

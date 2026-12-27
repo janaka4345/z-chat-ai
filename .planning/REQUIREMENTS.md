@@ -112,13 +112,13 @@ Requirements for the private alpha. Each maps to exactly one roadmap phase via t
 
 ### Release & Deploy
 
-<!-- Feature flag, Dockerized self-hosted deployment to a small VPS. -->
+<!-- Feature flag, dual Docker Compose (self-hosted VPS) + Vercel serverless deployment. -->
 
 - [x] **REL-01**: Backend supports a feature-flag env (`FF_PRIVATE_ALPHA`) that gates all branch/merge endpoints behind a 404 when off
 - [x] **REL-02**: `Dockerfile` for backend (Python 3.13 + uv + uvicorn) builds and runs locally
-- [x] **REL-03**: `Dockerfile` for frontend (build SSR bundle, serve via TanStack Start production server) builds and runs locally
-- [x] **REL-04**: Production `docker-compose.yml` (or split file) wires app + db + reverse proxy for VPS deploy
-- [x] **REL-05**: Deployment runbook in `README.md` covers first-time VPS bring-up, env file location, migration command, and rollback
+- [x] **REL-03**: `Dockerfile` for frontend (static Vite SPA bundle served via `nginx:alpine` on port `3000` with SPA fallback and immutable asset caching) builds and runs locally
+- [x] **REL-04**: Dual deployment topologies supported: production `docker-compose.prod.yml` (app + standalone merge worker + db + static Nginx frontend + Caddy) for VPS self-hosting, and `backend/vercel.json` + `frontend/vercel.json` (with Vercel Cron merge-queue tick) for serverless deployment
+- [x] **REL-05**: Deployment runbook in `docs/deploy.md` (linked from `README.md`) covers first-time VPS bring-up, Vercel serverless config, env vars, migration command, and rollback
 
 ## v2 Requirements
 

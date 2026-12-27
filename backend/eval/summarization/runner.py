@@ -11,12 +11,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from app.services.agent_runtime import SummarizeFn, get_agent_runtime
 from app.services.context_service import ContextService
 from app.settings import Settings
 from eval.summarization.rules import evaluate_rules
 
 CORPUS_DIR = Path(__file__).resolve().parents[1] / "corpus" / "summarization"
 REPORT_PATH = Path(__file__).resolve().parents[1] / "reports" / "summarization-baseline.json"
+LIVE_REPORT_PATH = Path(__file__).resolve().parents[1] / "reports" / "summarization-live.json"
 
 
 async def stub_summarize(text: str) -> str:
@@ -95,7 +97,11 @@ def _extract_summary_text(messages: list[dict[str, str]]) -> str:
     return ""
 
 
-async def run_fixture(path: Path) -> dict[str, Any]:
+async def run_fixture(
+    path: Path,
+    *,
+    summarize_fn: SummarizeFn | None = None,
+) -> dict[str, Any]:
     fixture = json.loads(path.read_text(encoding="utf-8"))
     fixture_id = fixture.get("id", path.stem)
 
@@ -103,7 +109,7 @@ async def run_fixture(path: Path) -> dict[str, Any]:
     service = ContextService(
         repository=repository,
         settings=_eval_settings(),
-        summarize_fn=stub_summarize,
+        summarize_fn=summarize_fn or stub_summarize,
     )
 
     result = await service.build_context(session=None, branch_id=1)
@@ -121,24 +127,32 @@ async def run_fixture(path: Path) -> dict[str, Any]:
     }
 
 
-async def run_all() -> dict[str, Any]:
+async def run_all(*, live: bool = False) -> dict[str, Any]:
     fixture_paths = sorted(CORPUS_DIR.glob("*.json"))
     if not fixture_paths:
         raise FileNotFoundError(f"No fixtures found in {CORPUS_DIR}")
 
+    effective_summarize_fn: SummarizeFn = (
+        get_agent_runtime().summarize if live else stub_summarize
+    )
+
     fixtures: list[dict[str, Any]] = []
     for path in fixture_paths:
-        fixtures.append(await run_fixture(path))
+        fixtures.append(
+            await run_fixture(path, summarize_fn=effective_summarize_fn)
+        )
 
     overall_pass = all(item["pass"] for item in fixtures)
     report = {
+        "mode": "live" if live else "stub",
         "timestamp": datetime.now(UTC).isoformat(),
         "fixtures": fixtures,
         "overall_pass": overall_pass,
     }
 
-    REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    REPORT_PATH.write_text(
+    report_path = LIVE_REPORT_PATH if live else REPORT_PATH
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(
         json.dumps(report, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )

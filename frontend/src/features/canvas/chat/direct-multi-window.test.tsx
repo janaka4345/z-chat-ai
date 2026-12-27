@@ -231,8 +231,11 @@ describe("direct multi-window interaction & stable chat nodes", () => {
 			...branchesState,
 		]);
 
-		vi.spyOn(apiClient, "listBranchMessages").mockImplementation(
-			async (branchId: number) => [...(messagesByBranch.get(branchId) ?? [])],
+		vi.spyOn(apiClient, "listBranchMessagesPage").mockImplementation(
+			async (branchId: number) => ({
+				messages: [...(messagesByBranch.get(branchId) ?? [])],
+				nextCursor: undefined,
+			}),
 		);
 
 		let counter = 100;

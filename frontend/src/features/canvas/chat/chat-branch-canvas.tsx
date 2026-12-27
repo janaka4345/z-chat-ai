@@ -3,6 +3,7 @@ import "@xyflow/react/dist/style.css";
 import { useQuery } from "@tanstack/react-query";
 import {
 	Background,
+	Controls,
 	type EdgeTypes,
 	type Node,
 	type NodeProps,
@@ -14,7 +15,6 @@ import {
 	type XYPosition,
 } from "@xyflow/react";
 import { LayoutGridIcon } from "lucide-react";
-import { useTheme } from "next-themes";
 import {
 	type RefObject,
 	useCallback,
@@ -102,7 +102,7 @@ function CanvasBreadcrumbOverlay({
 }: CanvasBreadcrumbOverlayProps) {
 	return (
 		<div
-			className="pointer-events-auto absolute inset-x-0 top-0 z-20 flex h-8 items-center justify-between gap-2 border-b border-[#E2E5EA] bg-[#FFFFFF] px-3 dark:border-[#2A3140] dark:bg-[#1A1F26]"
+			className="pointer-events-auto absolute inset-x-0 top-0 z-20 flex min-h-11 items-center justify-between gap-2 border-b border-canvas-border bg-canvas-surface px-3"
 			data-testid="canvas-breadcrumb-overlay"
 		>
 			<BranchBreadcrumbs
@@ -149,14 +149,22 @@ function ChatBranchNodeWithContext(
 		registerMessageScrollHandler,
 	} = useChatCanvasContext();
 
-	const { segments, forkOrigin, isLoading, isError, refetch } =
-		useBranchMessageSegments({
-			threadId,
-			branchId: props.data.branchId,
-			branches,
-			activeBranchId,
-			enabled: true,
-		});
+	const {
+		segments,
+		forkOrigin,
+		isLoading,
+		isError,
+		hasOlderMessages,
+		isFetchingOlderMessages,
+		loadOlderMessages,
+		refetch,
+	} = useBranchMessageSegments({
+		threadId,
+		branchId: props.data.branchId,
+		branches,
+		activeBranchId,
+		enabled: true,
+	});
 
 	const setActiveBranchId = useCallback(
 		(id: number | undefined) => {
@@ -182,6 +190,9 @@ function ChatBranchNodeWithContext(
 			forkOrigin={forkOrigin}
 			isLoadingMessages={isLoading}
 			isMessagesError={isError}
+			hasOlderMessages={hasOlderMessages}
+			isFetchingOlderMessages={isFetchingOlderMessages}
+			onLoadOlderMessages={loadOlderMessages}
 			onRetryMessages={refetch}
 			childrenByForkMessage={childrenByForkMessage}
 			branches={branches}
@@ -261,8 +272,6 @@ function ChatBranchCanvasViewport({
 		allBranchFallbackPositions,
 	} = useCanvasGraphLayout(allBranches, activeBranchId, collapseState);
 
-	const { resolvedTheme } = useTheme();
-	const isDark = resolvedTheme === "dark";
 	const { fitView } = useReactFlow();
 	const updateNodeInternals = useUpdateNodeInternals();
 	const overviewFitThreadRef = useRef<string | undefined>(undefined);
@@ -499,7 +508,7 @@ function ChatBranchCanvasViewport({
 
 	if (branchesOverride === undefined && branchesQuery.isLoading) {
 		return (
-			<p className="text-[15px] font-normal leading-[1.5] text-[#5C6B7A]">
+			<p className="text-[15px] font-normal leading-[1.5] text-canvas-muted">
 				Loading branch map…
 			</p>
 		);
@@ -508,12 +517,12 @@ function ChatBranchCanvasViewport({
 	if (branchesOverride === undefined && branchesQuery.isError) {
 		return (
 			<div className="flex flex-col gap-2">
-				<p className="text-[15px] font-normal leading-[1.5] text-[#5C6B7A]">
+				<p className="text-[15px] font-normal leading-[1.5] text-canvas-muted">
 					Couldn&apos;t load branch map
 				</p>
 				<button
 					type="button"
-					className="w-fit text-[15px] font-semibold text-[#0D9488] underline-offset-2 hover:underline dark:text-[#14B8A6]"
+					className="w-fit text-[15px] font-semibold text-canvas-accent underline-offset-2 hover:underline"
 					onClick={() => void branchesQuery.refetch()}
 				>
 					Try again
@@ -525,10 +534,10 @@ function ChatBranchCanvasViewport({
 	if (displayNodes.length === 0) {
 		return (
 			<div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
-				<h2 className="font-serif text-[24px] font-semibold leading-[1.2] text-[#0F1419] dark:text-[#E8EAEF]">
+				<h2 className="font-serif text-[24px] font-semibold leading-[1.2] text-canvas-text">
 					Your branch map
 				</h2>
-				<p className="max-w-md text-[15px] font-normal leading-[1.5] text-[#5C6B7A] dark:text-[#94A3B8]">
+				<p className="max-w-md text-[15px] font-normal leading-[1.5] text-canvas-muted">
 					Fork any assistant reply to explore a detour. Chat nodes appear here
 					as you branch.
 				</p>
@@ -562,9 +571,10 @@ function ChatBranchCanvasViewport({
 					onNodeDragStop={onNodeDragStop}
 					onNodeClick={handleNodeClick}
 					proOptions={{ hideAttribution: true }}
-					className="h-full min-h-0 flex-1 rounded-[10px] bg-[#F4F5F7] pt-8 dark:bg-[#12151A]"
+					className="h-full min-h-0 flex-1 rounded-[10px] bg-canvas-field pt-11"
 				>
-					<Background color={isDark ? "#2A3140" : "#E2E5EA"} gap={24} />
+					<Background color="var(--canvas-border)" gap={24} />
+					<Controls showInteractive />
 					<CanvasMinimap onBranchSelect={handleMinimapSelect} />
 				</ReactFlow>
 			</div>

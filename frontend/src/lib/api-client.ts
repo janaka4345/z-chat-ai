@@ -150,8 +150,14 @@ export async function apiFetch(
 	init: RequestInit = {},
 ): Promise<Response> {
 	const headers = new Headers(init.headers);
+	const apiAuthToken = env.VITE_API_AUTH_TOKEN;
 	const devUserId = env.VITE_DEV_USER_ID;
-	if (devUserId !== undefined) {
+
+	if (apiAuthToken !== undefined) {
+		if (!headers.has("Authorization")) {
+			headers.set("Authorization", `Bearer ${apiAuthToken}`);
+		}
+	} else if (devUserId !== undefined && !headers.has("X-User-Id")) {
 		headers.set("X-User-Id", devUserId);
 	}
 
@@ -245,6 +251,60 @@ export async function updateThreadBranchesLayout(
 		},
 	);
 	return parseJsonResponse<BranchSummary[]>(response);
+}
+
+export const MESSAGE_PAGE_LIMIT = 50;
+
+export type MessagePageCursor = {
+	before_created_at: string;
+	before_id: string;
+};
+
+export type MessagePage = {
+	messages: MessageSummary[];
+	nextCursor: MessagePageCursor | undefined;
+};
+
+export async function listBranchMessagesPage(
+	branchId: number,
+	options: { limit?: number; cursor?: MessagePageCursor } = {},
+): Promise<MessagePage> {
+	const limit = options.limit ?? MESSAGE_PAGE_LIMIT;
+	const params = new URLSearchParams({
+		limit: String(limit),
+		order: "desc",
+	});
+	if (options.cursor !== undefined) {
+		params.set("before_created_at", options.cursor.before_created_at);
+		params.set("before_id", options.cursor.before_id);
+	}
+	const response = await apiFetch(
+		`/api/v1/branches/${branchId}/messages?${params.toString()}`,
+	);
+	const page = await parseJsonResponse<MessageSummary[]>(response);
+	if (!Array.isArray(page)) {
+		throw new ApiClientError(
+			"Expected array response for paginated list",
+			response.status,
+			page,
+		);
+	}
+
+	let nextCursor: MessagePageCursor | undefined;
+	if (page.length >= limit) {
+		const oldest = [...page].sort((a, b) => {
+			const cmp = a.created_at.localeCompare(b.created_at);
+			return cmp !== 0 ? cmp : a.id.localeCompare(b.id);
+		})[0];
+		if (oldest !== undefined) {
+			nextCursor = {
+				before_created_at: oldest.created_at,
+				before_id: oldest.id,
+			};
+		}
+	}
+
+	return { messages: page, nextCursor };
 }
 
 export async function listBranchMessages(

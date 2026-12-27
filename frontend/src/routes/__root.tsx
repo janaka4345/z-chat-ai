@@ -3,10 +3,11 @@ import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { ThemeProvider } from "next-themes";
-import { Toaster } from "../components/ui/sonner.tsx";
-import { TooltipProvider } from "../components/ui/tooltip";
-import TanStackQueryDevtools from "../integrations/tanstack-query/devtools";
-import { TanstackQueryProvider } from "../integrations/tanstack-query/root-provider.tsx";
+import { RouteErrorBoundary } from "#/components/route-error-boundary.tsx";
+import { Toaster } from "#/components/ui/sonner.tsx";
+import { TooltipProvider } from "#/components/ui/tooltip.tsx";
+import TanStackQueryDevtools from "#/integrations/tanstack-query/devtools.tsx";
+import { TanstackQueryProvider } from "#/integrations/tanstack-query/root-provider.tsx";
 
 interface MyRouterContext {
 	queryClient: QueryClient;
@@ -14,6 +15,7 @@ interface MyRouterContext {
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
 	component: RootLayout,
+	errorComponent: RouteErrorBoundary,
 });
 
 function RootLayout() {

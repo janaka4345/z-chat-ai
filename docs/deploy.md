@@ -11,7 +11,11 @@ Solo-operator guide for first-time VPS bring-up, smoke verification, observabili
 | **Domain** (optional) | Required for automatic TLS on a real VPS; HTTP-only smoke works without one |
 | **Git** | Clone this repository on the VPS |
 
-Secrets never go into Docker images. Runtime configuration lives in **`.env.prod` at the repository root** (see [D-24](../.planning/phases/06-observability-eval-private-alpha-release/06-CONTEXT.md)); compose mounts it via `env_file` on `postgres`, `migrate`, and `backend` only.
+Secrets never go into Docker images. Runtime configuration lives in **`.env.prod` at the repository root** (see [D-24](../.planning/phases/06-observability-eval-private-alpha-release/06-CONTEXT.md)); compose mounts it via `env_file` on `postgres`, `migrate`, `backend`, and `worker`.
+
+`z-chat-ai` supports **dual deployment topologies**:
+- **Self-hosted Docker Compose** (`docker-compose.prod.yml`): Postgres + one-shot `migrate` + `backend` + standalone `worker` + static Nginx `frontend` + `caddy`.
+- **Serverless Vercel** (`backend/vercel.json` + `frontend/vercel.json`): FastAPI serverless function + Vercel Cron invoking `GET /api/v1/internal/merge-queue/tick` (also accepts `POST`) + static Vite SPA on Vercel CDN.
 
 ## First-time bring-up
 
@@ -29,11 +33,17 @@ Edit `.env.prod` on the VPS (repo root — **not** inside a container):
 |----------|---------|
 | `POSTGRES_PASSWORD` | Postgres credential; must match the password embedded in `DATABASE_URL` |
 | `DATABASE_URL` | `postgresql+psycopg://zchat:<password>@postgres:5432/zchat` |
-| `APP_SECRET` | Server secret, ≥32 random bytes (`openssl rand -hex 32`) |
+| `ENV` | `prod` (or `staging`) in deployed environments; disables raw `X-User-Id` fallback and requires HMAC bearer tokens |
+| `APP_SECRET` | Server secret, ≥32 random bytes (`openssl rand -hex 32`); signs/verifies HMAC bearer tokens |
+| `ADMIN_USER_IDS` | Comma-separated UUID allowlist for `/api/v1/admin/*` endpoints (fails closed when empty in non-dev) |
+| `CRON_SECRET` | Bearer secret for `GET`/`POST /api/v1/internal/merge-queue/tick` (falls back to `APP_SECRET` when unset) |
+| `STREAM_LOCK_TTL_SECONDS` | Auto-expiry TTL for stale branch stream locks (default `120`) |
+| `ENABLE_IN_PROCESS_MERGE_WORKER` | Keep `false` in production (use standalone `worker` or Vercel Cron); set `true` only for single-process local dev |
+| `RATE_LIMIT_ENABLED` | Enable/disable `slowapi` rate limiting (default `true`) |
 | `OPENAI_API_KEY` | Required for live LLM streaming |
 | `FF_PRIVATE_ALPHA` | `1` exposes gated alpha routes; `0` returns 404 on gated paths |
 | `SENTRY_DSN` | Optional error reporting (unset = disabled) |
-| `DEV_USER_ID` | Optional single-user identity when `X-User-Id` header is absent |
+| `DEV_USER_ID` | Optional single-user identity in `ENV=dev` when `X-User-Id` header is absent |
 
 Use placeholders from [`.env.prod.example`](../.env.prod.example) only — never commit real secrets.
 
@@ -48,10 +58,19 @@ docker compose -f docker-compose.prod.yml up --build -d
 This builds and starts, in order:
 
 1. **`postgres`** — `pgvector/pgvector:pg18`; credentials from `env_file: .env.prod` (not compose interpolation)
-2. **`migrate`** — one-shot `alembic upgrade head`; must succeed before backend starts
-3. **`backend`** — FastAPI on port 8000 (internal)
-4. **`frontend`** — TanStack Start SSR via **srvx** (`pnpm start` → `srvx --prod -s dist/client dist/server/server.js`)
-5. **`caddy`** — reverse proxy on `${CADDY_HTTP_PORT:-80}`
+2. **`migrate`** — one-shot `alembic upgrade head`; must succeed before backend and worker start
+3. **`backend`** — FastAPI on port 8000 (internal; in-process merge worker disabled by default)
+4. **`worker`** — standalone merge-queue worker (`python -m app.worker`) claiming due merges via `SELECT ... FOR UPDATE SKIP LOCKED`
+5. **`frontend`** — static Vite SPA served by `nginx:alpine` on port 3000 with SPA `try_files` fallback and immutable `/assets/` caching
+6. **`caddy`** — reverse proxy on `${CADDY_HTTP_PORT:-80}`
+
+### Vercel Serverless Deployment
+
+When deploying on Vercel (`backend/vercel.json` + `frontend/vercel.json`):
+
+- Set `ENV=prod`, `DATABASE_URL`, `APP_SECRET`, `ADMIN_USER_IDS`, `CRON_SECRET`, `OPENAI_API_KEY`, and `FF_PRIVATE_ALPHA=1` in the backend project environment variables.
+- `backend/vercel.json` schedules a Vercel Cron job calling `GET /api/v1/internal/merge-queue/tick` every minute (the endpoint also accepts `POST` for manual calls), authenticated via `Authorization: Bearer <CRON_SECRET>` (falling back to `APP_SECRET`), running one bounded `SKIP LOCKED` batch.
+- Mint private-alpha bearer tokens for operators/users via `uv run python -m app.cli.mint_token <user-uuid>` and configure `VITE_API_AUTH_TOKEN` in the frontend deployment environment if needed.
 
 Stack definition: [`docker-compose.prod.yml`](../docker-compose.prod.yml). Proxy routes: [`Caddyfile`](../Caddyfile) — `/api/*`, `/healthz`, `/metrics*` → backend; all other paths → frontend.
 
@@ -80,13 +99,13 @@ curl -sf http://localhost/healthz
 curl -sf http://localhost/metrics/ | head
 # Expected: text exposition with zchat_* counters
 
-# Dev identity probe (single-user alpha)
+# Authenticated identity probe (in ENV=prod, use a token minted via `python -m app.cli.mint_token <uuid>`; X-User-Id is dev-only)
 curl -sf http://localhost/api/v1/me \
-  -H "X-User-Id: 00000000-0000-4000-8000-000000000001"
+  -H "Authorization: Bearer <minted-token>"
 # Expected: {"user_id":"<uuid>"}
 ```
 
-Frontend SSR smoke:
+Frontend SPA smoke:
 
 ```bash
 curl -sf -o /dev/null -w "%{http_code}\n" http://localhost/
@@ -192,7 +211,7 @@ To roll back:
 2. Rebuild and restart: `docker compose -f docker-compose.prod.yml up --build -d`
 3. **Or** pin digests/tags in compose overrides / `docker compose pull` for previously published tags, then `up -d`.
 
-Frontend and backend images are built from [`backend/Dockerfile`](../backend/Dockerfile) and [`frontend/Dockerfile`](../frontend/Dockerfile) (frontend production entry uses **srvx**, not raw `node` on `dist/server/server.js`).
+Frontend and backend images are built from [`backend/Dockerfile`](../backend/Dockerfile) and [`frontend/Dockerfile`](../frontend/Dockerfile) (frontend production image serves the Vite SPA bundle via `nginx:alpine` on port `3000`).
 
 ### 2. Database downgrade (only if a forward migration ran)
 

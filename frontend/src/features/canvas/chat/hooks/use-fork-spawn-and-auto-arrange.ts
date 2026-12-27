@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { type InfiniteData, useQueryClient } from "@tanstack/react-query";
 import { useReactFlow, type XYPosition } from "@xyflow/react";
 import {
 	type RefObject,
@@ -19,7 +19,8 @@ import {
 } from "#/features/canvas/chat/lib/spatial-layout.ts";
 import type { WindowDimensions } from "#/features/canvas/chat/lib/window-dimensions.ts";
 import { CHAT_NODE_H, CHAT_NODE_W } from "#/features/canvas/constants.ts";
-import type { BranchSummary, MessageSummary } from "#/lib/api-client.ts";
+import { flattenMessagePages } from "#/features/canvas/hooks/use-branch-message-segments.ts";
+import type { BranchSummary, MessagePage } from "#/lib/api-client.ts";
 import { queryKeys } from "#/lib/query-keys.ts";
 
 const MESSAGE_OFFSET_HEADER_PX = 64;
@@ -252,10 +253,11 @@ export function useForkSpawnAndAutoArrange({
 				height: rect.height,
 			});
 
-			const cachedMessages = queryClient.getQueryData<MessageSummary[]>(
-				queryKeys.messages(branch.id),
-			);
-			if (cachedMessages !== undefined && cachedMessages.length > 0) {
+			const cachedInfinite = queryClient.getQueryData<
+				InfiniteData<MessagePage>
+			>(queryKeys.messages(branch.id));
+			const cachedMessages = flattenMessagePages(cachedInfinite?.pages);
+			if (cachedMessages.length > 0) {
 				const orderMap = new Map<string, number>();
 				const offsetMap = new Map<string, number>();
 				cachedMessages.forEach((msg, index) => {

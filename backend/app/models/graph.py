@@ -4,7 +4,6 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
-    JSON,
     BigInteger,
     Boolean,
     DateTime,
@@ -17,7 +16,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.types import UserDefinedType
 
@@ -39,8 +38,8 @@ class Thread(Base):
         primary_key=True,
         server_default=func.gen_random_uuid(),
     )
-    owner_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), nullable=True
+    owner_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), nullable=False
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -53,6 +52,7 @@ class Branch(Base):
     __tablename__ = "branches"
     __table_args__ = (
         UniqueConstraint("thread_id", "path", name="uq_branches_thread_path"),
+        Index("ix_branches_path_gist", "path", postgresql_using="gist"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
@@ -113,7 +113,7 @@ class Message(Base):
         nullable=False,
         server_default="chat",
     )
-    metadata_json: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    metadata_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
@@ -141,7 +141,9 @@ class ForkEvent(Base):
         nullable=False,
     )
     source_message_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), nullable=False
+        UUID(as_uuid=True),
+        ForeignKey("messages.id", ondelete="CASCADE"),
+        nullable=False,
     )
     client_request_id: Mapped[str] = mapped_column(String(255), nullable=False)
     child_branch_id: Mapped[int] = mapped_column(
@@ -181,7 +183,11 @@ class Edge(Base):
 class MergeEvent(Base):
     __tablename__ = "merge_events"
     __table_args__ = (
-        UniqueConstraint("idempotency_key", name="uq_merge_events_idempotency_key"),
+        UniqueConstraint(
+            "target_branch_id",
+            "idempotency_key",
+            name="uq_merge_events_target_idempotency_key",
+        ),
         Index("ix_merge_events_status_next_retry_at", "status", "next_retry_at"),
     )
 

@@ -244,8 +244,11 @@ describe("Two-way subtree collapse & expand with virtualization preservation", (
 		vi.spyOn(apiClient, "listThreadBranches").mockImplementation(async () =>
 			branchesStore.map((b) => ({ ...b })),
 		);
-		vi.spyOn(apiClient, "listBranchMessages").mockImplementation(
-			async (branchId) => messagesByBranch[branchId] ?? [],
+		vi.spyOn(apiClient, "listBranchMessagesPage").mockImplementation(
+			async (branchId) => ({
+				messages: messagesByBranch[branchId] ?? [],
+				nextCursor: undefined,
+			}),
 		);
 		updateLayoutSpy = vi
 			.spyOn(apiClient, "updateThreadBranchesLayout")
@@ -328,8 +331,22 @@ describe("Two-way subtree collapse & expand with virtualization preservation", (
 		);
 		expect(badge4.textContent).toContain("2 branches");
 
-		// Clicking the badge expands branches 5 and 6
+		// Clicking the badge expands branch 4 one level (revealing branch 5, while 5 stays collapsed hiding 6)
 		fireEvent.click(badge4);
+		await waitFor(() => {
+			expect(latestFlowProps?.nodes?.map((n) => n.id)).toEqual([
+				"1",
+				"2",
+				"3",
+				"4",
+				"5",
+			]);
+		});
+
+		// Clicking branch 5's badge expands one more level to reveal branch 6
+		fireEvent.click(
+			within(getBranchNodeEl(5)).getByTestId("collapsed-branch-count-badge"),
+		);
 		await waitFor(() => {
 			expect(latestFlowProps?.nodes?.map((n) => n.id)).toEqual([
 				"1",
@@ -484,6 +501,12 @@ describe("Two-way subtree collapse & expand with virtualization preservation", (
 		);
 		await waitFor(() => {
 			expect(getFlowNode(5).position).toEqual({ x: 1630, y: 80 });
+		});
+
+		fireEvent.click(
+			within(getBranchNodeEl(5)).getByTestId("collapsed-branch-count-badge"),
+		);
+		await waitFor(() => {
 			expect(getFlowNode(6).position).toEqual({ x: 2090, y: 120 });
 		});
 	});

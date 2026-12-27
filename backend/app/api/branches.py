@@ -4,7 +4,7 @@ import logging
 import uuid
 from collections.abc import AsyncIterator
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import StreamingResponse
@@ -14,6 +14,13 @@ from app.auth.authorization import authorize_branch_owner, authorize_thread_owne
 from app.auth.dependencies import CurrentUser, get_current_user
 from app.errors.exceptions import AppError, validation_error
 from app.persistence.graph_repository import GraphRepository
+from app.rate_limit import (
+    fork_rate_limit,
+    is_rate_limit_exempt,
+    limiter,
+    merge_rate_limit,
+    messages_rate_limit,
+)
 from app.request_context import request_id_ctx
 from app.schemas.branches import (
     BranchLayoutBatchRequest,
@@ -125,6 +132,9 @@ async def list_branch_messages(
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     after_created_at: Annotated[datetime | None, Query()] = None,
     after_id: Annotated[uuid.UUID | None, Query()] = None,
+    before_created_at: Annotated[datetime | None, Query()] = None,
+    before_id: Annotated[uuid.UUID | None, Query()] = None,
+    order: Annotated[Literal["asc", "desc"], Query()] = "asc",
 ) -> list[MessageResponse]:
     route = f"GET /api/v1/branches/{branch_id}/messages"
     await authorize_branch_owner(
@@ -141,6 +151,9 @@ async def list_branch_messages(
             branch_id=branch_id,
             after_created_at=after_created_at,
             after_id=after_id,
+            before_created_at=before_created_at,
+            before_id=before_id,
+            order=order,
             limit=limit,
         )
     except ValueError as exc:
@@ -152,7 +165,9 @@ async def list_branch_messages(
     "/branches/{branch_id}/fork",
     response_model=ForkResponse,
 )
+@limiter.limit(fork_rate_limit, exempt_when=is_rate_limit_exempt)
 async def fork_branch(
+    request: Request,
     branch_id: int,
     body: ForkRequest,
     user: Annotated[CurrentUser, Depends(get_current_user)],
@@ -183,7 +198,9 @@ async def fork_branch(
     "/branches/{branch_id}/merge",
     response_model=MergeResponse,
 )
+@limiter.limit(merge_rate_limit, exempt_when=is_rate_limit_exempt)
 async def merge_branch(
+    request: Request,
     branch_id: int,
     body: MergeRequest,
     user: Annotated[CurrentUser, Depends(get_current_user)],
@@ -211,6 +228,7 @@ async def merge_branch(
 
 
 @router.post("/branches/{branch_id}/messages")
+@limiter.limit(messages_rate_limit, exempt_when=is_rate_limit_exempt)
 async def stream_branch_messages(
     branch_id: int,
     body: MessageStreamRequest,
